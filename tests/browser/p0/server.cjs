@@ -43,6 +43,8 @@ function safeJoin(base, urlPath) {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   let p = url.pathname;
+  if (p === '/iframe-host.html') return send(res, 200,
+    '<!doctype html><html><body><iframe src="/?framed=1" style="width:100%;height:100vh"></iframe></body></html>', MIME['.html']);
   if (p === '/' || p === '/index.html') p = '/tests/browser/p0/index.html';
   if (p === '/runtime.js') {
     try { return send(res, 200, fs.readFileSync(RUNTIME), MIME['.js']); }

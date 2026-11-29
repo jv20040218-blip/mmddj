@@ -225,7 +225,12 @@ function patchConsole(source, expectedName, groups) {
 const CONSOLE_HEALTH_SNIPPET = `
 (function(){
   var si='ark-global-statusbar-mount-point';
-  function root(){ return document.querySelector('#ark-ui-root'); }
+  function hostDocument(){
+    var hook=globalThis.__ARK_CONSOLE_MOUNT_POINT__;
+    if(hook&&hook.isConnected) return hook.ownerDocument;
+    try{ return window.parent.document||document; }catch(_){ return document; }
+  }
+  function root(){ return hostDocument().querySelector('#ark-ui-root'); }
   function healthy(){ var r=root(); return !!(r&&r.isConnected); }
   function remount(){
     if(typeof globalThis.__ARK_CONSOLE_REMOUNT__!=='function') return false;
@@ -247,7 +252,7 @@ const CONSOLE_HEALTH_SNIPPET = `
     try{
       if(typeof SillyTavern==='undefined'||!SillyTavern.chat||!SillyTavern.chat[0]) return;
       if(!isArknights()) return;
-      var mes=document.querySelector('#chat > .mes[mesid="0"] .mes_text');
+      var mes=hostDocument().querySelector('#chat > .mes[mesid="0"] .mes_text');
       if(!mes) return;
       if(mes.querySelector('.ark-startup-mount-point, .ark-return-btn-mount-point')) return;
       var i=SillyTavern.chat[0].swipe_id||0;
@@ -256,8 +261,9 @@ const CONSOLE_HEALTH_SNIPPET = `
   }
   globalThis.__ARK_CONSOLE_HEALTH__=function(){
     var r=root();
-    return {roots:document.querySelectorAll('#ark-ui-root').length,connected:!!(r&&r.isConnected),
-      vueErrors:globalThis.__ARK_CONSOLE_VUE_ERRORS__||0,mountPoints:document.querySelectorAll('.'+si).length};
+    var d=hostDocument();
+    return {roots:d.querySelectorAll('#ark-ui-root').length,connected:!!(r&&r.isConnected),
+      vueErrors:globalThis.__ARK_CONSOLE_VUE_ERRORS__||0,mountPoints:d.querySelectorAll('.'+si).length};
   };
   // Rebuild during the capture phase: the freshly mounted component registers its own
   // bubble listener on document in time for the same event, so one tap opens it.

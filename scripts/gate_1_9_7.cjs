@@ -70,7 +70,7 @@ const nodeTests = [
 let ok = true;
 for (const t of nodeTests) ok = runNode(path.join(ROOT, t)) && ok;
 for (const t of ['tests/test_game_order_lines.py', 'tests/test_phase_c_story_audit.py']) ok = runPy(path.join(ROOT, t)) && ok;
-for (const t of ['tests/browser/p0/gate.mjs', 'tests/browser/charpanel/gate.mjs', 'tests/browser/story/gate.mjs']) ok = runBrowser(path.join(ROOT, t)) && ok;
+for (const t of ['tests/browser/p0/gate.mjs', 'tests/browser/p0/iframe_gate.mjs', 'tests/browser/charpanel/gate.mjs', 'tests/browser/story/gate.mjs']) ok = runBrowser(path.join(ROOT, t)) && ok;
 
 // package consistency: card script == runtime, data hash == release.json
 const crypto = require('node:crypto');

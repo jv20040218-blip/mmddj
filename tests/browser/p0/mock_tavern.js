@@ -178,7 +178,7 @@
       };
     }
   };
-  window.parent = window;
+  if (!location.search.includes('framed=1')) window.parent = window;
 
   // ---------- instrumentation ----------
   window.addEventListener('error', e => H.errors.push({ type: 'error', message: String(e.message) }));

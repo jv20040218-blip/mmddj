@@ -126,7 +126,12 @@ const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTEN
 
 (function(){
   var si='ark-global-statusbar-mount-point';
-  function root(){ return document.querySelector('#ark-ui-root'); }
+  function hostDocument(){
+    var hook=globalThis.__ARK_CONSOLE_MOUNT_POINT__;
+    if(hook&&hook.isConnected) return hook.ownerDocument;
+    try{ return window.parent.document||document; }catch(_){ return document; }
+  }
+  function root(){ return hostDocument().querySelector('#ark-ui-root'); }
   function healthy(){ var r=root(); return !!(r&&r.isConnected); }
   function remount(){
     if(typeof globalThis.__ARK_CONSOLE_REMOUNT__!=='function') return false;
@@ -148,7 +153,7 @@ const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTEN
     try{
       if(typeof SillyTavern==='undefined'||!SillyTavern.chat||!SillyTavern.chat[0]) return;
       if(!isArknights()) return;
-      var mes=document.querySelector('#chat > .mes[mesid="0"] .mes_text');
+      var mes=hostDocument().querySelector('#chat > .mes[mesid="0"] .mes_text');
       if(!mes) return;
       if(mes.querySelector('.ark-startup-mount-point, .ark-return-btn-mount-point')) return;
       var i=SillyTavern.chat[0].swipe_id||0;
@@ -157,8 +162,9 @@ const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTEN
   }
   globalThis.__ARK_CONSOLE_HEALTH__=function(){
     var r=root();
-    return {roots:document.querySelectorAll('#ark-ui-root').length,connected:!!(r&&r.isConnected),
-      vueErrors:globalThis.__ARK_CONSOLE_VUE_ERRORS__||0,mountPoints:document.querySelectorAll('.'+si).length};
+    var d=hostDocument();
+    return {roots:d.querySelectorAll('#ark-ui-root').length,connected:!!(r&&r.isConnected),
+      vueErrors:globalThis.__ARK_CONSOLE_VUE_ERRORS__||0,mountPoints:d.querySelectorAll('.'+si).length};
   };
   // Rebuild during the capture phase: the freshly mounted component registers its own
   // bubble listener on document in time for the same event, so one tap opens it.
@@ -173,7 +179,7 @@ const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTEN
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="2cd97fcefcea";
+globalThis.__ARK_STORY_BUILD__="2fc103237d65";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
