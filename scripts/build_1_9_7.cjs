@@ -16,10 +16,14 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const VERSION = '1.9.7';
 const CARD_NAME = '明日方舟·剧情完整版（1.9.7）';
 
+const lfText = value => value.split(String.fromCharCode(13) + String.fromCharCode(10)).join(String.fromCharCode(10));
 const compat = require(path.join(ROOT, 'tools/console_compat.cjs'));
 const codec = require('./png_card.cjs');
 
+// Normalise to LF before hashing: .gitattributes stores this file with eol=lf, so a
+// CRLF build would produce a card whose embedded script no longer matches the checkout.
 let runtime = fs.readFileSync(path.join(ROOT, 'runtime-v1.9.6-pre3.mjs'), 'utf8');
+runtime = runtime.split(String.fromCharCode(13) + String.fromCharCode(10)).join(String.fromCharCode(10));
 runtime = compat.patchConsoleLifecycle(runtime);
 
 // Re-inject every story module from source; add the new arc module.
@@ -28,13 +32,13 @@ runtime = runtime.replace(/__def\("([^"]+)",function\(module,exports,require\)\{
   const file = path.join(ROOT, 'maintenance/runtime-src', id + '.js');
   if (!fs.existsSync(file)) throw new Error('missing source for module ' + id);
   replaced.push(id);
-  return '__def(' + JSON.stringify(id) + ',function(module,exports,require){\n' + fs.readFileSync(file, 'utf8') + '\n});';
+  return '__def(' + JSON.stringify(id) + ',function(module,exports,require){\n' + lfText(fs.readFileSync(file, 'utf8')) + '\n});';
 });
 if (replaced.length !== 31) throw new Error('expected 31 modules, got ' + replaced.length);
 
 const arcsId = 'core/arcs';
 if (!replaced.includes(arcsId)) {
-  const body = fs.readFileSync(path.join(ROOT, 'maintenance/runtime-src', arcsId + '.js'), 'utf8');
+  const body = lfText(fs.readFileSync(path.join(ROOT, 'maintenance/runtime-src', arcsId + '.js'), 'utf8'));
   const block = '__def(' + JSON.stringify(arcsId) + ',function(module,exports,require){\n' + body + '\n});\n';
   const anchor = '__def("core/index",function(module,exports,require){';
   if (runtime.split(anchor).length !== 2) throw new Error('core/index anchor missing');
@@ -60,7 +64,7 @@ const moduleIds = [...cwb.matchAll(/^\/\/ ---- ((?:core|ui)\/[^\r\n]+) ----$/gm)
 let rebuilt = cwb.slice(0, cwb.indexOf('// ---- '));
 const cwbIds = [...new Set([...moduleIds, 'core/native_host', 'core/manager_bridge'])];
 for (const id of cwbIds) {
-  const body = fs.readFileSync(path.join(ROOT, 'extensions/arknights-copy-worldbook', id + '.js'), 'utf8');
+  const body = lfText(fs.readFileSync(path.join(ROOT, 'extensions/arknights-copy-worldbook', id + '.js'), 'utf8'));
   rebuilt += '// ---- ' + id + ' ----\n(function(){\nvar module={exports:{}};var exports=module.exports;\n' + body +
     '\n__cwb_modules[' + JSON.stringify(id) + ']=module.exports;\n__cwb_modules[' + JSON.stringify(id.split('/').at(-1)) + ']=module.exports;\n})();\n';
 }
