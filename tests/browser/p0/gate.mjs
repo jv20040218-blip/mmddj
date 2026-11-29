@@ -213,6 +213,32 @@ try {
     await context.close();
   }
 
+  // ---- Scenario E: in-place .mes_text rewrite must self-heal (no reload) ----
+  {
+    const { context, page } = await newSession({ reloadDelay: 80 });
+    await switchOpening(page, 2);
+    const before = await state(page);
+    // SillyTavern's updateMessageBlock rewrites .mes_text.innerHTML; the mount node is
+    // gone but the swipe id and container stay the same, so the mount loop dedupes.
+    await page.evaluate(() => {
+      const mes = document.querySelector('#chat > .mes[mesid="0"] .mes_text');
+      if (mes) mes.textContent = '消息被原地重写';
+    });
+    const wiped = await state(page);
+    await page.waitForTimeout(3000);
+    const healed = await state(page);
+    assert('E1 rewrite removes the mount node', wiped.ret === false && wiped.startup === false, { ret: wiped.ret });
+    assert('E2 page is restored without a reload', healed.ret === true || healed.startup === true, { ret: healed.ret, startup: healed.startup });
+    assert('E3 console untouched by the rewrite', healed.roots === 1, { roots: healed.roots });
+
+    // Removing the console root entirely must be recoverable from the toggle.
+    await page.evaluate(() => { const r = document.querySelector('#ark-ui-root'); if (r) r.remove(); });
+    const gone = await state(page);
+    const shown = await toggle(page);
+    assert('E4 removed console root is rebuilt on toggle', gone.roots === 0 && shown !== 'none', { before: gone.roots, display: shown });
+    await context.close();
+  }
+
   // ---- Scenario D: save failure must recover, not fake success ----
   {
     const { context, page, pageErrors } = await newSession({ failSave: true });

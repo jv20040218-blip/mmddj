@@ -236,17 +236,36 @@ const CONSOLE_HEALTH_SNIPPET = `
     if(!remount()) return false;
     return healthy();
   }
+  // SillyTavern can rewrite .mes_text in place (message edit / updateMessageBlock). That
+  // removes the startup or return node without any reload and without changing the swipe
+  // id, so the mount loop's dedupe cannot see it. Put the page back instead of leaving an
+  // empty first message.
+  function isArknights(){
+    try{ return typeof getCurrentCharacterName==='function' && String(getCurrentCharacterName()).indexOf('明日方舟')>=0; }catch(_){ return false; }
+  }
+  function repairMount(){
+    try{
+      if(typeof SillyTavern==='undefined'||!SillyTavern.chat||!SillyTavern.chat[0]) return;
+      if(!isArknights()) return;
+      var mes=document.querySelector('#chat > .mes[mesid="0"] .mes_text');
+      if(!mes) return;
+      if(mes.querySelector('.ark-startup-mount-point, .ark-return-btn-mount-point')) return;
+      var i=SillyTavern.chat[0].swipe_id||0;
+      document.dispatchEvent(new CustomEvent(0===i?'ark:chat-mount-startup':'ark:chat-mount-return',{detail:{containerEl:mes}}));
+    }catch(_){}
+  }
   globalThis.__ARK_CONSOLE_HEALTH__=function(){
     var r=root();
     return {roots:document.querySelectorAll('#ark-ui-root').length,connected:!!(r&&r.isConnected),
       vueErrors:globalThis.__ARK_CONSOLE_VUE_ERRORS__||0,mountPoints:document.querySelectorAll('.'+si).length};
   };
+  // Rebuild during the capture phase: the freshly mounted component registers its own
+  // bubble listener on document in time for the same event, so one tap opens it.
   document.addEventListener('ark:system-toggle',function(){
     if(healthy()) return;
-    if(!ensure()) return;
-    setTimeout(function(){ try{ document.dispatchEvent(new CustomEvent('ark:system-toggle')); }catch(_){} },0);
+    ensure();
   },true);
-  setInterval(ensure,2000);
+  setInterval(function(){ ensure(); repairMount(); },2000);
 })();
 `;
 
@@ -301,8 +320,8 @@ function patchConsoleLifecycle(source) {
 
   // (e) Remount hook + Vue error recovery for the global console app.
   // The mount IIFE only creates the app; a second IIFE (same closure) owns the
-  // remount/error-recovery helpers so a crashed console can be rebuilt without
-  // refreshing the page.
+  // remount/error-recovery helpers so a crashed or detached console can be rebuilt
+  // without refreshing the page.
   replaceOnce(
     'mi=(0,n.createApp)(tl),mi.use(Ai),mi.mount(t)}(),Tl||',
     'mi=(0,n.createApp)(tl),mi.use(Ai),mi.mount(t),globalThis.__ARK_CONSOLE_MOUNT_POINT__=t}(),function(){' +
@@ -313,8 +332,12 @@ function patchConsoleLifecycle(source) {
     'globalThis.__ARK_CONSOLE_RECOVER_T__=setTimeout(function(){try{globalThis.__ARK_CONSOLE_REMOUNT__()}catch(_){}},60)};' +
     'globalThis.__ARK_CONSOLE_REMOUNT__=function(){' +
     'try{mi&&mi.unmount()}catch(_){}mi=null;' +
+    'var d=window.parent&&window.parent.document?window.parent.document:document;' +
     'var hook=globalThis.__ARK_CONSOLE_MOUNT_POINT__;' +
-    'if(!hook||!hook.isConnected)return false;' +
+    'if(!hook||!hook.isConnected){' +
+    'hook=d.querySelector("."+si);' +
+    'if(!hook||!hook.isConnected){hook=d.createElement("div");hook.className=si;d.body.appendChild(hook)}' +
+    'globalThis.__ARK_CONSOLE_MOUNT_POINT__=hook}' +
     'try{hook.innerHTML=""}catch(_){}' +
     'try{mi=(0,n.createApp)(tl);mi.use(Ai);mi.mount(hook)}catch(err){mi=null;console.error("[ARK_CONSOLE] remount failed",err);return false}' +
     'try{mi.config.errorHandler=__arkErr}catch(_){}' +
