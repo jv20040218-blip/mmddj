@@ -408,13 +408,14 @@ async function run() {
     assert.equal(adapter.getState().active_route.scene_id, 'sc3');
     assert.ok(!adapter.getState().facts || !adapter.getState().facts.derailed, 'restored snapshot still has derailed facts');
     assert.ok(re.restored_entry_snapshot, 'did not restore entry snapshot');
-    assert.ok((adapter.getState().hidden_message_ids || []).map(String).includes(String(derailId)));
+    assert.ok(!(adapter.getState().hidden_message_ids || []).map(String).includes(String(derailId)), 'normal assistant reply must survive a jump');
     assert.equal(host._chat().length, beforeHide, 'chat floors were deleted');
     assert.equal(host._chat().find(m => m.message_id === derailId).message, derailedText);
 
     // Outbound prompt filter removes the derailed floor, keeps chat intact
     const outbound = adapter.filterOutboundMessages(host._chat());
-    assert.ok(!outbound.some(m => String(m.message_id) === String(derailId)));
+    assert.ok(outbound.some(m => String(m.message_id) === String(derailId)));
+    assert.ok(outbound.every(m=>!m.message.startsWith('【旁白·自由阅读】')));
     assert.equal(host._chat().length, beforeHide);
 
     // Prompt payload filtering must not mutate the live array
@@ -423,7 +424,7 @@ async function run() {
     adapter.applyPromptFilter(payload);
     assert.strictEqual(live, host._chat());
     assert.equal(live.length, beforeHide);
-    assert.ok(!payload.chat.some(m => String(m.message_id) === String(derailId)));
+    assert.ok(payload.chat.some(m => String(m.message_id) === String(derailId)));
     assert.notStrictEqual(payload.chat, live);
 
     // Regenerating must keep the target cursor
@@ -432,8 +433,27 @@ async function run() {
 
     // Continue on a hidden last floor is refused
     const allow = adapter.canContinue();
-    assert.equal(allow.ok, false);
-    assert.equal(allow.error, 'continue_on_hidden_floor');
+    assert.equal(allow.ok, true, 'normal last reply remains available');
+    adapter.destroy();
+  });
+
+  await test('old hidden list restores real dialogue and hides only explicit free reading', async () => {
+    const data=buildFixture(),host=createFakeHost(data.__baseline.map(clone)),adapter=createAdapter(host,data);
+    await adapter.enterRoute('route:TEST','live');
+    const userId=host._pushUser('公爵委托我保护奥尔佳。');
+    const answerId=host._pushAssistant('奥尔佳接过蜂蜜热茶。');
+    const read=await adapter.directReadCurrentSegment();
+    adapter.getState().hidden_message_ids=['0',String(userId),String(answerId),String(read.message_id)];
+    const payload={chat:host._chat().map(m=>({role:m.role,content:m.message}))};
+    adapter.applyPromptFilter(payload);
+    assert.deepEqual(adapter.getState().hidden_message_ids,[String(read.message_id)]);
+    assert(payload.chat.some(m=>m.content==='公爵委托我保护奥尔佳。'));
+    assert(payload.chat.some(m=>m.content==='奥尔佳接过蜂蜜热茶。'));
+    assert(!payload.chat.some(m=>m.content.startsWith('【旁白·自由阅读】')));
+    assert.equal(adapter.canContinue().ok,true,'reading must not prevent the next generation');
+    const row=host._chat().find(m=>m.message_id===read.message_id);
+    row.swipes.push('重新生成的普通回复');row.swipe_id=1;
+    assert(adapter.filterOutboundMessages(host._chat()).some(m=>m.message_id===read.message_id));
     adapter.destroy();
   });
 
@@ -458,7 +478,7 @@ async function run() {
     assert.ok(slot.content.includes('已经历幕'));
     assert.ok(!slot.content.includes('尚未经历的未来'), 'future act leaked');
     // sc1 was direct-read and its narrator floor is still in chat: skip duplicate summary
-    assert.ok(!slot.content.includes('阿米娅走在雪原上的摘要'), 'duplicate summary for a narrator floor still in context');
+    assert.ok(slot.content.includes('阿米娅走在雪原上的摘要'), 'explicitly enabled brief replaces hidden free-reading text');
     assert.ok(slot.content.includes('队伍在废墟中休整的摘要'), 'skipped act 2 should be injected');
     assert.ok(!slot.content.includes('目标锚点的摘要'), 'current unexperienced act 3 leaked');
 

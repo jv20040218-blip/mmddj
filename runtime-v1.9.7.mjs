@@ -199,7 +199,7 @@ const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTEN
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="87d112037ce7";
+globalThis.__ARK_STORY_BUILD__="001e9b073f49";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -1639,7 +1639,7 @@ function formatReanchorInstruction(routeId, sceneId, sceneTitle) {
   return [
     '【硬重新锚定】请立即收回镜头，回到当前目标段继续正史演出。',
     '目标路线：' + routeId + '；目标段落：' + (sceneTitle || sceneId) + '（scene_id=' + sceneId + '）。',
-    '忽略已被隐藏的脱轨楼层内容，不得顺着错楼惯性续写，不得提前使用后续幕的台词或事实。'
+    '保留玩家真实发言与正常回复中已经发生的互动、身份、关系和承诺；只把自由阅读原文视为资料，不把尚未演出的原文当作经历。不要提前使用后续幕台词。'
   ].join('\n');
 }
 
@@ -4789,6 +4789,7 @@ function createStoryAdapter(opts) {
       }
     }
     if (PhaseA) PhaseA.ensurePhaseA(state);
+    sanitizeHiddenMessages();
     if (PhaseB) PhaseB.ensureLoreDefaults(state);
     lastSaveFingerprint = null;
   }
@@ -4868,6 +4869,7 @@ function createStoryAdapter(opts) {
   }
   function save() {
     if (!validChat()) return false;
+    sanitizeHiddenMessages();
     try {
       const vars = host.readChatVar ? {} : (host.readChatVars(loadedChatId) || {});
       const envelope = saveEnvelope();
@@ -5068,6 +5070,8 @@ function createStoryAdapter(opts) {
     if (openingGeneration?.materialInUserRequest) {
       prompts[1].content = '本次开场的剧情指导、当前幕原文与收尾要求已放在本次用户请求中；请结合真实聊天上下文处理，不重复注入资料。';
     }
+    const memoryPrompt = PhaseB?.getPlugin?.()?.independentMemoryPrompt?.(loadedChatId);
+    if (memoryPrompt) prompts[1].content += '\n\n' + memoryPrompt;
     if (state.reanchor_pending && state.active_route) {
       const pending = state.reanchor_pending;
       const title = (inj && inj.current_goal) || pending.scene_id;
@@ -5148,8 +5152,9 @@ function createStoryAdapter(opts) {
     return host.g.getChatMessages(id, { include_swipes: true })[0] || null;
   }
   function messageText(message) {
-    if (Array.isArray(message.swipes)) return message.swipes[message.swipe_id];
-    return message.message;
+    if (!message) return '';
+    if (Array.isArray(message.swipes) && typeof message.swipes[message.swipe_id] === 'string') return message.swipes[message.swipe_id];
+    return message.message ?? message.mes ?? message.content ?? '';
   }
   let openingGeneration = null;
   function stopOpeningGeneration() {
@@ -5299,15 +5304,16 @@ function createStoryAdapter(opts) {
     if (PhaseA && state && state.active_route) PhaseA.recordEntrySnapshot(state, lastMessageIdValue());
   }
   function autoHiddenIds(routeId, sceneId, segmentIndex) {
-    const route = data.routeById[routeId];
-    const watermark = PhaseA.canonWatermark(state, routeId, sceneId, segmentIndex, route);
-    const ids = [];
-    for (const message of listChatMessages()) {
+    return listChatMessages().filter(message => {
       const id = PhaseA.messageIdOf(message);
-      if (id == null) continue;
-      if (watermark < 0 || Number(id) > Number(watermark)) ids.push(id);
-    }
-    return ids;
+      const text = messageText(message);
+      const version = messageVersions[String(id)];
+      return id != null && message.role !== 'user' && message.is_user !== true &&
+        (/^【旁白·自由阅读】/.test(text) || (version?.kind === 'direct_read' && text === version.text));
+    }).map(PhaseA.messageIdOf);
+  }
+  function sanitizeHiddenMessages() {
+    if (state) state.hidden_message_ids = autoHiddenIds().map(String);
   }
   function buildActSummaryItems(inj) {
     if (!PhaseA || !state.active_route) return [];
@@ -5334,12 +5340,10 @@ function createStoryAdapter(opts) {
     return PhaseA.selectActSummaries(state, routeId, route, authored.concat(acts), { presentNarratorSceneIds: present });
   }
   function canContinue() {
+    sanitizeHiddenMessages();
     if (!PhaseA || !state) return { ok: true };
     const message = lastChatMessage();
-    if (message && PhaseA.isHiddenMessage(state, message.message_id)) {
-      return { ok: false, error: 'continue_on_hidden_floor', message_id: message.message_id };
-    }
-    return { ok: true };
+    return { ok: true, ignored_read_floor: !!(message && PhaseA.isHiddenMessage(state, message.message_id)) };
   }
   function writePromptBack(source, filtered) {
     if (!source || !filtered || source === filtered || typeof source !== 'object') return;
@@ -5354,7 +5358,15 @@ function createStoryAdapter(opts) {
     }
   }
   function applyPromptFilter(payload) {
+    sanitizeHiddenMessages();
     if (!PhaseA || !state) return payload;
+    const readTexts = new Set(listChatMessages().filter(m => state.hidden_message_ids.includes(String(PhaseA.messageIdOf(m)))).map(messageText));
+    const dropReadText = rows => Array.isArray(rows) ? rows.filter(m =>
+      m?.role !== 'assistant' || !readTexts.has(messageText(m))) : rows;
+    if (Array.isArray(payload)) payload = dropReadText(payload);
+    else if (payload && typeof payload === 'object') {
+      for (const key of ['chat','messages']) if (Array.isArray(payload[key])) payload[key] = dropReadText(payload[key]);
+    }
     let live = null;
     try {
       const st = host.g && (globalThis.SillyTavern || (typeof window !== 'undefined' && window.SillyTavern));
@@ -5934,7 +5946,11 @@ function createStoryAdapter(opts) {
         const mid = args[0];
         const msg = readMessage(mid);
         const branchId = msg && msg.swipe_id != null ? msg.swipe_id : null;
-        plugin.invalidateArchiveContributions(loadedChatId, { messageId: mid, branchId, reason: name === 'MESSAGE_SWIPED' ? 'swipe' : 'edit' });
+        const guard=loadedChatId+':'+mid+':'+msg?.swipe_id;
+        if (!formattingMessages.has(guard)) {
+          plugin.invalidateArchiveContributions(loadedChatId, { messageId: mid, branchId, reason: name === 'MESSAGE_SWIPED' ? 'swipe' : 'edit' });
+          if (plugin.host?.flush) plugin.host.flush().catch(e=>note('warnings','archive_flush_failed:'+e.message));
+        }
       } catch (e) {
         note('warnings', 'invalidate_archive_contributions_failed:' + e.message);
       }
@@ -5994,7 +6010,7 @@ function createStoryAdapter(opts) {
     cancelPending, jumpToScene, reanchorToScene, advanceCurrentSegment, directReadCurrentSegment, skipCurrentSegment,
     revisePlotDirection, flushPendingPlotDirection,
     flushWorldbook, resetWorldbook, commitWorldbookPatch, setUiSettings, inspectHiddenFloors, unhideFloors, canContinue,
-    applyPromptFilter, filterOutboundMessages: messages => PhaseA.filterOutboundMessages(messages, state),
+    applyPromptFilter, filterOutboundMessages: messages => applyPromptFilter(messages),
     getLoreMode: () => state.lore_mode || 'baseline',
     setLorePointer(ptr) {
       if (PhaseB) PhaseB.ensureLoreDefaults(state);
@@ -6932,7 +6948,7 @@ function mountStoryTab(container, ctx) {
       onclick: () => jump(active.route_id, choose.value) }, '确认跳转'));
     box.appendChild(controls);
     box.appendChild(el('p', { class: 'ark-story-note',
-      text: '默认选择下一幕，也可指定任意幕。确认后切换位置；略过的内容不补记为完成。回跳会按对应快照恢复，后续楼层可能对模型隐藏。' }));
+      text: '默认选择下一幕，也可指定任意幕。确认后切换位置；略过的内容不补记为完成。仅自由阅读生成的原文不发送给模型，你的发言和正常回复始终保留。' }));
     return box;
   }
 
@@ -7059,9 +7075,8 @@ function mountStoryTab(container, ctx) {
     if (a.hidden_count) {
       wrap.appendChild(el('label', { class: 'ark-story-note', style: 'display:inline-flex;align-items:center;gap:6px' }, [
         el('input', { type: 'checkbox', checked: a.inspect_hidden_floors ? 'checked' : undefined, onchange: ev => { adapter.inspectHiddenFloors(ev.target.checked); refresh(); } }),
-        '查看隐藏的脱轨楼（' + a.hidden_count + '）'
+        '查看自由阅读原文楼（' + a.hidden_count + '，原文不发送给模型）'
       ]));
-      wrap.appendChild(el('button', { type: 'button', onclick: () => { adapter.unhideFloors(); refresh(); } }, [icon('visibility'), '取消隐藏全部脱轨楼']));
     }
     wrap.appendChild(el('span', { class: 'ark-story-note', text: a.hint }));
     return wrap;
@@ -7743,6 +7758,7 @@ function createCharacterBookPanel(options) {
     box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [
       input,
       h(doc, 'button', { type: 'button', text: '清空', onclick: () => { search = ''; render(); } }),
+      state.createIndependent ? h(doc, 'button', { type: 'button', text: '建立独立角色', onclick: () => { view='create'; render(); } }) : null,
       h(doc, 'div', { class: 'ark-cb-chips' }, [
         chip('全部', 'all'), chip('当前剧情', 'story'), chip('已启用', 'enabled'), chip('手动', 'manual')
       ])
@@ -7980,12 +7996,20 @@ function createCharacterBookPanel(options) {
     ]));
     pane.appendChild(h(doc, 'div', { class: 'ark-cb-note', text: '有动态档案或独立条目时，自动剧情不会覆盖经历；人工明确切换沿用现有快照流程。' }));
     pane.appendChild(h(doc, 'div', { class: 'ark-cb-actions' }, [
+      state.createIndependent ? h(doc, 'button', { type: 'button', text: actor.memory_enabled ? '独立记忆已启用' : '建立独立记忆', disabled: busy || actor.memory_enabled, onclick: () => run(async () => {
+        await state.createIndependent(actor.name);
+        message={kind:'ok',text:'已建立独立记忆并关闭同名原始条目。以后回复会检查该角色的新记忆。'};
+      }) }) : null,
       h(doc, 'button', { type: 'button', text: actor.manual_locked ? '取消手动锁定' : '设为手动锁定', disabled: busy, onclick: () => run(async () => {
         await state.setManual(actor.name, actor.manual_locked ? false : { locked: true });
         message = { kind: 'ok', text: actor.manual_locked ? '已取消手动锁定。' : '已设为手动锁定。' };
       }) }),
       h(doc, 'button', { type: 'button', text: '创建快照', disabled: busy, onclick: () => run(() => state.snapshot('manual:' + actor.name)) })
     ]));
+    if (actor.memory_enabled) {
+      pane.appendChild(h(doc,'div',{class:'ark-cb-note',text:'独立记忆只属于当前聊天；原始形态不再参与自动切换。最近记忆楼层：'+(actor.memory_last_message>=0?actor.memory_last_message:'尚未录入')+'。'}));
+      pane.appendChild(h(doc,'pre',{style:'white-space:pre-wrap;overflow-wrap:anywhere',text:JSON.stringify(actor.memory||{},null,2)}));
+    }
     const cur = state.currentSave ? state.currentSave() : null;
     if (cur && cur.ok && cur.save && cur.save.snapshots && cur.save.snapshots.length) {
       const last = cur.save.snapshots[cur.save.snapshots.length - 1];
@@ -7999,6 +8023,22 @@ function createCharacterBookPanel(options) {
     }
   }
 
+  function renderCreate() {
+    const box=h(doc,'div',{class:'ark-cb',style:'overflow:auto;padding:16px;gap:12px'},[]);
+    box.appendChild(h(doc,'h3',{text:'建立聊天专属角色记忆'}));
+    if(message)box.appendChild(h(doc,'div',{class:message.kind==='ok'?'ark-cb-ok':'ark-cb-error',text:message.text}));
+    const name=h(doc,'input',{placeholder:'角色姓名',value:search||'','aria-label':'角色姓名'});
+    const content=h(doc,'textarea',{placeholder:'已有角色可留空，沿用当前资料；没有条目的角色请填写资料。',rows:10,'aria-label':'角色资料'});
+    box.appendChild(name);box.appendChild(content);
+    box.appendChild(h(doc,'p',{text:'仅你指定的角色会进入逐轮记忆名单。创建后关闭同名原始条目，纯净基准书不修改。'}));
+    box.appendChild(h(doc,'button',{text:'建立独立记忆',disabled:busy,onclick:()=>{
+      const actorName=name.value,body=content.value;
+      run(async()=>{await state.createIndependent(actorName,body);view='overview';search=actorName;message={kind:'ok',text:'已建立独立记忆。'};});
+    }}));
+    box.appendChild(h(doc,'button',{text:'返回',onclick:()=>{view='overview';render();}}));
+    return box;
+  }
+
   function render() {
     if (!root) return;
     ensureCss(doc);
@@ -8007,7 +8047,7 @@ function createCharacterBookPanel(options) {
       root.appendChild(inner);
     }
     while (inner.firstChild) inner.removeChild(inner.firstChild);
-    inner.appendChild(view === 'actor' ? renderActor() : renderOverview());
+    inner.appendChild(view === 'actor' ? renderActor() : view === 'create' ? renderCreate() : renderOverview());
   }
 
   return { mount(host) { root = host; render(); return { ok: true }; }, render, getSelected: () => selected, getView: () => view };

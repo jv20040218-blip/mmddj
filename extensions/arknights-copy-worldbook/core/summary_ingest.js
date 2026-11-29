@@ -29,7 +29,18 @@ function isInternalSource(source) {
 function extractSummaryBlock(rawText) {
   if (typeof rawText !== 'string' || !rawText) return { ok: false, reason: 'empty' };
   const open = rawText.lastIndexOf(SUMMARY_OPEN);
-  if (open < 0) return { ok: false, reason: 'missing' };
+  if (open < 0) {
+    const controls = [...rawText.matchAll(/<ark_turn>\s*([\s\S]*?)\s*<\/ark_turn>/g)];
+    if (!controls.length) return { ok: false, reason: 'missing' };
+    try {
+      const turn = JSON.parse(controls.at(-1)[1]);
+      if (!Array.isArray(turn.memory_updates)) return { ok: false, reason: 'missing' };
+      return { ok: true, data: { characters: turn.memory_updates.map(entry => ({
+        character_id: entry.character_id, no_change: entry.no_change === true,
+        sections: entry.sections || { '经历': entry.memory || entry.text || '' }, actions: entry.actions || []
+      })) }, raw: controls.at(-1)[1] };
+    } catch (e) { return { ok: false, reason: 'bad_json' }; }
+  }
   const afterOpen = rawText.indexOf(SUMMARY_CLOSE, open + SUMMARY_OPEN.length);
   if (afterOpen < 0) return { ok: false, reason: 'unterminated' };
   const body = rawText.slice(open + SUMMARY_OPEN.length, afterOpen).trim();

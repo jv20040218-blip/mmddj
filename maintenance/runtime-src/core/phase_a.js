@@ -245,7 +245,7 @@ function formatReanchorInstruction(routeId, sceneId, sceneTitle) {
   return [
     '【硬重新锚定】请立即收回镜头，回到当前目标段继续正史演出。',
     '目标路线：' + routeId + '；目标段落：' + (sceneTitle || sceneId) + '（scene_id=' + sceneId + '）。',
-    '忽略已被隐藏的脱轨楼层内容，不得顺着错楼惯性续写，不得提前使用后续幕的台词或事实。'
+    '保留玩家真实发言与正常回复中已经发生的互动、身份、关系和承诺；只把自由阅读原文视为资料，不把尚未演出的原文当作经历。不要提前使用后续幕台词。'
   ].join('\n');
 }
 

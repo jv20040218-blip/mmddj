@@ -155,6 +155,8 @@ function createManager(plugin, host) {
         name:a.canonical_name,character_id:a.actor_id,actor_id:a.actor_id,aliases:(a.aliases||[]).slice(0,6),
         current_form:enabled?selected.comment_pk:'',default_form:a.default_form?.comment_pk||'',
         influence:plugin.archiveProtection.isArchiveProtected(store,a.actor_id)?'已有动态档案/独立条目':'普通',manual_locked:!!store.manual?.[a.canonical_name]||!!a.native_forms?.length,
+        memory_enabled:!!rec?.memory_enabled,memory:rec?.dynamic?.[rec?.active_timeline||'main']||{},
+        memory_last_message:Math.max(-1,...Object.values(rec?.memory_contributions||{}).filter(c=>c.active!==false).map(c=>Number(c.message_id)).filter(Number.isFinite)),
         forms:forms.map(f=>({id:f.form_id,label:f.label})),
         entries:forms.map(f=>({id:f.form_id,label:f.label,kind:/[（(]剧情[·・]/.test(String(f.comment_pk||f.label||''))?'chapter':'form',enabled:enabled&&String(f.form_id)===String(primary)})),
         in_story:route ? members.has(a.actor_id)||members.has(a.canonical_name)||(store.story_context?.story_id===route.story_id&&(store.story_context.character_ids||[]).includes(a.actor_id)) : false,
@@ -162,8 +164,35 @@ function createManager(plugin, host) {
       catch(e){return {ok:false,reason:e.message};}
     },
     async enable() { const chat=host.chatId();await host.prepare(chat);plugin.enableCloneMode(chat);await host.flush();return manager.currentSave(); },
+    async createIndependent(name, content) {
+      name=String(name||'').trim();
+      if(!name)throw Error('请填写角色姓名');
+      const chat=host.chatId();
+      if(!chat)throw Error('请先打开聊天');
+      if(host.prepare)await host.prepare(chat);
+      if(host.chatId()!==chat)throw Error('聊天已切换，请重试');
+      if(runtimeData)manager.setData(runtimeData);
+      if(host.readStoryMeta(chat).lore_mode!=='clone')await manager.enable();
+      const actor=find(name),store=plugin.loadSidecar(chat);
+      const existing=Object.entries(store.characters||{}).find(([,r])=>r.canonical_name===name);
+      const id=existing?.[0]||actor?.actor_id||'manual_'+Array.from(name).map(c=>c.codePointAt(0).toString(16)).join('_');
+      const rec=store.characters[id];
+      const all=[...(actor?.forms||[]),...(actor?.chapter_entries||[]),...Object.values(rec?.forms||{})];
+      const seed=rec?.forms?.[rec?.selection?.primary]||actor?.native_forms?.find(f=>f.enabled)||actor?.default_form||all[0];
+      const text=String(content||'').trim()||seed?.content;
+      if(!text)throw Error('没有现成资料，请手动填写角色资料；不会自动编造');
+      const result=plugin.createIndependentMemory(chat,{character_id:id,canonical_name:name,aliases:actor?.aliases||[name]},
+        {...seed,content:text,keys:seed?.keys?.length?seed.keys:[name]},all);
+      if(!result.ok)throw Error(result.reason||'建立独立记忆失败');
+      await host.flush();
+      if(host.chatId()!==chat)throw Error('聊天已切换；已建立在原聊天中');
+      const ptr=host.readStoryMeta(chat);
+      if(!(host.readBook(ptr.book)||[]).some(e=>e.character_id===id&&e.enabled!==false&&!e.disable))throw Error('独立条目回读失败');
+      return {ok:true,character_id:id};
+    },
     async selectForm(name,id) {
       const {chat,store}=context(),actor=find(name);if(!actor)throw Error('unknown_character');
+      if (store.characters[actor.actor_id]?.memory_enabled && !String(id).startsWith('independent_'))throw Error('该角色已使用独立记忆条目，原始形态已关闭');
       if(host.readStoryMeta(chat).lore_mode!=='clone')await manager.enable();
       const form=[...actor.forms,...actor.chapter_entries].find(f=>f.form_id===String(id));if(!form)throw Error('unknown_form');
       plugin.snapshot(chat,'manual_form:'+name);

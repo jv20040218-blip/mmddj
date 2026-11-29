@@ -846,7 +846,7 @@ test('testCrossChatIsolation', function () {
 test('testAttachPromptContainsSummary', function () {
   const { plugin } = makeAsterHost('chat-k');
   const out = plugin.attachArchiveSummaryPrompt('chat-k', { prompt: 'base prompt' });
-  assert(typeof out.prompt === 'string' && out.prompt.indexOf('存档摘要区') >= 0, 'summary block present');
+  assert(typeof out.prompt === 'string' && out.prompt.indexOf('独立角色记忆名单') >= 0, 'summary block present');
   assert(out.prompt.indexOf('ARK_ARCHIVE_SUMMARY') >= 0, 'machine contract present');
 });
 

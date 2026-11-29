@@ -119,7 +119,7 @@ Object.assign(meta.card, {
   sha256: sha(png), script_sha256: sha(Buffer.from(runtime)), bytes: png.length,
   worldbook_name: cfg.worldbook_name, worldbook_entries: 2049
 });
-meta.extensions['arknights-copy-worldbook'].manifest_version = '1.0.3';
+meta.extensions['arknights-copy-worldbook'].manifest_version = '1.0.4';
 meta.changes = (meta.changes || []).filter(s => !/^1\.9\.7/.test(s));
 meta.changes.unshift('1.9.7：修复开局切换后控制台全部按钮无响应（卸载旧控制台实例/不再清空消息0正文/切换串行）；主线整合为雪原独立+三大连续篇章；全库路线收敛为一篇一个完整主轴；角色管理两排立绘+操纵页；八篇支线归入国家。');
 meta.verification = Object.assign({}, meta.verification, {
@@ -136,7 +136,7 @@ fs.writeFileSync(pmanifestPath, JSON.stringify(pmanifest, null, 2) + '\n');
 
 const manifestPath = path.join(ROOT, 'extensions/arknights-copy-worldbook/manifest.json');
 const cmanifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-cmanifest.version = '1.0.3';
+cmanifest.version = '1.0.4';
 fs.writeFileSync(manifestPath, JSON.stringify(cmanifest, null, 2) + '\n');
 
 let index = fs.readFileSync(path.join(ROOT, 'index.js'), 'utf8');

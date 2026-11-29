@@ -34,8 +34,9 @@ function overriddenSelectors(characters) {
 }
 
 function isTakenOverBaseEntry(entry, selectors) {
-  if (!entry || Keys.isChapterEntry(entry) || isCloneEntry(entry)) return false;
+  if (!entry || isCloneEntry(entry)) return false;
   for (const sel of selectors || []) {
+    if (Keys.isChapterEntry(entry) && !sel.include_chapter) continue;
     if (Keys.exactEntryMatch(entry, sel)) return true;
   }
   return false;

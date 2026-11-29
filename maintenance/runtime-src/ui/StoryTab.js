@@ -258,7 +258,7 @@ function mountStoryTab(container, ctx) {
       onclick: () => jump(active.route_id, choose.value) }, '确认跳转'));
     box.appendChild(controls);
     box.appendChild(el('p', { class: 'ark-story-note',
-      text: '默认选择下一幕，也可指定任意幕。确认后切换位置；略过的内容不补记为完成。回跳会按对应快照恢复，后续楼层可能对模型隐藏。' }));
+      text: '默认选择下一幕，也可指定任意幕。确认后切换位置；略过的内容不补记为完成。仅自由阅读生成的原文不发送给模型，你的发言和正常回复始终保留。' }));
     return box;
   }
 
@@ -385,9 +385,8 @@ function mountStoryTab(container, ctx) {
     if (a.hidden_count) {
       wrap.appendChild(el('label', { class: 'ark-story-note', style: 'display:inline-flex;align-items:center;gap:6px' }, [
         el('input', { type: 'checkbox', checked: a.inspect_hidden_floors ? 'checked' : undefined, onchange: ev => { adapter.inspectHiddenFloors(ev.target.checked); refresh(); } }),
-        '查看隐藏的脱轨楼（' + a.hidden_count + '）'
+        '查看自由阅读原文楼（' + a.hidden_count + '，原文不发送给模型）'
       ]));
-      wrap.appendChild(el('button', { type: 'button', onclick: () => { adapter.unhideFloors(); refresh(); } }, [icon('visibility'), '取消隐藏全部脱轨楼']));
     }
     wrap.appendChild(el('span', { class: 'ark-story-note', text: a.hint }));
     return wrap;

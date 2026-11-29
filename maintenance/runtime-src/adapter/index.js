@@ -99,6 +99,7 @@ function createStoryAdapter(opts) {
       }
     }
     if (PhaseA) PhaseA.ensurePhaseA(state);
+    sanitizeHiddenMessages();
     if (PhaseB) PhaseB.ensureLoreDefaults(state);
     lastSaveFingerprint = null;
   }
@@ -178,6 +179,7 @@ function createStoryAdapter(opts) {
   }
   function save() {
     if (!validChat()) return false;
+    sanitizeHiddenMessages();
     try {
       const vars = host.readChatVar ? {} : (host.readChatVars(loadedChatId) || {});
       const envelope = saveEnvelope();
@@ -378,6 +380,8 @@ function createStoryAdapter(opts) {
     if (openingGeneration?.materialInUserRequest) {
       prompts[1].content = '本次开场的剧情指导、当前幕原文与收尾要求已放在本次用户请求中；请结合真实聊天上下文处理，不重复注入资料。';
     }
+    const memoryPrompt = PhaseB?.getPlugin?.()?.independentMemoryPrompt?.(loadedChatId);
+    if (memoryPrompt) prompts[1].content += '\n\n' + memoryPrompt;
     if (state.reanchor_pending && state.active_route) {
       const pending = state.reanchor_pending;
       const title = (inj && inj.current_goal) || pending.scene_id;
@@ -458,8 +462,9 @@ function createStoryAdapter(opts) {
     return host.g.getChatMessages(id, { include_swipes: true })[0] || null;
   }
   function messageText(message) {
-    if (Array.isArray(message.swipes)) return message.swipes[message.swipe_id];
-    return message.message;
+    if (!message) return '';
+    if (Array.isArray(message.swipes) && typeof message.swipes[message.swipe_id] === 'string') return message.swipes[message.swipe_id];
+    return message.message ?? message.mes ?? message.content ?? '';
   }
   let openingGeneration = null;
   function stopOpeningGeneration() {
@@ -609,15 +614,16 @@ function createStoryAdapter(opts) {
     if (PhaseA && state && state.active_route) PhaseA.recordEntrySnapshot(state, lastMessageIdValue());
   }
   function autoHiddenIds(routeId, sceneId, segmentIndex) {
-    const route = data.routeById[routeId];
-    const watermark = PhaseA.canonWatermark(state, routeId, sceneId, segmentIndex, route);
-    const ids = [];
-    for (const message of listChatMessages()) {
+    return listChatMessages().filter(message => {
       const id = PhaseA.messageIdOf(message);
-      if (id == null) continue;
-      if (watermark < 0 || Number(id) > Number(watermark)) ids.push(id);
-    }
-    return ids;
+      const text = messageText(message);
+      const version = messageVersions[String(id)];
+      return id != null && message.role !== 'user' && message.is_user !== true &&
+        (/^【旁白·自由阅读】/.test(text) || (version?.kind === 'direct_read' && text === version.text));
+    }).map(PhaseA.messageIdOf);
+  }
+  function sanitizeHiddenMessages() {
+    if (state) state.hidden_message_ids = autoHiddenIds().map(String);
   }
   function buildActSummaryItems(inj) {
     if (!PhaseA || !state.active_route) return [];
@@ -644,12 +650,10 @@ function createStoryAdapter(opts) {
     return PhaseA.selectActSummaries(state, routeId, route, authored.concat(acts), { presentNarratorSceneIds: present });
   }
   function canContinue() {
+    sanitizeHiddenMessages();
     if (!PhaseA || !state) return { ok: true };
     const message = lastChatMessage();
-    if (message && PhaseA.isHiddenMessage(state, message.message_id)) {
-      return { ok: false, error: 'continue_on_hidden_floor', message_id: message.message_id };
-    }
-    return { ok: true };
+    return { ok: true, ignored_read_floor: !!(message && PhaseA.isHiddenMessage(state, message.message_id)) };
   }
   function writePromptBack(source, filtered) {
     if (!source || !filtered || source === filtered || typeof source !== 'object') return;
@@ -664,7 +668,15 @@ function createStoryAdapter(opts) {
     }
   }
   function applyPromptFilter(payload) {
+    sanitizeHiddenMessages();
     if (!PhaseA || !state) return payload;
+    const readTexts = new Set(listChatMessages().filter(m => state.hidden_message_ids.includes(String(PhaseA.messageIdOf(m)))).map(messageText));
+    const dropReadText = rows => Array.isArray(rows) ? rows.filter(m =>
+      m?.role !== 'assistant' || !readTexts.has(messageText(m))) : rows;
+    if (Array.isArray(payload)) payload = dropReadText(payload);
+    else if (payload && typeof payload === 'object') {
+      for (const key of ['chat','messages']) if (Array.isArray(payload[key])) payload[key] = dropReadText(payload[key]);
+    }
     let live = null;
     try {
       const st = host.g && (globalThis.SillyTavern || (typeof window !== 'undefined' && window.SillyTavern));
@@ -1244,7 +1256,11 @@ function createStoryAdapter(opts) {
         const mid = args[0];
         const msg = readMessage(mid);
         const branchId = msg && msg.swipe_id != null ? msg.swipe_id : null;
-        plugin.invalidateArchiveContributions(loadedChatId, { messageId: mid, branchId, reason: name === 'MESSAGE_SWIPED' ? 'swipe' : 'edit' });
+        const guard=loadedChatId+':'+mid+':'+msg?.swipe_id;
+        if (!formattingMessages.has(guard)) {
+          plugin.invalidateArchiveContributions(loadedChatId, { messageId: mid, branchId, reason: name === 'MESSAGE_SWIPED' ? 'swipe' : 'edit' });
+          if (plugin.host?.flush) plugin.host.flush().catch(e=>note('warnings','archive_flush_failed:'+e.message));
+        }
       } catch (e) {
         note('warnings', 'invalidate_archive_contributions_failed:' + e.message);
       }
@@ -1304,7 +1320,7 @@ function createStoryAdapter(opts) {
     cancelPending, jumpToScene, reanchorToScene, advanceCurrentSegment, directReadCurrentSegment, skipCurrentSegment,
     revisePlotDirection, flushPendingPlotDirection,
     flushWorldbook, resetWorldbook, commitWorldbookPatch, setUiSettings, inspectHiddenFloors, unhideFloors, canContinue,
-    applyPromptFilter, filterOutboundMessages: messages => PhaseA.filterOutboundMessages(messages, state),
+    applyPromptFilter, filterOutboundMessages: messages => applyPromptFilter(messages),
     getLoreMode: () => state.lore_mode || 'baseline',
     setLorePointer(ptr) {
       if (PhaseB) PhaseB.ensureLoreDefaults(state);

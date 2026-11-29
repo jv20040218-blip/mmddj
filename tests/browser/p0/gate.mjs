@@ -46,6 +46,10 @@ async function newSession(opts = {}) {
   page.on('console', m => {
     if (m.type() !== 'error') return;
     const text = m.text();
+    if (text === '[AssetManager] 字体 Material Symbols Outlined 全部节点加载失败！') {
+      console.log('WARN optional external icon-font unavailable; console interaction checks continue');
+      return;
+    }
     if (/favicon|moegirl|prts\.wiki|net::ERR_|Failed to load resource/i.test(text)) return;   // asset/CDN noise, not console logic
     pageErrors.push('console: ' + text.slice(0, 300));
   });

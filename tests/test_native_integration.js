@@ -51,8 +51,9 @@ test('late summarizer result is rejected after changing to another chat',async()
 });
 test('real chat event payload receives the archive summary in its chat messages',()=>{
  const host=Factory.createMemoryHost({chatId:'A'}),plugin=Factory.createCopyWorldbookPlugin(host);plugin.enableCloneMode('A');
+ plugin.createIndependentMemory('A',{character_id:'tal',canonical_name:'塔露拉'},{content:'塔露拉资料',keys:['塔露拉']},[]);
  const payload={chat:[{role:'user',content:'继续'}]};plugin.attachArchiveSummaryPrompt('A',payload);
- assert.equal(payload.chat.length,2);assert.match(payload.chat[1].content,/存档摘要区/);assert.equal(payload.prompt,undefined);
+ assert.equal(payload.chat.length,2);assert.match(payload.chat[1].content,/独立角色记忆名单/);assert.equal(payload.prompt,undefined);
 });
 test('iframe bridge finds the parent singleton',()=>{
  const fake={parent:{__ARK_COPY_WORLDBOOK__:{marker:true}}};vm.createContext(fake);
