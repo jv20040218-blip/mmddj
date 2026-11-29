@@ -28,10 +28,22 @@ try{
  const reopened=await page.evaluate(()=>{const r=document.querySelector('#ark-ui-root'),b=r&&r.getBoundingClientRect();return r?{display:getComputedStyle(r).display,h:Math.round(b.height),vh:innerHeight}:null;});
  check('one tap toggles once and reopens at full height',reopened&&reopened.display!=='none'&&reopened.h>reopened.vh*0.8,reopened);
  await page.getByText('📖 控制台开关',{exact:true}).click();await page.waitForTimeout(600);
- await page.evaluate(()=>document.dispatchEvent(new CustomEvent('ark:system-toggle')));
- await page.getByText('📖 控制台开关',{exact:true}).click();await page.waitForTimeout(600);
+ await page.evaluate(()=>document.querySelector('.qr--button').addEventListener('pointerdown',()=>document.dispatchEvent(new CustomEvent('ark:system-toggle')),{once:true}));
+ await page.getByText('📖 控制台开关',{exact:true}).click();await page.waitForTimeout(50);
  const dedup=await page.evaluate(()=>{const r=document.querySelector('#ark-ui-root'),b=r&&r.getBoundingClientRect();return r?{display:getComputedStyle(r).display,h:Math.round(b.height),vh:innerHeight}:null;});
  check('helper pointerdown toggle is not undone by the follow-up click',dedup&&dedup.display!=='none'&&dedup.h>dedup.vh*0.8,dedup);
+ await page.locator('#ark-ui-root .ark-console-close').click();
+ await page.evaluate(()=>document.querySelector('.qr--button').addEventListener('pointerdown',()=>document.dispatchEvent(new CustomEvent('ark:system-toggle')),{once:true}));
+ const buttonBox=await page.getByText('📖 控制台开关',{exact:true}).boundingBox();
+ await page.mouse.move(buttonBox.x+10,buttonBox.y+10);await page.mouse.down();await page.waitForTimeout(700);await page.mouse.up();await page.waitForTimeout(50);
+ check('a held gesture does not toggle twice after 600ms',await page.evaluate(()=>getComputedStyle(document.querySelector('#ark-ui-root')).display!=='none'));
+ await page.locator('#ark-ui-root .ark-console-close').click();
+ await page.evaluate(()=>document.dispatchEvent(new CustomEvent('ark:system-toggle')));
+ await page.waitForTimeout(50);
+ await page.locator('#ark-ui-root .ark-console-close').click();
+ await page.getByText('📖 控制台开关',{exact:true}).click();await page.waitForTimeout(50);
+ const quick=await page.evaluate(()=>getComputedStyle(document.querySelector('#ark-ui-root')).display);
+ check('deliberate reopen is not swallowed after closing with X',quick!=='none',{display:quick});
  check('no invalid URL failure at first import',!errors.some(e=>/Invalid URL|Failed to construct 'URL'/.test(e)),errors);
 }catch(e){check('srcdoc path completed',false);console.error(e.stack);}
 finally{if(browser)await browser.close();server.kill();}

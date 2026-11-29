@@ -24,6 +24,7 @@ function createConsoleRenderer(v, ui, panes) {
   const doc=window.parent?.document||document,scope=doc.defaultView||globalThis;
   const previous=scope.__ARK_CONSOLE_CONTROL__;
   if(previous&&typeof previous.dispose==='function')previous.dispose();
+  let buttonGesture=null;
   const controller={
     isConnected:()=>!!ui.root.value?.isConnected,
     isOpen:()=>!!ui.visible.value,
@@ -38,6 +39,8 @@ function createConsoleRenderer(v, ui, panes) {
     },
     dispose(){
       doc.removeEventListener('click',physicalButtonClick,true);
+      doc.removeEventListener('pointerdown',rememberButtonGesture,true);
+      doc.removeEventListener('pointercancel',cancelButtonGesture,true);
       scope.removeEventListener('resize',refit);
       scope.removeEventListener('orientationchange',refit);
       try{scope.visualViewport?.removeEventListener('resize',refit);}catch(_){}
@@ -66,12 +69,18 @@ function createConsoleRenderer(v, ui, panes) {
     return true;
   }
   function refit(){if(ui.visible.value)fit();}
+  function rememberButtonGesture(event){
+    const button=event.target?.closest?.('.qr--button');
+    buttonGesture=button&&button.textContent.trim()==='📖 控制台开关'
+      ? {button,helperSequence:scope.__ARK_HELPER_TOGGLE_SEQ__||0}:null;
+  }
+  function cancelButtonGesture(){buttonGesture=null;}
   function physicalButtonClick(event){
     const button=event.target?.closest?.('.qr--button');
     if(!button||button.textContent.trim()!=='📖 控制台开关')return;
-    // The helper may already have toggled on pointerdown for this same tap.
-    // Skip only this duplicate; never swallow the next deliberate tap.
-    if(Date.now()-(scope.__ARK_HELPER_TOGGLE_AT__||0)<600){event.preventDefault();event.stopImmediatePropagation();return;}
+    const duplicate=buttonGesture?.button===button&&buttonGesture.helperSequence!==(scope.__ARK_HELPER_TOGGLE_SEQ__||0);
+    buttonGesture=null;
+    if(duplicate){event.preventDefault();event.stopImmediatePropagation();return;}
     try{
       if(controller.toggle()){
         event.preventDefault();event.stopImmediatePropagation();
@@ -80,6 +89,8 @@ function createConsoleRenderer(v, ui, panes) {
   }
   scope.__ARK_CONSOLE_CONTROL__=controller;
   doc.addEventListener('click',physicalButtonClick,true);
+  doc.addEventListener('pointerdown',rememberButtonGesture,true);
+  doc.addEventListener('pointercancel',cancelButtonGesture,true);
   scope.addEventListener('resize',refit);
   scope.addEventListener('orientationchange',refit);
   try{scope.visualViewport?.addEventListener('resize',refit);}catch(_){}
@@ -234,7 +245,7 @@ function patchConsole(source, expectedName, groups) {
     'se=()=>{k.value=!1,w.value=c.FULL}');
   replaceOnce('U=()=>{w.value=c.MINI,setTimeout(()=>H(),350)}', 'U=()=>{k.value=!1,w.value=c.FULL}');
   replaceOnce('pe=()=>{const e=!(T.value?.isSystemEnabled??1);C.i.updateConfig({isSystemEnabled:e}),e&&H()}',
-    'pe=()=>{var pw=window.parent||window,n=Date.now();if(n-(pw.__ARK_HELPER_TOGGLE_AT__||0)<250)return;pw.__ARK_HELPER_TOGGLE_AT__=n;k.value=!k.value,w.value=c.FULL}');
+    'pe=()=>{var pw=window.parent||window;pw.__ARK_HELPER_TOGGLE_SEQ__=(pw.__ARK_HELPER_TOGGLE_SEQ__||0)+1;k.value=!k.value,w.value=c.FULL}');
   replaceOnce("document.addEventListener('ark:system-toggle',pe);const t=", "Array.from(new Set([document,window.parent?.document||document])).forEach(d=>d.addEventListener('ark:system-toggle',pe));const __arkClose=e=>{if(e.key==='Escape')k.value=!1};(window.parent?.document||document).addEventListener('keydown',__arkClose);const t=");
   replaceOnce("document.removeEventListener('ark:system-toggle',pe),t.removeEventListener", "Array.from(new Set([document,window.parent?.document||document])).forEach(d=>d.removeEventListener('ark:system-toggle',pe)),(window.parent?.document||document).removeEventListener('keydown',__arkClose),t.removeEventListener");
   const componentStart = result.indexOf("__name:'GlobalStatusBar'");
@@ -515,7 +526,7 @@ function patchConsoleToggleBridge(source) {
 
 function patchConsoleToggleDedupe(source) {
   const plain = 'pe=()=>{k.value=!k.value,w.value=c.FULL}';
-  const guarded = 'pe=()=>{var pw=window.parent||window,n=Date.now();if(n-(pw.__ARK_HELPER_TOGGLE_AT__||0)<250)return;pw.__ARK_HELPER_TOGGLE_AT__=n;k.value=!k.value,w.value=c.FULL}';
+  const guarded = 'pe=()=>{var pw=window.parent||window;pw.__ARK_HELPER_TOGGLE_SEQ__=(pw.__ARK_HELPER_TOGGLE_SEQ__||0)+1;k.value=!k.value,w.value=c.FULL}';
   if (source.includes(guarded)) return source;
   const parts = source.split(plain);
   if (parts.length !== 2) throw new Error('Console toggle dedupe anchor is not unique');
