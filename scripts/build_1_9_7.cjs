@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Build 1.9.7: console lifecycle patch (P0) + 1.9.7 story modules + arc layer.
- * Base is runtime-v1.9.6-pre3.mjs, which already carries the reviewed console compat
+ * Base is runtime-v1.9.6-pre5.mjs, which already carries the reviewed console compat
  * patches (renderer, book bridge, scenario switch). Story modules are re-injected from
  * maintenance/runtime-src so the source of truth stays readable.
  *
@@ -22,9 +22,14 @@ const codec = require('./png_card.cjs');
 
 // Normalise to LF before hashing: .gitattributes stores this file with eol=lf, so a
 // CRLF build would produce a card whose embedded script no longer matches the checkout.
-let runtime = fs.readFileSync(path.join(ROOT, 'runtime-v1.9.6-pre3.mjs'), 'utf8');
+let runtime = fs.readFileSync(path.join(ROOT, 'runtime-v1.9.6-pre5.mjs'), 'utf8');
 runtime = runtime.split(String.fromCharCode(13) + String.fromCharCode(10)).join(String.fromCharCode(10));
 runtime = compat.patchConsoleLifecycle(runtime);
+const dataManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/data_manifest.json'), 'utf8'));
+const releaseInput = JSON.parse(fs.readFileSync(path.join(ROOT, 'release.json'), 'utf8'));
+if (dataManifest.data_version !== releaseInput.data_version) throw new Error('Data manifest version mismatch');
+runtime = runtime.replace(/__ext\.packed\.version==="[0-9a-f]{12}"/g,
+  '__ext.packed.version===' + JSON.stringify(releaseInput.data_version));
 
 // Re-inject every story module from source; add the new arc module.
 const replaced = [];
@@ -90,7 +95,7 @@ const meta = JSON.parse(fs.readFileSync(relPath, 'utf8'));
 Object.assign(meta, {
   version: VERSION, tag: 'v' + VERSION, branch: 'release/' + VERSION, released: true, unreleased: false,
   published_date: '2026-11-29', build_id: build, card_script_sha256: sha(Buffer.from(runtime)),
-  runtime: 'runtime-v' + VERSION + '.mjs', installer: 'maintenance/install_1_9_6_pre5.py'
+  runtime: 'runtime-v' + VERSION + '.mjs', installer: 'maintenance/install_1_9_7.py'
 });
 Object.assign(meta.card, {
   name: CARD_NAME, filename: 'ark-story-v' + VERSION + '.png', path: 'cards/ark-story-v' + VERSION + '.png',

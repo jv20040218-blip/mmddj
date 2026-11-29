@@ -173,7 +173,7 @@ const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTEN
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="082953afb1cc";
+globalThis.__ARK_STORY_BUILD__="2cd97fcefcea";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -8473,7 +8473,7 @@ if(!globalThis.__ARK_STORY_DATA__){
       var __ext=globalThis.__ARK_STORY_EXTENSION__ ||
         (typeof window!=='undefined' && window.parent && window.parent.__ARK_STORY_EXTENSION__) || null;
       if(__ext && __ext.dataUrl) __cfg.data_url=__ext.dataUrl;
-        if(__ext && __ext.packed && __ext.packed.version==="9ff16387db29") __cfg.packed=__ext.packed;
+        if(__ext && __ext.packed && __ext.packed.version==="ee163faaace5") __cfg.packed=__ext.packed;
     }catch(e){}
     try{ var __ov=localStorage.getItem('ark_story_data_url'); if(__ov) { __cfg.data_url=__ov; delete __cfg.packed; } }catch(e){}
     var __r=await __L.loadRuntime({fetchImpl:function(u,o){return fetch(u,o);},config:__cfg});

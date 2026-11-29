@@ -80,6 +80,10 @@ chat_hashes = {str(p.relative_to(chats_root)): digest(p.read_bytes()) for p in c
 
 runtime = (repo / 'runtime-v1.9.7.mjs').read_bytes()
 assert digest(runtime) == meta['card']['script_sha256']
+assert meta['installer'] == 'maintenance/install_1_9_7.py'
+for spec_key in ['data', 'packed_data', 'worldbook']:
+    spec = meta[spec_key]
+    assert digest((repo / spec['path']).read_bytes()) == spec['sha256'], spec_key + ' hash mismatch'
 
 expected = {
     'src/endpoints/chats.js': 'f0175f5dd701020d72f868db7577c8bea5bca65984ddd1ee0467cecbec20f7a6',
@@ -122,8 +126,8 @@ PLUGIN_FILES = [
 ]
 for rel in PLUGIN_FILES:
     src = repo / rel
-    if src.is_file():
-        pending[plugin_dest / rel] = src.read_bytes()
+    assert src.is_file(), 'Missing packaged plugin file: ' + rel
+    pending[plugin_dest / rel] = src.read_bytes()
 copy_tree_pending(repo / 'extensions' / 'arknights-copy-worldbook', copy_dest, pending)
 
 # Final guard: pending destinations must not be a protected older card.
