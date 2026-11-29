@@ -145,7 +145,7 @@
   }
   window.appendInexistentScriptButtons = (list) => { for (const b of list) if (!scriptButtons.some(x => x.name === b.name)){scriptButtons.push(b);showScriptButton(b);} };
   window.getButtonEvent = () => 'ARK_TEST_BUTTON';
-  if(location.search.includes('bookPending=1'))showScriptButton({name:'📖 控制台开关'});
+  if(location.search.includes('bookPending=1')||location.href==='about:srcdoc')showScriptButton({name:'📖 控制台开关'});
   H.dropHelperButtonCallbacks=()=>listeners.delete(window.getButtonEvent('📖 控制台开关'));
   window.eventOn = (type, cb) => { const h = eventSource.on(type, cb); return { stop() { h.stop(); } }; };
   window.eventOnce = (type, cb) => window.eventOn(type, cb);
@@ -189,7 +189,6 @@
       };
     }
   };
-  if (!location.search.includes('framed=1')) window.parent = window;
 
   // ---------- instrumentation ----------
   window.addEventListener('error', e => H.errors.push({ type: 'error', message: String(e.message) }));

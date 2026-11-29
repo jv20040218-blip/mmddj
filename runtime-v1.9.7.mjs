@@ -29,7 +29,22 @@
     resume(){this.paused=false;const doc=g.document;for(const r of tracked.concat(extra)){try{let t=r.target;if(t&&t.id==='chat'&&(!t.isConnected||!t.parentNode)&&doc)t=doc.getElementById('chat')||t;if(t&&r.inst&&r.inst.observe)r.inst.observe(t,r.option||{childList:true});}catch(_){}}}
   };
 }catch(_){}})(typeof window!=='undefined'?window:globalThis);
-const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTENSION__?.base || (window.location.origin+'/scripts/extensions/third-party/mmddj/')).href);const __ARK_CONSOLE_SCENARIOS__=(function createScenarioSwitch(api, groups) {
+const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
+  let parentLocation='',extensionBase='';
+  try {
+    parentLocation=scope.parent?.location?.href||'';
+    extensionBase=scope.parent?.__ARK_STORY_EXTENSION__?.base||'';
+  } catch (_) {}
+  const ownLocation=scope.location?.href||'';
+  for(const location of [parentLocation,ownLocation]) {
+    if(!/^https?:\/\//i.test(location))continue;
+    if(extensionBase) {
+      try{return new URL(extensionBase,location).href;}catch(_){}
+    }
+    return new URL('/scripts/extensions/third-party/mmddj/',location).href;
+  }
+  throw Error('控制台无法确定酒馆地址，请重新打开酒馆页面');
+})(globalThis);const e=await import(new URL('vendor/pinia.mjs',__ARK_RUNTIME_BASE__).href);const __ARK_CONSOLE_SCENARIOS__=(function createScenarioSwitch(api, groups) {
   return {
     async apply(book, scenario, normalize) {
       const story = api.story();
@@ -234,7 +249,7 @@ const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTEN
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="99972c64a2c4";
+globalThis.__ARK_STORY_BUILD__="1e02e6e83e1e";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};

@@ -24,6 +24,10 @@ const codec = require('./png_card.cjs');
 // CRLF build would produce a card whose embedded script no longer matches the checkout.
 let runtime = fs.readFileSync(path.join(ROOT, 'runtime-v1.9.6-pre5.mjs'), 'utf8');
 runtime = runtime.split(String.fromCharCode(13) + String.fromCharCode(10)).join(String.fromCharCode(10));
+const baseResolver=require('../tools/runtime_base.cjs').resolveRuntimeBase;
+const oldImport="const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTENSION__?.base || (window.location.origin+'/scripts/extensions/third-party/mmddj/')).href);";
+if(runtime.split(oldImport).length!==2)throw Error('Runtime first import anchor is not unique');
+runtime=runtime.replace(oldImport,'const __ARK_RUNTIME_BASE__=('+baseResolver.toString()+')(globalThis);const e=await import(new URL(\'vendor/pinia.mjs\',__ARK_RUNTIME_BASE__).href);');
 runtime = compat.patchConsoleLifecycle(runtime);
 runtime = compat.patchConsoleToggleBridge(runtime);
 // Refresh serialized helpers as well as the readable story modules.
