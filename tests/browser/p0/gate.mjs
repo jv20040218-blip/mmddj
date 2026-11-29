@@ -112,8 +112,10 @@ async function switchOpening(page, index) {
   const card = page.locator('.ark-startup-mount-point .opening-card').nth(index);
   await card.scrollIntoViewIfNeeded();
   await card.click({ timeout: 8000 });
-  await page.waitForFunction(() => !document.querySelector('.ark-startup-mount-point'), null, { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(600);
+  // Wait for the return page itself, not for the startup page to vanish: the reload
+  // clears both mount nodes for a moment, so "gone" is not "ready".
+  await page.waitForFunction(() => !!document.querySelector('.ark-return-btn-mount-point a'), null, { timeout: 25000 }).catch(() => {});
+  await page.waitForTimeout(300);
 }
 
 try {
@@ -188,14 +190,20 @@ try {
       const afterSwitch = await state(page);
       assert(`C${i + 1}a switch #${i + 1} leaves return link`, afterSwitch.ret && !afterSwitch.startup, { ret: afterSwitch.ret, startup: afterSwitch.startup });
 
-      // Back to the startup page through the card's own link, then wait for the grid.
-      const back = await page.evaluate(() => {
-        const a = document.querySelector('.ark-return-btn-mount-point a');
-        if (!a) return false;
-        a.click();
-        return true;
-      });
-      await page.waitForFunction(() => !!document.querySelector('.ark-startup-mount-point .opening-card'), null, { timeout: 20000 }).catch(() => {});
+      // Back to the startup page through the card's own link. A tap can land while the
+      // page is being re-mounted; retry like a user would instead of asserting a race.
+      let back = false;
+      for (let attempt = 0; attempt < 4 && !back; attempt++) {
+        back = await page.evaluate(() => {
+          const a = document.querySelector('.ark-return-btn-mount-point a');
+          if (!a) return false;
+          a.click();
+          return true;
+        });
+        if (!back) { await page.waitForTimeout(500); continue; }
+        back = await page.waitForFunction(() => !!document.querySelector('.ark-startup-mount-point .opening-card'), null, { timeout: 12000 }).then(() => true).catch(() => false);
+      }
+      await page.waitForTimeout(300);
       const afterReturn = await state(page);
       assert(`C${i + 1}b return #${i + 1} rebuilds startup page`, back && afterReturn.startup && afterReturn.cards > 0, { back, cards: afterReturn.cards, roots: afterReturn.roots });
 

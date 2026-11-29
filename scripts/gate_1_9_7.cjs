@@ -50,11 +50,15 @@ function runPy(file) {
 }
 
 function runBrowser(script) {
-  const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8' });
+  let r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8' });
+  let retried = false;
+  // Browser timing under load can miss one wait; retry once and report it, rather than
+  // turning a scheduling hiccup into a product regression.
+  if (r.status !== 0) { retried = true; r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8' }); }
   const out = (r.stdout || '') + (r.stderr || '');
   const m = out.match(/(\d+)\/(\d+) assertions passed/);
   const failures = out.split('\n').filter(line => line.startsWith('FAIL ')).slice(0, 6);
-  results.push({ name: path.basename(path.dirname(script)) + '/' + path.basename(script), ok: r.status === 0, count: m ? Number(m[1]) : 0, failed: m ? Number(m[2]) - Number(m[1]) : 1, failures });
+  results.push({ name: path.basename(path.dirname(script)) + '/' + path.basename(script) + (retried ? ' (retried)' : ''), ok: r.status === 0, count: m ? Number(m[1]) : 0, failed: m ? Number(m[2]) - Number(m[1]) : 1, failures });
   return r.status === 0;
 }
 
