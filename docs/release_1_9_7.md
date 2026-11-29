@@ -122,7 +122,7 @@ bi = e => { const t=…, o=t.querySelector('.ark-return-btn-mount-point');
 - `node scripts/gate_1_9_7.cjs` → 269/269（Node 164 + Python 17 + 浏览器 43+24+15 + 交付一致性 6）。
 - 浏览器：headless Edge（Windows），视口 768×1024 / 900×900 / 390×844，mock 宿主；
   真实卡片脚本、真实 2049 条基础世界书、真实 62 个开局、真实 80MB 剧情数据。
-- 数据：973 条 route、119 篇、`data_version e496…`（以 release.json 为准）全部保留；只新增导航层。
+- 数据：973 条 route、119 篇、`data_version ee163faaace5`全部保留；只新增导航层。
 
 未做／未证明：
 
