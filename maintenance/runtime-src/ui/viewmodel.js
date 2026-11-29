@@ -268,6 +268,53 @@ function buildStoryPageView(runtime, state, opts) {
 }
 
 // v3 导航视图：主线三块 + 支线国家/专题块 + 补充入口（编译期顺序，运行时不重排）。
+// 1.9.7 篇章聚合视图：主线四个一级体验入口（雪原独立 + 三篇章）。
+function buildArcCatalog(runtime, state) {
+  const arcs = runtime.buildArcs ? runtime.buildArcs(state) : [];
+  return { has_data: arcs.length > 0, arcs, count: arcs.length };
+}
+
+// 篇章预览：完整摘要 / 篇章主轴 / 已有角色线。只读，不进入、不生成。
+function buildArcPreview(runtime, arcId, state, opts) {
+  const data = runtime.data;
+  const nav = data.navigation || {};
+  const arc = (nav.arcs || []).find(a => a.arc_id === arcId);
+  if (!arc) return null;
+  const refs = runtime.arcRefs ? runtime.arcRefs(arcId) : [];
+  const display = (nav.route_display && nav.route_display.stories) || {};
+  const chapters = refs.map((ref, index) => {
+    const summary = buildRouteSummary(runtime, ref.route_id);
+    const story = data.storyById[ref.story_id] || {};
+    const rec = display[ref.story_id] || null;
+    const firstScene = data.sceneById[ref.scenes[0]];
+    const lastScene = data.sceneById[ref.scenes[ref.scenes.length - 1]];
+    return {
+      index, entry_id: ref.entry_id, story_id: ref.story_id, route_id: ref.route_id,
+      title: ref.title, chapter_number: ref.chapter_number == null ? null : ref.chapter_number,
+      scene_count: ref.scene_count,
+      first_scene: ref.scenes[0] || null, last_scene: ref.scenes[ref.scenes.length - 1] || null,
+      first_title: firstScene ? sceneTitle(firstScene, data, 0) : null,
+      last_title: lastScene ? sceneTitle(lastScene, data, ref.scene_count - 1) : null,
+      date_display: story.canonical_window && story.canonical_window.start ? story.canonical_window.start : '暂无',
+      act_count: summary ? summary.acts.length : 0,
+      header: summary && summary.header_lines.length ? summary.header_lines.slice(0, 2).join(' ') : '',
+      has_primary: !!(rec && rec.primary_route_ref),
+      perspectives: rec ? rec.curated_perspectives.map(p => ({ ...p, entry_id: ref.entry_id, story_id: ref.story_id, chapter: ref.title })) : []
+    };
+  });
+  const progress = runtime.arcProgress ? runtime.arcProgress(state, arcId) : { ok: false };
+  return {
+    arc_id: arc.arc_id, title: arc.title, kind: arc.kind || 'main', summary: arc.summary || '',
+    related_note: arc.related_note || null,
+    refs: refs.length, total_scenes: refs.reduce((n, r) => n + r.scene_count, 0),
+    chapters,
+    perspectives: chapters.reduce((list, c) => list.concat(c.perspectives), []),
+    first_chapter: chapters[0] || null,
+    progress,
+    can_continue: !!(progress && progress.next_ref)
+  };
+}
+
 function buildNavigationView(runtime, state, opts) {
   return runtime.buildNavigation(state, opts || {});
 }
@@ -319,7 +366,7 @@ function buildHistoryView(runtime, state) {
   }).filter(Boolean);
 }
 
-const api = { routeLabel, sceneLabel, sceneTitle, clockText, sceneNarrative, sceneOverview, siblingRoutes, routeButton, buildRoutePreview, buildRouteSummary, buildStoryPageView, buildTurnPanelView, buildCatalogView, buildNavigationView, buildHistoryView };
+const api = { routeLabel, sceneLabel, sceneTitle, clockText, sceneNarrative, sceneOverview, siblingRoutes, routeButton, buildRoutePreview, buildRouteSummary, buildStoryPageView, buildTurnPanelView, buildCatalogView, buildNavigationView, buildHistoryView, buildArcCatalog, buildArcPreview };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') { globalThis.__ARK_UI_VIEWMODEL__ = api; }
 

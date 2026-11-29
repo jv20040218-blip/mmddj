@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ARK story tab harness</title>
+<style>html,body{margin:0;height:100%;background:#101820;color:#dce8ed;font-family:system-ui,"Microsoft YaHei"}#host{height:100%;overflow:auto}</style>
+</head>
+<body>
+<div id="host"></div>
+<script>
+window.__boot = (async () => {
+  // All runtime modules declare `const api` at top level, so they cannot be loaded as
+  // plain global scripts. Fetch them first, compile each into a factory, then execute
+  // on demand with a CommonJS-like require (shared exports object, so cycles behave
+  // the same way they do inside the card bundle).
+  const order = [
+    'core/time', 'core/state', 'core/plot_direction', 'core/phase_a', 'core/phase_b_bridge',
+    'core/events', 'core/actors', 'core/routes', 'core/narrative', 'core/navigation', 'core/data',
+    'core/corpus', 'core/guide', 'core/arcs', 'core/turn', 'core/index',
+    'ui/viewmodel', 'ui/styles', 'ui/statusbar', 'ui/StoryTab'
+  ];
+  const factories = {}, meta = {};
+  function resolveId(from, spec) {
+    if (!spec.startsWith('.')) return spec;
+    const base = from.split('/'); base.pop();
+    for (const part of spec.split('/')) { if (part === '.') continue; if (part === '..') base.pop(); else base.push(part); }
+    return base.join('/');
+  }
+  for (const id of order) {
+    const src = await (await fetch('/maintenance/runtime-src/' + id + '.js')).text();
+    factories[id] = new Function('module', 'exports', 'require', 'globalThis', src + '\n//# sourceURL=' + id);
+  }
+  function exec(id) {
+    const key = id === 'core' ? 'core/index' : id;
+    if (meta[key] && meta[key].done) return meta[key].exports;
+    if (!meta[key]) meta[key] = { exports: {}, done: false, running: false };
+    if (meta[key].running) return meta[key].exports;
+    const box = meta[key];
+    box.running = true;
+    const req = spec => {
+      const target = resolveId(key, spec);
+      if (!factories[target]) throw new Error('module not found: ' + spec);
+      return exec(target);
+    };
+    factories[key](box, box.exports, req, window);
+    box.running = false; box.done = true;
+    return box.exports;
+  }
+  for (const id of order) exec(id);
+
+  const res = await fetch('/scripts/extensions/third-party/ark-story/data/story_runtime.json');
+  const data = await res.json();
+  const runtime = globalThis.__ARK_STORY_CORE__.createRuntime(data);
+  let state = runtime.createState({});
+  const listeners = new Set();
+  const calls = [];
+  const notify = reason => { for (const l of listeners) l({ reason, state }); };
+  const entryFor = routeId => runtime.data.navigation.entries.find(e => (e.route_ids || []).includes(routeId))
+    || runtime.data.navigation.supplementary.find(e => (e.route_ids || []).includes(routeId));
+  const adapter = {
+    runtime, data,
+    getState: () => state,
+    isBusy: () => false,
+    subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); },
+    cancelPending() {},
+    currentStatus: () => null,
+    getStatusForMessage: () => null,
+    snapshotForMessage: () => null,
+    jumpToScene(routeId, sceneId) {
+      calls.push({ op: 'jump', routeId, sceneId });
+      const entry = entryFor(routeId);
+      if (!entry) return { ok: false, error: 'no_entry' };
+      const r = runtime.enterExperience(state, entry.entry_id, { route_id: routeId, scene_id: sceneId });
+      if (!r.ok) return r;
+      state = r.state; notify('jump'); return { ok: true };
+    },
+    async enterExperience(entryId, options) {
+      calls.push({ op: 'enterExperience', entryId, options });
+      const r = runtime.enterExperience(state, entryId, options || {});
+      if (!r.ok) return r;
+      state = r.state; notify('enter'); return { ok: true, generated: null };
+    },
+    async enterArc(arcId) {
+      calls.push({ op: 'enterArc', arcId });
+      const before = runtime.arcProgress(state, arcId);
+      if (!before.ok) return { ok: false, error: before.reason };
+      if (before.inside) return { ok: true, already_inside: true };
+      const ref = before.next_ref;
+      const r = await adapter.enterExperience(ref.entry_id, { route_id: ref.route_id });
+      return Object.assign({}, r, { arc_id: arcId, arc_ref: ref });
+    },
+    advanceArc(arcId) {
+      calls.push({ op: 'advanceArc', arcId });
+      const p = runtime.arcProgress(state, arcId);
+      if (!p.ok) return { ok: false, error: p.reason };
+      if (!p.next_ref) return { ok: false, error: 'arc_end' };
+      return adapter.jumpToScene(p.next_ref.route_id, p.next_ref.first_scene_id);
+    },
+    enterRoute() { return { ok: false, error: 'stub' }; },
+    exitRoute() { return { ok: false, error: 'stub' }; },
+    finishExperience() { return { ok: false, error: 'stub' }; },
+    advanceCurrentSegment() { return { ok: false, error: 'stub' }; },
+    directReadCurrentSegment() { return { ok: false, error: 'stub' }; },
+    skipCurrentSegment() { return { ok: false, error: 'stub' }; },
+    setUiSettings() {},
+    inspectHiddenFloors() {},
+    unhideFloors() {},
+    generateOpeningOnce() { return { ok: false, error: 'stub' }; },
+    buildOpening() { return {}; },
+    buildNavigation: (s, o) => runtime.buildNavigation(s, o)
+  };
+  const handle = globalThis.__ARK_UI_STORYTAB__.mountStoryTab(document.getElementById('host'), { adapter, options: {} });
+  window.__calls = calls;
+  window.__adapter = adapter;
+  window.__handle = handle;
+  window.__runtime = runtime;
+  window.__getState = () => state;
+  window.__ready = true;
+  return true;
+})().catch(e => { window.__bootError = String(e && e.stack || e); });
+</script>
+</body>
+</html>

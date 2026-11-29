@@ -44,7 +44,7 @@ function installEntranceHook(s) {
       mountPanel: function (host, ctx) {
         const plugin = globalThis.__ARK_COPY_WORLDBOOK__ || globalThis.parent?.__ARK_COPY_WORLDBOOK__;
         if (s) plugin?.manager?.setData(s.runtime.data);
-        return CharacterBookPanel.mountCharacterBookPanel(host, Object.assign({ adapter: s ? s.adapter : null }, ctx || {}, { state: plugin?.manager }));
+        return CharacterBookPanel.mountCharacterBookPanel(host, Object.assign({ adapter: s ? s.adapter : null }, ctx || {}, { state: plugin?.manager, data: s ? s.runtime.data : null }));
       }
     });
   } catch (e) {

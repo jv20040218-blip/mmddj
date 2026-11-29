@@ -556,6 +556,24 @@ function createStoryAdapter(opts) {
   async function exitRoute(destination) { return routeChange(() => runtime.exitRoute(state, destination)); }
   // v3 导航入口：按 entry_id 进入体验（含回忆作用域切换与父章前情提示）。
   async function enterExperience(entryId, options) { return routeChange(() => runtime.enterExperience(state, entryId, options)); }
+  // 篇章入口：已在本篇内则继续原节点（不重置到第一幕）；否则进入篇章第一段并沿用已有进度。
+  async function enterArc(arcId) {
+    const before = runtime.arcProgress(state, arcId);
+    if (!before.ok) return { ok: false, error: before.reason };
+    if (before.inside) return { ok: true, already_inside: true, arc_id: arcId, progress: before, state };
+    const ref = before.next_ref;
+    if (!ref) return { ok: false, error: 'arc_has_no_ref' };
+    const r = await enterExperience(ref.entry_id, { route_id: ref.route_id });
+    return Object.assign({}, r, { arc_id: arcId, arc_ref: ref });
+  }
+  // 篇章内下一章：只在当前章末使用；跳转不改写旧章已完成事实。
+  function advanceArc(arcId) {
+    const p = runtime.arcProgress(state, arcId);
+    if (!p.ok) return fail(p.reason);
+    if (!p.next_ref) return fail('arc_end');
+    const ref = p.next_ref;
+    return jumpToScene(ref.route_id, ref.first_scene_id);
+  }
   function cancelPending() {
     stopOpeningGeneration();
     epoch++;
@@ -1285,7 +1303,7 @@ function createStoryAdapter(opts) {
     getWorldbookMetrics: () => physical.metrics(),
     setState: s => { if (busy || s.chat_id !== loadedChatId) return false; state = clone(s); committed('set_state'); return true; },
     subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener); },
-    enterRoute, exitRoute, enterExperience, finishExperience, buildNavigation, processMessage, computeWorldbookView, applyWorldbookView, buildOpening, buildInjection, injectRules, generateOpeningOnce, resolveCorpusRestore,
+    enterRoute, exitRoute, enterExperience, finishExperience, buildNavigation, enterArc, advanceArc, processMessage, computeWorldbookView, applyWorldbookView, buildOpening, buildInjection, injectRules, generateOpeningOnce, resolveCorpusRestore,
     getStatusForMessage, currentStatus, snapshotForMessage, listNearby, revertToSnapshot, forkBranch, reload, init, destroy, diagnostics, RULES_ENTRY_NAME };
 }
 

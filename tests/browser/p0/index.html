@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ARK console P0 harness</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;font-family:system-ui,"Microsoft YaHei",sans-serif;background:#101820;color:#dce8ed}
+  #topbar{height:40px;background:#1b2730;display:flex;align-items:center;padding:0 12px}
+  #chat{position:absolute;top:40px;left:0;right:0;bottom:0;overflow-y:auto}
+  .mes{padding:8px 12px;border-bottom:1px solid #26343d}
+  .mes_text{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="topbar">SillyTavern (mock) · tablet harness</div>
+<div id="chat"></div>
+<script src="/tests/browser/fixtures/jquery-3.5.1.min.js"></script>
+<script src="/tests/browser/fixtures/lodash-4.17.21.min.js"></script>
+<script src="/tests/browser/p0/mock_tavern.js"></script>
+<script type="module">
+  // SillyTavern exposes Vue as a global for card scripts; mirror that with the same
+  // vendor build the card resolves at runtime (vue 3.5.22), plus instrumentation.
+  import * as VueNS from '/scripts/extensions/third-party/mmddj/vendor/54ed36d2a4bb4846.mjs';
+  const apps = [];
+  const Vue = { ...VueNS };
+  const createApp = VueNS.createApp;
+  Vue.createApp = function (...args) {
+    const app = createApp(...args);
+    const rec = { created: performance.now(), unmounted: false, errors: [], root: null };
+    app.config.errorHandler = (err, inst, info) => {
+      rec.errors.push(String(err && err.message));
+      (window.__vueErrors ||= []).push({ info, msg: String(err && err.message), stack: String(err && err.stack).slice(0, 300) });
+    };
+    const unmount = app.unmount.bind(app);
+    app.unmount = () => { rec.unmounted = true; return unmount(); };
+    apps.push(rec);
+    window.__vueApps = apps;
+    return app;
+  };
+  window.Vue = Vue;
+</script>
+<script type="module" src="/runtime.js"></script>
+</body>
+</html>

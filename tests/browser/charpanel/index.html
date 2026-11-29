@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ARK character panel harness</title>
+<style>html,body{margin:0;height:100%;background:#101820;color:#dce8ed;font-family:system-ui,"Microsoft YaHei"}#host{height:100%}</style>
+</head>
+<body>
+<div id="host"></div>
+<script>window.module = { exports: {} }; window.exports = window.module.exports;</script>
+<script src="/maintenance/runtime-src/ui/CharacterBookPanel.js"></script>
+<script src="/tests/browser/charpanel/fake_state.js"></script>
+<script>
+  (function () {
+    const CBP = window.module.exports;
+    const book = window.__fakeBook;
+    const handle = CBP.mountCharacterBookPanel(document.getElementById('host'), { state: book.state, data: book.portraitData });
+    window.__panel = handle;
+    window.__ready = true;
+  })();
+</script>
+</body>
+</html>

@@ -205,4 +205,144 @@ function patchConsole(source, expectedName, groups) {
   return result;
 }
 
-module.exports = { createConsoleBook, patchConsole, CONSOLE_LAYOUT_CSS, createConsoleRenderer };
+// ---------------------------------------------------------------------------
+// P0: opening-switch lifecycle
+//
+// The card mounts its startup page / return button inside the first message's
+// .mes_text. SillyTavern rebuilds that subtree on every reloadCurrentChat(), so the
+// previous Vue app keeps running against a detached node: the app is never
+// unmounted, its Pinia store, watchers and 2049-entry status stay alive, and the
+// next mount creates yet another app. Each opening switch leaked 1-2 apps; the
+// tablet then spends its main thread on dead trees and the console stops reacting
+// while native scrolling still works.
+//
+// This patch (a) always unmounts the previous app instead of trusting the DOM,
+// (b) keeps the first message's HTML instead of wiping it, (c) drops the stale
+// `hasMount` term that made every mount dispatch twice, (d) serialises opening
+// switches so a double tap cannot write/save/reload in parallel and reports the
+// stage that failed, and (e) adds a remount hook so a crashed console can be
+// rebuilt from the toggle instead of requiring a page refresh.
+const CONSOLE_HEALTH_SNIPPET = `
+(function(){
+  var si='ark-global-statusbar-mount-point';
+  function root(){ return document.querySelector('#ark-ui-root'); }
+  function healthy(){ var r=root(); return !!(r&&r.isConnected); }
+  function remount(){
+    if(typeof globalThis.__ARK_CONSOLE_REMOUNT__!=='function') return false;
+    try{ return globalThis.__ARK_CONSOLE_REMOUNT__()===true; }catch(_){ return false; }
+  }
+  function ensure(){
+    if(healthy()) return true;
+    if(!remount()) return false;
+    return healthy();
+  }
+  globalThis.__ARK_CONSOLE_HEALTH__=function(){
+    var r=root();
+    return {roots:document.querySelectorAll('#ark-ui-root').length,connected:!!(r&&r.isConnected),
+      vueErrors:globalThis.__ARK_CONSOLE_VUE_ERRORS__||0,mountPoints:document.querySelectorAll('.'+si).length};
+  };
+  document.addEventListener('ark:system-toggle',function(){
+    if(healthy()) return;
+    if(!ensure()) return;
+    setTimeout(function(){ try{ document.dispatchEvent(new CustomEvent('ark:system-toggle')); }catch(_){} },0);
+  },true);
+  setInterval(ensure,2000);
+})();
+`;
+
+function patchConsoleLifecycle(source) {
+  let result = source;
+  function replaceOnce(from, to) {
+    const parts = result.split(from);
+    if (parts.length !== 2) throw new Error('P0 anchor is not unique: ' + from.slice(0, 90));
+    result = parts.join(to);
+  }
+
+  // (c) One dispatch per (container, swipe, identity); hasMount changed *after* the
+  // dispatch, so keeping it in the comparison forced a redundant remount every time.
+  replaceOnce(
+    'e.containerEl===t.containerEl&&e.swipeId===t.swipeId&&e.isArknights===t.isArknights&&e.hasMount===t.hasMount)return;',
+    'e.containerEl===t.containerEl&&e.swipeId===t.swipeId&&e.isArknights===t.isArknights)return;'
+  );
+
+  // (a0) Both handlers tear down whichever app is alive before mounting. The previous
+  // code only unmounted when the *other* branch's node still existed, which is never
+  // true after reloadCurrentChat() rebuilds .mes_text.
+  replaceOnce('bi=e=>{const t=e.detail.containerEl', 'bi=e=>{try{di&&di.unmount()}catch(_){}di=null;try{pi&&pi.unmount()}catch(_){}pi=null;const t=e.detail.containerEl');
+  replaceOnce('gi=e=>{const t=e.detail.containerEl', 'gi=e=>{try{pi&&pi.unmount()}catch(_){}pi=null;try{di&&di.unmount()}catch(_){}di=null;const t=e.detail.containerEl');
+
+  // (a)+(b) Startup branch: unmount whatever was mounted before, keep the message HTML.
+  replaceOnce(
+    "{console.info('[ARK_STATUSBAR] Mounting Startup Navigator...'),t.innerHTML=''",
+    "{console.info('[ARK_STATUSBAR] Mounting Startup Navigator...');" +
+    "try{di&&di.unmount()}catch(_){}di=null;try{pi&&pi.unmount()}catch(_){}pi=null;" +
+    "t.__arkMsgStash='undefined'==typeof t.__arkMsgStash?t.innerHTML:t.__arkMsgStash;t.innerHTML=''"
+  );
+
+  // (a)+(b) Return branch: unmount the startup app even when its node is already gone,
+  // and put the message text back when a skipped reload left the container empty.
+  replaceOnce(
+    "{console.info('[ARK_STATUSBAR] Mounting Return Button...');const e=document.createElement('div');e.className=_l,t.appendChild(e),pi=(0,n.createApp)(rl),pi.use(Ai),pi.mount(e)}",
+    "{console.info('[ARK_STATUSBAR] Mounting Return Button...');" +
+    "try{pi&&pi.unmount()}catch(_){}pi=null;try{di&&di.unmount()}catch(_){}di=null;" +
+    "if(t.__arkMsgStash!==undefined){try{if(!String(t.textContent||'').trim()&&t.__arkMsgStash!==t.innerHTML)t.innerHTML=t.__arkMsgStash}catch(_){}delete t.__arkMsgStash}" +
+    "const e=document.createElement('div');e.className=_l,t.appendChild(e),pi=(0,n.createApp)(rl),pi.use(Ai),pi.mount(e)}"
+  );
+
+  // (a) unmount-all must not depend on the mount nodes still existing.
+  replaceOnce(
+    "document.addEventListener('ark:chat-unmount-all',Ci)",
+    "document.addEventListener('ark:chat-unmount-all',function(e){" +
+    "try{Ci(e)}catch(_){}" +
+    "try{di&&di.unmount()}catch(_){}di=null;try{pi&&pi.unmount()}catch(_){}pi=null;" +
+    "const t=e&&e.detail&&e.detail.containerEl;" +
+    "if(t&&t.__arkMsgStash!==undefined){try{if(!String(t.textContent||'').trim()&&t.__arkMsgStash!==t.innerHTML)t.innerHTML=t.__arkMsgStash}catch(_){}delete t.__arkMsgStash}})"
+  );
+
+  // (e) Remount hook + Vue error recovery for the global console app.
+  // The mount IIFE only creates the app; a second IIFE (same closure) owns the
+  // remount/error-recovery helpers so a crashed console can be rebuilt without
+  // refreshing the page.
+  replaceOnce(
+    'mi=(0,n.createApp)(tl),mi.use(Ai),mi.mount(t)}(),Tl||',
+    'mi=(0,n.createApp)(tl),mi.use(Ai),mi.mount(t),globalThis.__ARK_CONSOLE_MOUNT_POINT__=t}(),function(){' +
+    'var __arkErr=function(err,inst,info){' +
+    'globalThis.__ARK_CONSOLE_VUE_ERRORS__=(globalThis.__ARK_CONSOLE_VUE_ERRORS__||0)+1;' +
+    'console.error("[ARK_CONSOLE] render error",info,err);' +
+    'clearTimeout(globalThis.__ARK_CONSOLE_RECOVER_T__);' +
+    'globalThis.__ARK_CONSOLE_RECOVER_T__=setTimeout(function(){try{globalThis.__ARK_CONSOLE_REMOUNT__()}catch(_){}},60)};' +
+    'globalThis.__ARK_CONSOLE_REMOUNT__=function(){' +
+    'try{mi&&mi.unmount()}catch(_){}mi=null;' +
+    'var hook=globalThis.__ARK_CONSOLE_MOUNT_POINT__;' +
+    'if(!hook||!hook.isConnected)return false;' +
+    'try{hook.innerHTML=""}catch(_){}' +
+    'try{mi=(0,n.createApp)(tl);mi.use(Ai);mi.mount(hook)}catch(err){mi=null;console.error("[ARK_CONSOLE] remount failed",err);return false}' +
+    'try{mi.config.errorHandler=__arkErr}catch(_){}' +
+    'return true};' +
+    'try{mi.config.errorHandler=__arkErr}catch(_){}' +
+    '}(),Tl||'
+  );
+
+  // (d) Serialise the whole switch chain (apply -> save -> reload). A second tap used
+  // to start a parallel worldbook write and a second reload; now it is rejected with a
+  // visible message, and the flag is always released.
+  replaceOnce(
+    'onClick:t=>(async e=>{try{try{await s.StatusBarManager.getInstance().worldbook.applyScenario(e.swipeId)}',
+    'onClick:t=>(async e=>{if(globalThis.__ARK_SCENARIO_SWITCH_BUSY__){if("undefined"!=typeof toastr)toastr.warning("正在切换开局，请等待当前切换完成");return}globalThis.__ARK_SCENARIO_SWITCH_BUSY__=!0;try{try{await s.StatusBarManager.getInstance().worldbook.applyScenario(e.swipeId)}'
+  );
+  replaceOnce(
+    "toastr.error('切换开局失败: '+e.message)}})(",
+    "toastr.error('切换开局失败: '+e.message)}finally{globalThis.__ARK_SCENARIO_SWITCH_BUSY__=!1}})("
+  );
+
+  // Append the self-heal module at the very end of the console bundle.
+  const mapAnchor = '//# sourceMappingURL=index.js.map';
+  if (result.split(mapAnchor).length !== 2) throw Error('P0 anchor: sourceMappingURL');
+  result = result.replace(mapAnchor, CONSOLE_HEALTH_SNIPPET + '\n' + mapAnchor);
+  return result;
+}
+
+module.exports = {
+  createConsoleBook, patchConsole, patchConsoleLifecycle, CONSOLE_LAYOUT_CSS,
+  createConsoleRenderer, CONSOLE_HEALTH_SNIPPET
+};

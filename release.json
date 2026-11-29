@@ -1,22 +1,22 @@
 {
-  "version": "1.9.6-pre5",
-  "tag": "v1.9.6-pre5",
+  "version": "1.9.7",
+  "tag": "v1.9.7",
   "published_date": "2026-11-29",
-  "unreleased": true,
+  "unreleased": false,
   "repository": "https://github.com/jv20040218-blip/mmddj",
-  "branch": "release/1.9.6-pre5",
-  "build_id": "e33b4020ee18",
-  "data_version": "56f879902aa1",
-  "card_script_sha256": "dcdcd6edfb531fd23fd574b462a72324432903e5c61dbb2eda410852c1947362",
+  "branch": "release/1.9.7",
+  "build_id": "b97e266b73cd",
+  "data_version": "ee163faaace5",
+  "card_script_sha256": "63fd8f2c9da084054e641bc0338998db4e8a2bbcf6a9b9526becbc086c01f75d",
   "data": {
     "path": "data/story_runtime.json",
-    "bytes": 80614746,
-    "sha256": "bf5f99510a0c91b07f3168583078d7ff370d49def149d27458b0f56e0a7cce2a"
+    "bytes": 80784531,
+    "sha256": "8dfc114e3d53b3414d8ca491f2de1c2caaaf81b569554d6dd6c6f37d6763e656"
   },
   "packed_data": {
-    "path": "data/story_runtime.bf5f99510a0c91b0.json.gz",
-    "bytes": 20844551,
-    "sha256": "03b6cd2fae1ba9055d37e265a62fc34bbb439e6921eba65b63e16f6f743b8a2a"
+    "path": "data/story_runtime.8dfc114e3d53b341.json.gz",
+    "bytes": 20867984,
+    "sha256": "7bf5df031b62e3e9eac40433b898fe624455226860a5e25be31fde5664739243"
   },
   "worldbook": {
     "path": "data/base_worldbook.json",
@@ -25,24 +25,25 @@
     "sha256": "45e1537a810f956694f6db1a9df6f128fdbf0d1e6076bc0c79a2c97b699684f0"
   },
   "card": {
-    "name": "明日方舟·剧情完整版（1.9.6-pre5）",
-    "filename": "ark-story-v1.9.6-pre5.png",
-    "path": "cards/ark-story-v1.9.6-pre5.png",
-    "sha256": "693b6b3d7d37260d5714e0ff8f530142ce2a900990961601680f00a3e687f353",
-    "script_sha256": "dcdcd6edfb531fd23fd574b462a72324432903e5c61dbb2eda410852c1947362",
-    "bytes": 16276355,
+    "name": "明日方舟·剧情完整版（1.9.7）",
+    "filename": "ark-story-v1.9.7.png",
+    "path": "cards/ark-story-v1.9.7.png",
+    "sha256": "1c31cecaed5f2655fdc7b70f075870dbe394a4870e00816f92427b1c1c28166c",
+    "script_sha256": "63fd8f2c9da084054e641bc0338998db4e8a2bbcf6a9b9526becbc086c01f75d",
+    "bytes": 16343483,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2049
   },
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.1-pre4"
+      "manifest_version": "1.0.2"
     }
   },
   "installer": "maintenance/install_1_9_6_pre5.py",
-  "runtime": "runtime-v1.9.6-pre5.mjs",
+  "runtime": "runtime-v1.9.7.mjs",
   "changes": [
+    "1.9.7：修复开局切换后控制台全部按钮无响应（卸载旧控制台实例/不再清空消息0正文/切换串行）；主线整合为雪原独立+三大连续篇章；全库路线收敛为一篇一个完整主轴；角色管理两排立绘+操纵页；八篇支线归入国家。",
     "pre5 摘要补修：对照原文修正5幕14份摘要记录；只动展示摘要及缓存版本，不动原文、路线指导、ID与顺序。",
     "pre5：只合入用户2026-11-29剧情补全数据；保留现网pre4原生持久化、管理桥接和切档保护。修复安装器旧压缩数据路径，保留所有旧卡与聊天。",
     "pre5：只合入用户2026-11-29剧情补全数据；保留现网pre4原生持久化、管理桥接和切档保护。修复安装器旧压缩数据路径，保留所有旧卡与聊天。",
@@ -58,17 +59,16 @@
   ],
   "verification": {
     "model_calls": 0,
-    "legacy_plugin_tests": 141,
-    "native_integration_tests": 10,
-    "story_structure_tests": 17,
-    "content_audit": "973 routes; 748 changed guides; 14430 nonempty summaries <=200 chars; 3 locked stories unchanged; IDs/orders/original corpus unchanged",
-    "real_model_and_tablet_acceptance": false,
-    "summary_repair": {
-      "scenes": 5,
-      "records": 14,
-      "missing_end_punctuation_after": 0,
-      "corpus_and_route_guides_unchanged": true
-    }
+    "gate_command": "node scripts/gate_1_9_7.cjs",
+    "gate_result": "269/269",
+    "node_tests": 164,
+    "python_tests": 17,
+    "browser_tests": 82,
+    "delivery_checks": 6,
+    "browser": "headless Edge 768x1024 / 900x900 / 390x844 (mock host, real card script + real 2049-entry book + real 80MB data)",
+    "console_lifecycle": "pre5: 12 apps created / 0 unmounted; 1.9.7: 12 created / 10 unmounted, live=2 after 5 switch cycles",
+    "real_tablet": "pending (user signature required)",
+    "real_host_clickthrough": "not completed: live SillyTavern stayed on 正在初始化 (settings API not ready under Basic auth)"
   },
   "worldbook_content_version": "1.7.0",
   "archives_enabled": false,
@@ -83,5 +83,6 @@
       "worldbooks"
     ],
     "not_installed_on_domestic_production": true
-  }
+  },
+  "released": true
 }

@@ -13,6 +13,7 @@ const Turn = require('./turn');
 const C = require('./corpus');
 const G = require('./guide');
 const Plot = require('./plot_direction');
+const Arc = require('./arcs');
 
 function createRuntime(data) {
   const idx = data.actorById ? data : D.buildIndexes(data);
@@ -56,6 +57,12 @@ function createRuntime(data) {
     getSnapshot: (state, snapshotId) => S.getSnapshot(state, snapshotId),
     // v3 篇章/国家导航与回忆作用域接口
     buildNavigation: (state, options) => Nav.buildNavigation(state, options, idx),
+    // 1.9.7 篇章聚合层：主线四个体验入口（雪原独立 + 三篇章）
+    buildArcs: (state) => Arc.arcList(idx).map(a => Arc.arcSummary(state, idx, a)),
+    arcProgress: (state, arcId) => Arc.arcProgress(state, idx, arcId),
+    nextArcRef: (state, arcId) => Arc.nextRef(state, idx, arcId),
+    arcForRoute: (routeId) => Arc.arcForRoute(idx, routeId),
+    arcRefs: (arcId) => Arc.refsOf(idx, Arc.arcById(idx, arcId)),
     enterExperience: (state, entryId, options) => Nav.enterExperience(state, entryId, options, idx),
     finishExperience: (state, result) => Nav.finishExperience(state, result, idx),
     resolveSceneContext: (state, sceneId) => Nav.resolveSceneContext(state, sceneId, idx),

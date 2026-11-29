@@ -48,9 +48,13 @@ function createManager(plugin, host) {
       catch(e){return {ok:false,reason:e.message};}
     },
     listCharacters() {
-      try { const {store}=context();return {ok:true,characters:actors.map(a=>{const rec=store.characters[a.actor_id],selected=rec?.forms?.[rec?.selection?.primary];return {
-        name:a.canonical_name,character_id:a.actor_id,current_form:selected?.comment_pk||'',default_form:a.default_form?.comment_pk||'',
-        influence:plugin.archiveProtection.isArchiveProtected(store,a.actor_id)?'已有动态档案/独立条目':'普通',manual_locked:!!store.manual?.[a.canonical_name],forms:[...a.forms,...a.chapter_entries].map(f=>({id:f.form_id,label:f.label})),pending:false};})}; }
+      try { const {store}=context();return {ok:true,characters:actors.map(a=>{const rec=store.characters[a.actor_id],selected=rec?.forms?.[rec?.selection?.primary];const forms=[...a.forms,...a.chapter_entries];return {
+        name:a.canonical_name,character_id:a.actor_id,actor_id:a.actor_id,aliases:(a.aliases||[]).slice(0,6),
+        current_form:selected?.comment_pk||'',default_form:a.default_form?.comment_pk||'',
+        influence:plugin.archiveProtection.isArchiveProtected(store,a.actor_id)?'已有动态档案/独立条目':'普通',manual_locked:!!store.manual?.[a.canonical_name],
+        forms:forms.map(f=>({id:f.form_id,label:f.label})),
+        entries:forms.slice(0,14).map(f=>({id:f.form_id,label:f.label,kind:/[（(]剧情[·・]/.test(String(f.comment_pk||f.label||''))?'chapter':'form',enabled:f.label===(selected?.comment_pk||'')||(f.enabled===true)})),
+        in_story:!!(selected)||a.chapter_entries.some(f=>f.enabled),pending:false};})}; }
       catch(e){return {ok:false,reason:e.message};}
     },
     async enable() { const chat=host.chatId();await host.prepare(chat);plugin.enableCloneMode(chat);await host.flush();return manager.currentSave(); },

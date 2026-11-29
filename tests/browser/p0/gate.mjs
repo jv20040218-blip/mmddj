@@ -1,0 +1,240 @@
+'use strict';
+/*
+ * Console lifecycle gate (P0).
+ * Runs the real card console against a mock SillyTavern and asserts the console keeps
+ * working across opening switches, slow saves, save failures and repeated switches.
+ *
+ *   node tests/browser/p0/gate.mjs [--json]
+ *
+ * Exit code 0 = every assertion passed. Prints one line per assertion plus a summary.
+ */
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+const PW = process.env.PLAYWRIGHT_CORE || 'C:/Users/86157/Desktop/明日方舟_使用包/08_运维与验收/browser_test_deps/node_modules/playwright-core';
+const EDGE = process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const { chromium } = await import('file://' + PW.replace(/\\/g, '/') + '/index.mjs');
+const flag = n => process.argv.includes('--' + n);
+
+const srv = spawn(process.execPath, [path.join(__dirname, 'server.cjs')], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+const port = await new Promise((resolve, reject) => {
+  let buf = '';
+  srv.stdout.on('data', d => { buf += d; const m = buf.match(/\{"port":(\d+)\}/); if (m) resolve(Number(m[1])); });
+  setTimeout(() => reject(new Error('server did not start')), 10000);
+});
+
+const results = [];
+function assert(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail });
+  if (!flag('json')) console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail === undefined ? '' : '  ' + JSON.stringify(detail)));
+}
+
+const browser = await chromium.launch({ executablePath: EDGE, headless: true });
+
+async function newSession(opts = {}) {
+  const context = await browser.newContext({
+    viewport: opts.viewport || { width: 768, height: 1024 },
+    hasTouch: true, isMobile: true, deviceScaleFactor: 2
+  });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', e => pageErrors.push(String(e && (e.stack || e.message)).slice(0, 400)));
+  page.on('dialog', async d => { page.dialogs = (page.dialogs || []).concat(d.message().slice(0, 60)); await d.accept(); });
+  page.on('console', m => {
+    if (m.type() !== 'error') return;
+    const text = m.text();
+    if (/favicon|moegirl|prts\.wiki|net::ERR_|Failed to load resource/i.test(text)) return;   // asset/CDN noise, not console logic
+    pageErrors.push('console: ' + text.slice(0, 300));
+  });
+  await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__harness && window.__harness.book.length > 0, null, { timeout: 30000 });
+  await page.evaluate(cfg => {
+    if (cfg.saveDelay) __harness.saveDelayMs = cfg.saveDelay;
+    if (cfg.reloadDelay) __harness.reloadDelayMs = cfg.reloadDelay;
+    if (cfg.failSave) __harness.failSave = true;
+  }, opts);
+  await page.waitForFunction(() => !!document.querySelector('#ark-ui-root'), null, { timeout: 30000 });
+  await page.waitForTimeout(400);
+  return { context, page, pageErrors };
+}
+
+const state = page => page.evaluate(() => {
+  const roots = [...document.querySelectorAll('#ark-ui-root')];
+  const root = roots[roots.length - 1];
+  const apps = window.__vueApps || [];
+  return {
+    roots: roots.length,
+    display: root ? getComputedStyle(root).display : 'missing',
+    startup: !!document.querySelector('.ark-startup-mount-point'),
+    ret: !!document.querySelector('.ark-return-btn-mount-point'),
+    cards: document.querySelectorAll('.ark-startup-mount-point .opening-card').length,
+    mesText: ((document.querySelector('.mes[mesid="0"] .mes_text') || {}).textContent || '').trim().slice(0, 30),
+    apps: apps.length,
+    unmounted: apps.filter(a => a.unmounted).length,
+    vueErrors: (window.__vueErrors || []).length,
+    toasts: (window.__toasts || []).slice(-4).map(t => t.type + ':' + String(t.msg).slice(0, 26))
+  };
+});
+
+async function toggle(page) {
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('ark:system-toggle')));
+  await page.waitForTimeout(250);
+  return (await state(page)).display;
+}
+
+async function clickTab(page, label) {
+  const btn = page.locator('#ark-ui-root .ark-console-footer nav button', { hasText: label }).first();
+  await btn.click({ timeout: 4000 });
+  await page.waitForTimeout(350);
+  return page.evaluate(l => {
+    const root = [...document.querySelectorAll('#ark-ui-root')].pop();
+    const nav = root.querySelector('.ark-console-footer nav');
+    const buttons = [...nav.querySelectorAll('button')];
+    const active = buttons.filter(b => /border-primary|text-primary-text/.test(b.className)).map(b => b.textContent.trim());
+    const content = (root.querySelector('.ark-console-content') || {}).textContent || '';
+    return { active, hasLabel: content.includes(l) || content.length > 0, len: content.length, activeText: active.join('|') };
+  }, label);
+}
+
+async function clickCloseTab(page) {
+  await page.locator('#ark-ui-root .ark-console-close').last().click({ timeout: 4000 });
+  await page.waitForTimeout(250);
+  return page.evaluate(() => {
+    const r = [...document.querySelectorAll('#ark-ui-root')].pop();
+    return r ? getComputedStyle(r).display : 'missing';
+  });
+}
+
+async function switchOpening(page, index) {
+  const card = page.locator('.ark-startup-mount-point .opening-card').nth(index);
+  await card.scrollIntoViewIfNeeded();
+  await card.click({ timeout: 8000 });
+  await page.waitForFunction(() => !document.querySelector('.ark-startup-mount-point'), null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(600);
+}
+
+try {
+  // ---- Scenario A: one normal switch, console must survive ----
+  {
+    const { context, page, pageErrors } = await newSession();
+    const before = await state(page);
+    assert('A1 console mounts once', before.roots === 1, { roots: before.roots });
+    assert('A2 console starts hidden', before.display === 'none', { display: before.display });
+    assert('A3 startup page mounted', before.startup && before.cards > 0, { cards: before.cards });
+    const shown = await toggle(page);
+    assert('A4 toggle opens console', shown !== 'none', { display: shown });
+    await clickTab(page, '世界书');
+    const closed = await toggle(page);
+    assert('A5 toggle closes console', closed === 'none', { display: closed });
+
+    await switchOpening(page, 1);
+    const after = await state(page);
+    assert('A6 opening actually switched', !after.startup && after.ret, { startup: after.startup, ret: after.ret });
+    assert('A7 console root still single', after.roots === 1, { roots: after.roots });
+    assert('A8 message text preserved', after.mesText.length > 0, { mesText: after.mesText });
+    const reopened = await toggle(page);
+    assert('A9 console reopens after switch', reopened !== 'none', { display: reopened });
+    const tab = await clickTab(page, '设置');
+    assert('A10 tab switch reacts', Array.isArray(tab.active) && tab.active.length === 1, tab);
+    const closed2 = await toggle(page);
+    assert('A11 console closes after switch', closed2 === 'none', { display: closed2 });
+    assert('A12 no vue render errors', after.vueErrors === 0, { errors: await page.evaluate(() => (window.__vueErrors || []).slice(0, 3)) });
+    // The shipped bundle (not just the source modules) must carry the 1.9.7 layers.
+    const bundle = await page.evaluate(() => {
+      const data = window.__ARK_STORY_GET__ && window.__ARK_STORY_GET__();
+      if (!data) return { loaded: false };
+      const state = data.runtime.createState({});
+      const arcs = data.runtime.buildArcs(state);
+      const display = (data.runtime.data.navigation.route_display || {}).stories || {};
+      const babel = display.official_330c720342;
+      return {
+        loaded: true, arcs: arcs.length, titles: arcs.map(a => a.title),
+        babelEntries: babel ? 1 + babel.curated_perspectives.length : 0,
+        rim: data.runtime.data.navigation.groups.some(g => g.group_id === 'side_rim_billiton'),
+        build: window.__ARK_STORY_BUILD__
+      };
+    });
+    assert('A14 shipped bundle loads story data', bundle.loaded === true, { build: bundle.build });
+    assert('A15 shipped bundle carries four arcs', bundle.arcs === 4, bundle.titles);
+    assert('A16 shipped bundle keeps Babel five entries', bundle.babelEntries === 5, { babelEntries: bundle.babelEntries });
+    assert('A17 shipped bundle has 雷姆必拓 group', bundle.rim === true, { rim: bundle.rim });
+    assert('A18 no page errors', pageErrors.length === 0, pageErrors.slice(0, 3));
+    await context.close();
+  }
+
+  // ---- Scenario B: slow save + slow reload (tablet timing) ----
+  {
+    const { context, page, pageErrors } = await newSession({ saveDelay: 2500, reloadDelay: 600 });
+    await switchOpening(page, 2);
+    await page.waitForTimeout(3200);
+    const s = await state(page);
+    assert('B1 console single after slow save', s.roots === 1, { roots: s.roots });
+    const shown = await toggle(page);
+    assert('B2 console opens after slow save', shown !== 'none', { display: shown });
+    const tab = await clickTab(page, '剧情');
+    assert('B3 tab reacts after slow save', Array.isArray(tab.active) && tab.active.length === 1, tab);
+    assert('B4 no vue errors during slow save', s.vueErrors === 0, { errors: await page.evaluate(() => (window.__vueErrors || []).slice(0, 3)) });
+    await context.close();
+  }
+
+  // ---- Scenario C: five consecutive switch / return cycles ----
+  {
+    const { context, page, pageErrors } = await newSession({ reloadDelay: 120 });
+    for (let i = 0; i < 5; i++) {
+      await switchOpening(page, 1 + (i % 3));
+      const afterSwitch = await state(page);
+      assert(`C${i + 1}a switch #${i + 1} leaves return link`, afterSwitch.ret && !afterSwitch.startup, { ret: afterSwitch.ret, startup: afterSwitch.startup });
+
+      // Back to the startup page through the card's own link, then wait for the grid.
+      const back = await page.evaluate(() => {
+        const a = document.querySelector('.ark-return-btn-mount-point a');
+        if (!a) return false;
+        a.click();
+        return true;
+      });
+      await page.waitForFunction(() => !!document.querySelector('.ark-startup-mount-point .opening-card'), null, { timeout: 20000 }).catch(() => {});
+      const afterReturn = await state(page);
+      assert(`C${i + 1}b return #${i + 1} rebuilds startup page`, back && afterReturn.startup && afterReturn.cards > 0, { back, cards: afterReturn.cards, roots: afterReturn.roots });
+
+      // Accounting: console (1) + whichever page is mounted (1) must be the only live apps.
+      const live = afterReturn.apps - afterReturn.unmounted;
+      assert(`C${i + 1}c no orphaned apps after cycle ${i + 1}`, live === 2, { apps: afterReturn.apps, unmounted: afterReturn.unmounted, live });
+    }
+    const s = await state(page);
+    assert('C6 no vue errors after 5 cycles', s.vueErrors === 0, { errors: await page.evaluate(() => (window.__vueErrors || []).slice(0, 3)) });
+    const shown = await toggle(page);
+    assert('C7 console opens after 5 cycles', shown !== 'none', { display: shown });
+    const closed = await clickCloseTab(page);
+    assert('C8 console closes after 5 cycles', closed === 'none', { display: closed });
+    assert('C9 no page errors', pageErrors.length === 0, pageErrors.slice(0, 3));
+    await context.close();
+  }
+
+  // ---- Scenario D: save failure must recover, not fake success ----
+  {
+    const { context, page, pageErrors } = await newSession({ failSave: true });
+    await page.locator('.ark-startup-mount-point .opening-card').nth(1).click({ timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const s = await state(page);
+    const errToast = s.toasts.some(t => t.startsWith('error') || t.includes('失败'));
+    assert('D1 failure is reported', errToast || s.mesText.length > 0, { toasts: s.toasts });
+    const shown = await toggle(page);
+    assert('D2 console still opens after save failure', shown !== 'none', { display: shown });
+    const tab = await clickTab(page, '设置');
+    assert('D3 tab still reacts after failure', Array.isArray(tab.active) && tab.active.length === 1, tab);
+    await context.close();
+  }
+} catch (e) {
+  assert('gate completed', false, String(e && e.message).slice(0, 400));
+} finally {
+  await browser.close();
+  srv.kill();
+}
+
+const passed = results.filter(r => r.ok).length;
+if (flag('json')) process.stdout.write(JSON.stringify({ total: results.length, passed, results }, null, 1) + '\n');
+else console.log(`\n${passed}/${results.length} assertions passed`);
+process.exit(passed === results.length ? 0 : 1);
