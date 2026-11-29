@@ -115,7 +115,7 @@
   // ---------- worldbook ----------
   function rows() { return H.book.map(e => ({ ...e, strategy: { ...(e.strategy || {}) }, keys: e.strategy && e.strategy.keys || [] })); }
 
-  window.getCharWorldbookNames = () => ({ primary: BASE_BOOK, additional: [] });
+  window.getCharWorldbookNames = () => location.search.includes('bookPending=1') ? new Promise(()=>{}) : ({ primary: BASE_BOOK, additional: [] });
   window.getCurrentCharacterName = () => CARD_NAME;
   window.getWorldbook = async (name) => { if (name !== BASE_BOOK) throw new Error('no such book ' + name); return rows(); };
   window.updateWorldbookWith = async (name, updater) => {
@@ -134,8 +134,19 @@
 
   // ---------- misc TavernHelper / ST globals ----------
   const scriptButtons = [];
-  window.appendInexistentScriptButtons = (list) => { for (const b of list) if (!scriptButtons.some(x => x.name === b.name)) scriptButtons.push(b); };
+  function showScriptButton(button){
+    const doc=window.parent.document;
+    let tray=doc.querySelector('#ark-test-helper-buttons');
+    if(!tray){tray=doc.createElement('div');tray.id='ark-test-helper-buttons';tray.style.cssText='position:fixed;top:0;right:0;z-index:100;background:white;color:black';doc.body.appendChild(tray);}
+    if([...tray.children].some(n=>n.textContent===button.name))return;
+    const node=doc.createElement('div');node.className='qr--button menu_button interactable';node.textContent=button.name;
+    node.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();H.helperButtonEmits=(H.helperButtonEmits||0)+1;eventSource.emit(window.getButtonEvent(button.name));});
+    tray.appendChild(node);
+  }
+  window.appendInexistentScriptButtons = (list) => { for (const b of list) if (!scriptButtons.some(x => x.name === b.name)){scriptButtons.push(b);showScriptButton(b);} };
   window.getButtonEvent = () => 'ARK_TEST_BUTTON';
+  if(location.search.includes('bookPending=1'))showScriptButton({name:'📖 控制台开关'});
+  H.dropHelperButtonCallbacks=()=>listeners.delete(window.getButtonEvent('📖 控制台开关'));
   window.eventOn = (type, cb) => { const h = eventSource.on(type, cb); return { stop() { h.stop(); } }; };
   window.eventOnce = (type, cb) => window.eventOn(type, cb);
   window.tavern_events = event_types;

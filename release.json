@@ -5,9 +5,9 @@
   "unreleased": false,
   "repository": "https://github.com/jv20040218-blip/mmddj",
   "branch": "release/1.9.7",
-  "build_id": "427b87a275d8",
+  "build_id": "99972c64a2c4",
   "data_version": "ee163faaace5",
-  "card_script_sha256": "e2d1eb800afb32905c093c89ac538d854881aa7c41a159e8fb52037b296c7cda",
+  "card_script_sha256": "b4080a859c883580fad8bd34223b20a376e8f048757207cab882b71cd79a2f16",
   "data": {
     "path": "data/story_runtime.json",
     "bytes": 80784531,
@@ -28,9 +28,9 @@
     "name": "明日方舟·剧情完整版（1.9.7）",
     "filename": "ark-story-v1.9.7.png",
     "path": "cards/ark-story-v1.9.7.png",
-    "sha256": "f8d7f627c14a7b638e319510a3b14c42b2c7bbbb671482dcad7880ea58a1b3c2",
-    "script_sha256": "e2d1eb800afb32905c093c89ac538d854881aa7c41a159e8fb52037b296c7cda",
-    "bytes": 16355327,
+    "sha256": "80ae55d66d9937abc07a4fddcd5728991a8e86506a9f9442e28c41ce97b9433c",
+    "script_sha256": "b4080a859c883580fad8bd34223b20a376e8f048757207cab882b71cd79a2f16",
+    "bytes": 16357271,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2049
   },
@@ -43,8 +43,9 @@
   "installer": "maintenance/install_1_9_7.py",
   "runtime": "runtime-v1.9.7.mjs",
   "changes": [
-    "角色形态以显示名称和精确ID回读；独立记忆接管后隐藏原始切换入口；建档失败保留草稿；副本扩展1.0.5及缓存版本一致性检查。",
+    "输入框旁控制台开关增加直接点击通道，助手回调丢失仍可打开；控制台壳不等待世界书初始化；节点脱落后点击恢复。",
     "1.9.7：修复开局切换后控制台全部按钮无响应（卸载旧控制台实例/不再清空消息0正文/切换串行）；主线整合为雪原独立+三大连续篇章；全库路线收敛为一篇一个完整主轴；角色管理两排立绘+操纵页；八篇支线归入国家。",
+    "角色形态以显示名称和精确ID回读；独立记忆接管后隐藏原始切换入口；建档失败保留草稿；副本扩展1.0.5及缓存版本一致性检查。",
     "修复控制台父页面开关事件丢失；记忆宿主未就绪不再打断界面刷新；构建器明确更新已内嵌兼容层。",
     "仅隐藏明确自由阅读生成的原文；恢复正常聊天上下文；手动建立聊天独立角色记忆，名单注入、回复末记忆录入与同名原始条目关闭；副本扩展1.0.4。",
     "整幕连续体验；合并跳过与手动跳转，保留自由阅读；移除事件播报；固定控制台；整篇匹配启用角色；纯立绘和姓名形态数；保留手写条目。",
@@ -63,10 +64,10 @@
   "verification": {
     "model_calls": 0,
     "gate_command": "node scripts/gate_1_9_7.cjs",
-    "gate_result": "324/324",
+    "gate_result": "334/334",
     "node_tests": 196,
     "python_tests": 17,
-    "browser_tests": 103,
+    "browser_tests": 113,
     "delivery_checks": 8,
     "browser": "headless Edge 768x1024 / 900x900 / 390x844 (mock host, real card script + real 2049-entry book + real 80MB data)",
     "console_lifecycle": "pre5: 12 apps created / 0 unmounted; 1.9.7: 12 created / 10 unmounted, live=2 after 5 switch cycles",
@@ -79,7 +80,8 @@
     "real_model_memory": "not exercised",
     "console_button_recovery": "parent and child document toggle; unprepared native memory host; baseline failures preserved",
     "native_server_memory_checks": 6,
-    "temporary_test_artifacts_removed": true
+    "temporary_test_artifacts_removed": true,
+    "physical_console_button": "10/10 browser click paths; baseline1044cb8 3/10; callback-loss and pending-worldbook coverage"
   },
   "worldbook_content_version": "1.7.0",
   "archives_enabled": false,

@@ -21,6 +21,38 @@ const CONSOLE_LAYOUT_CSS = `
 // It does not depend on Tailwind grid/flex utility classes being available.
 function createConsoleRenderer(v, ui, panes) {
   const h = v.createElementVNode, component = v.createVNode;
+  const doc=window.parent?.document||document,scope=doc.defaultView||globalThis;
+  const previous=scope.__ARK_CONSOLE_CONTROL__;
+  if(previous&&typeof previous.dispose==='function')previous.dispose();
+  const controller={
+    isConnected:()=>!!ui.root.value?.isConnected,
+    isOpen:()=>!!ui.visible.value,
+    toggle(){
+      if(!controller.isConnected()){
+        globalThis.__ARK_CONSOLE_REMOUNT__?.();
+        const current=scope.__ARK_CONSOLE_CONTROL__;
+        return current&&current!==controller?current.toggle():false;
+      }
+      ui.visible.value=!ui.visible.value;
+      return true;
+    },
+    dispose(){
+      doc.removeEventListener('click',physicalButtonClick,true);
+      if(scope.__ARK_CONSOLE_CONTROL__===controller)delete scope.__ARK_CONSOLE_CONTROL__;
+    }
+  };
+  function physicalButtonClick(event){
+    const button=event.target?.closest?.('.qr--button');
+    if(!button||button.textContent.trim()!=='📖 控制台开关')return;
+    try{
+      if(controller.toggle()){
+        event.preventDefault();event.stopImmediatePropagation();
+      }
+    }catch(e){console.error('[ARK_CONSOLE] direct button failed:',e);}
+  }
+  scope.__ARK_CONSOLE_CONTROL__=controller;
+  doc.addEventListener('click',physicalButtonClick,true);
+  v.onUnmounted(()=>controller.dispose());
   let locks = [];
   function unlock() {
     for (const [style, property, value, priority] of locks) {
@@ -400,6 +432,12 @@ function patchConsoleLifecycle(source) {
 
 function patchConsoleToggleBridge(source) {
   let result=source;
+  const blocking='await e.init(),fi(4,';
+  const background="globalThis.__ARK_CONSOLE_MANAGER_READY__=Promise.resolve().then(()=>e.init()).catch(e=>console.error('[ARK_CONSOLE] manager initialization failed:',e)),fi(4,";
+  if(!result.includes(background)){
+    if(result.split(blocking).length!==2)throw Error('Console manager initialization anchor is not unique');
+    result=result.replace(blocking,background);
+  }
   for (const action of ['add','remove']) {
     const from="document."+action+"EventListener('ark:system-toggle',pe)";
     const to="Array.from(new Set([document,window.parent?.document||document])).forEach(d=>d."+action+"EventListener('ark:system-toggle',pe))";
