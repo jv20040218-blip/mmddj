@@ -199,7 +199,7 @@ const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTEN
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="793b1062e0a1";
+globalThis.__ARK_STORY_BUILD__="87d112037ce7";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};

@@ -70,6 +70,7 @@ cfg.sparse_clone_only = true;
 runtime = runtime.replace(configRe, 'globalThis.__ARK_STORY_CONFIG__=' + JSON.stringify(cfg) + ';');
 runtime = runtime.replaceAll('1.9.6-pre5', VERSION).replaceAll("card_name:'" + CARD_NAME + "'", "card_name:'" + CARD_NAME + "'");
 
+runtime = lfText(runtime);
 const build = sha(runtime).slice(0, 12);
 runtime = runtime.replace(/globalThis\.__ARK_STORY_BUILD__="[a-f0-9]+";/, 'globalThis.__ARK_STORY_BUILD__=' + JSON.stringify(build) + ';');
 const runtimePath = path.join(ROOT, 'runtime-v' + VERSION + '.mjs');
@@ -86,7 +87,7 @@ for (const id of cwbIds) {
     '\n__cwb_modules[' + JSON.stringify(id) + ']=module.exports;\n__cwb_modules[' + JSON.stringify(id.split('/').at(-1)) + ']=module.exports;\n})();\n';
 }
 rebuilt += '})(typeof globalThis!=="undefined"?globalThis:this);\n';
-fs.writeFileSync(path.join(ROOT, 'extensions/arknights-copy-worldbook/core.bundle.js'), rebuilt);
+fs.writeFileSync(path.join(ROOT, 'extensions/arknights-copy-worldbook/core.bundle.js'), lfText(rebuilt));
 
 // Card: keep the reviewed image, swap name/version/script.
 const baseCard = path.join(ROOT, 'cards/ark-story-v1.9.6-pre5.png');

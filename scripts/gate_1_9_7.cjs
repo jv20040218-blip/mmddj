@@ -81,6 +81,7 @@ const runtime = fs.readFileSync(path.join(ROOT, rel.runtime));
 const card = codec.readCard(path.join(ROOT, rel.card.path));
 const script = card.card.data.extensions.tavern_helper.scripts.find(s => String(s.name).startsWith('ARK_UI'));
 const packaged = [
+  { name: 'runtime uses release line endings', ok: !runtime.includes(Buffer.from([13, 10])) },
   { name: 'runtime hash == release', ok: sha(runtime) === rel.card.script_sha256 },
   { name: 'card script == runtime file', ok: script.content === runtime.toString('utf8') },
   { name: 'card version label', ok: card.card.character_version === rel.version && rel.card.name.includes(rel.version) },
