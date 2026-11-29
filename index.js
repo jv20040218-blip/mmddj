@@ -4,7 +4,7 @@ const BASE = new URL('.', import.meta.url);
 const DATA_URL = new URL('data/story_runtime.json', BASE).href;
 const MANIFEST_URL = new URL('data/data_manifest.json', BASE).href;
 
-window.__ARK_STORY_EXTENSION__ = { base: BASE.href, dataUrl: DATA_URL, manifestUrl: MANIFEST_URL, version: '1.9.6-pre4', packed: { url: new URL('data/story_runtime.dd7421bbb7605411.json.gz', BASE).href, version: '9ff16387db29' } };
+window.__ARK_STORY_EXTENSION__ = { base: BASE.href, dataUrl: DATA_URL, manifestUrl: MANIFEST_URL, version: '1.9.6-pre5', packed: { url: new URL('data/story_runtime.6f2b47847cea182b.json.gz', BASE).href, version: '700f4296dc0c' } };
 
 async function selfCheck() {
     try {

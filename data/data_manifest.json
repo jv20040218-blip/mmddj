@@ -1,23 +1,18 @@
 {
   "file": "story_runtime.json",
-  "bytes": 77356762,
-  "sha256": "dd7421bbb7605411b5c311c52d758ea7a1605efd3064aa42150a953f494e5949",
-  "data_version": "9ff16387db29",
-  "build_id": "8d014bff20af",
-  "product_version": "1.9.6-pre3",
+  "bytes": 80615898,
+  "sha256": "6f2b47847cea182b4910120ac617831f0d3ea775b3c3f4fa64b253eb3538cefc",
+  "data_version": "700f4296dc0c",
+  "build_id": "1541d233e7db",
+  "product_version": "1.9.6-pre5",
   "corpus_nodes": 4370,
   "corpus_texts": 1433,
   "guide_lines": 973,
-  "generated_from": "arcs_18_914_merge_packed_as_1_9_6_pre3",
+  "generated_from": "arcs_15_17_merge_packed_as_1_9_6_pre4",
   "packed": {
-    "path": "data/story_runtime.dd7421bbb7605411.json.gz",
-    "bytes": 19146255,
-    "sha256": "a87ebcef12de93807303c46b6dcfe6426c0d7ccacf3e05d2b60444e0ecb1a76c"
+    "path": "data/story_runtime.6f2b47847cea182b.json.gz",
+    "bytes": 20757865,
+    "sha256": "3577d80ed18fa0bf3f2a361b74b2fb40d93028db3f17b4bd344e1d90dc7b7369"
   },
-  "note": "1.9.6-pre3 pack of already-merged isolated 1–8/9–14 runtime plus landed plugin/runtime work. Still a pre-release: 战后 15–17 and other chapters are not in this pack. 1.9.6-pre2 artifacts were not overwritten.",
-  "merged_at": "2026-11-28T19:05:58+08:00",
-  "working_sha256": "59ac3eea108cecddd18bb2d20c9f22add0a2350777ca352d995020288f0f336e",
-  "isolated_sha256": "59ac3eea108cecddd18bb2d20c9f22add0a2350777ca352d995020288f0f336e",
-  "live_backup_sha256": "340ac81dcac2e53cd5857780c1d925c51041a11c8627ff6998f25aad40877c63",
-  "product_backup_sha256": "448db51e22b5d6f32d4b430df27abc9484e1af19a23f20622cb9df6382b78fe6"
+  "note": "User supplied story completion merged onto repaired native pre4 runtime; locked three stories and all other data sections preserved."
 }

@@ -1,0 +1,16 @@
+{
+  "changed_sections": [
+    "data_version",
+    "route_guides",
+    "player_summaries"
+  ],
+  "guide_routes": 973,
+  "changed_guide_routes": 748,
+  "locked_stories": 3,
+  "locked_unchanged": true,
+  "all_other_sections_unchanged": true,
+  "stable_ids_orders_and_original_corpus_unchanged": true,
+  "summary_acts": 14430,
+  "summaries_over_200": 0,
+  "empty_summaries": 0
+}
