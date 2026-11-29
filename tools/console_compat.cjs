@@ -11,7 +11,7 @@ const CONSOLE_LAYOUT_CSS = `
 #ark-ui-root.ark-console-fullscreen .ark-console-footer>nav{position:static!important;width:100%;max-width:none}
 #ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}
 #ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}
-#ark-ui-root.ark-console-fullscreen{width:100%!important;height:100%!important;max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-y!important;overscroll-behavior:none!important}
+#ark-ui-root.ark-console-fullscreen{max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-y!important;overscroll-behavior:none!important}
 #ark-ui-root.ark-console-fullscreen .ark-console-main{overflow:hidden!important;touch-action:pan-y}
 #ark-ui-root.ark-console-fullscreen .ark-console-content *{resize:none}
 #ark-ui-root.ark-console-fullscreen .ark-story-tab{max-width:100%;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}
@@ -38,12 +38,40 @@ function createConsoleRenderer(v, ui, panes) {
     },
     dispose(){
       doc.removeEventListener('click',physicalButtonClick,true);
+      scope.removeEventListener('resize',refit);
+      scope.removeEventListener('orientationchange',refit);
+      try{scope.visualViewport?.removeEventListener('resize',refit);}catch(_){}
       if(scope.__ARK_CONSOLE_CONTROL__===controller)delete scope.__ARK_CONSOLE_CONTROL__;
     }
   };
+  // SillyTavern positions body with `position:fixed`, which leaves <html> at height 0;
+  // <html> also carries a transform, so it is the containing block of fixed children.
+  // Any percentage/`dvh` height on the console root therefore resolves to 0. Pin the
+  // panel to the real viewport in pixels and keep the root a direct child of <body>.
+  function viewportSize(){
+    const d=ui.root.value?.ownerDocument||doc;
+    const w=Math.round(scope.innerWidth||d.documentElement?.clientWidth||0);
+    const ht=Math.round(scope.innerHeight||d.documentElement?.clientHeight||0);
+    return {w,ht};
+  }
+  function fit(){
+    const root=ui.root.value;if(!root)return false;
+    const d=root.ownerDocument||doc,{w,ht}=viewportSize();
+    if(!w||!ht)return false;
+    try{if(root.parentElement!==d.body)d.body.appendChild(root);}catch(_){}
+    const set=(property,value)=>root.style.setProperty(property,value,'important');
+    set('position','fixed');set('top','0');set('left','0');set('right','auto');set('bottom','auto');
+    set('width',w+'px');set('height',ht+'px');
+    set('max-width','none');set('max-height','none');set('transform','none');
+    return true;
+  }
+  function refit(){if(ui.visible.value)fit();}
   function physicalButtonClick(event){
     const button=event.target?.closest?.('.qr--button');
     if(!button||button.textContent.trim()!=='📖 控制台开关')return;
+    // The helper may already have toggled on pointerdown for this same tap.
+    // Skip only this duplicate; never swallow the next deliberate tap.
+    if(Date.now()-(scope.__ARK_HELPER_TOGGLE_AT__||0)<600){event.preventDefault();event.stopImmediatePropagation();return;}
     try{
       if(controller.toggle()){
         event.preventDefault();event.stopImmediatePropagation();
@@ -52,6 +80,9 @@ function createConsoleRenderer(v, ui, panes) {
   }
   scope.__ARK_CONSOLE_CONTROL__=controller;
   doc.addEventListener('click',physicalButtonClick,true);
+  scope.addEventListener('resize',refit);
+  scope.addEventListener('orientationchange',refit);
+  try{scope.visualViewport?.addEventListener('resize',refit);}catch(_){}
   v.onUnmounted(()=>controller.dispose());
   let locks = [];
   function unlock() {
@@ -71,7 +102,9 @@ function createConsoleRenderer(v, ui, panes) {
         node.style.setProperty(property, value, 'important');
       }
     }
+    fit();
   }, { flush: 'post' });
+  v.onMounted(()=>{if(ui.visible.value)fit();});
   v.onUnmounted(unlock);
   return function renderConsole() {
     const tab = ui.tab.value, sub = ui.subTab.value;
@@ -94,6 +127,7 @@ function createConsoleRenderer(v, ui, panes) {
       h('main', { class: 'ark-console-main ark-console-content' }, [content]),
       h('footer', { class: 'ark-console-footer' }, footer)
     ]);
+    v.nextTick(()=>{if(ui.visible.value)fit();});
     return v.withDirectives(root, [[v.vShow, ui.visible.value]]);
   };
 }
@@ -200,7 +234,7 @@ function patchConsole(source, expectedName, groups) {
     'se=()=>{k.value=!1,w.value=c.FULL}');
   replaceOnce('U=()=>{w.value=c.MINI,setTimeout(()=>H(),350)}', 'U=()=>{k.value=!1,w.value=c.FULL}');
   replaceOnce('pe=()=>{const e=!(T.value?.isSystemEnabled??1);C.i.updateConfig({isSystemEnabled:e}),e&&H()}',
-    'pe=()=>{k.value=!k.value,w.value=c.FULL}');
+    'pe=()=>{var pw=window.parent||window,n=Date.now();if(n-(pw.__ARK_HELPER_TOGGLE_AT__||0)<250)return;pw.__ARK_HELPER_TOGGLE_AT__=n;k.value=!k.value,w.value=c.FULL}');
   replaceOnce("document.addEventListener('ark:system-toggle',pe);const t=", "Array.from(new Set([document,window.parent?.document||document])).forEach(d=>d.addEventListener('ark:system-toggle',pe));const __arkClose=e=>{if(e.key==='Escape')k.value=!1};(window.parent?.document||document).addEventListener('keydown',__arkClose);const t=");
   replaceOnce("document.removeEventListener('ark:system-toggle',pe),t.removeEventListener", "Array.from(new Set([document,window.parent?.document||document])).forEach(d=>d.removeEventListener('ark:system-toggle',pe)),(window.parent?.document||document).removeEventListener('keydown',__arkClose),t.removeEventListener");
   const componentStart = result.indexOf("__name:'GlobalStatusBar'");
@@ -286,6 +320,9 @@ const CONSOLE_HEALTH_SNIPPET = `
     if(hook&&hook.isConnected) return hook.ownerDocument;
     try{ return window.parent.document||document; }catch(_){ return document; }
   }
+  function hostWindow(){
+    try{ return hostDocument().defaultView||window.parent||window; }catch(_){ return window; }
+  }
   function root(){ return hostDocument().querySelector('#ark-ui-root'); }
   function healthy(){ var r=root(); return !!(r&&r.isConnected); }
   function remount(){
@@ -296,6 +333,34 @@ const CONSOLE_HEALTH_SNIPPET = `
     if(healthy()) return true;
     if(!remount()) return false;
     return healthy();
+  }
+  function isOpen(){
+    var r=root();if(!r)return false;
+    try{ return hostWindow().getComputedStyle(r).display!=='none'; }catch(_){ return false; }
+  }
+  // <html> has height 0 while <body> is fixed, and the panel root resolves
+  // height:100% against it. Pin the root to the live viewport in pixels.
+  function fit(){
+    var r=root();if(!r)return false;
+    var w=hostWindow(), d=r.ownerDocument||document;
+    var vw=Math.round(w.innerWidth||d.documentElement.clientWidth||0);
+    var vh=Math.round(w.innerHeight||d.documentElement.clientHeight||0);
+    if(!vw||!vh)return false;
+    try{ if(r.parentElement!==d.body) d.body.appendChild(r); }catch(_){}
+    var s=r.style;
+    s.setProperty('position','fixed','important');s.setProperty('top','0','important');s.setProperty('left','0','important');
+    s.setProperty('right','auto','important');s.setProperty('bottom','auto','important');
+    s.setProperty('width',vw+'px','important');s.setProperty('height',vh+'px','important');
+    s.setProperty('max-width','none','important');s.setProperty('max-height','none','important');
+    s.setProperty('transform','none','important');
+    return true;
+  }
+  function ensureFit(){
+    if(!isOpen()) return false;
+    var r=root();if(!r) return false;
+    var vh=Math.round(hostWindow().innerHeight||0);
+    if(r.getBoundingClientRect().height<Math.max(160,Math.round(vh*0.5))) return fit();
+    return true;
   }
   // SillyTavern can rewrite .mes_text in place (message edit / updateMessageBlock). That
   // removes the startup or return node without any reload and without changing the swipe
@@ -324,13 +389,13 @@ const CONSOLE_HEALTH_SNIPPET = `
   // Rebuild during the capture phase: the freshly mounted component registers its own
   // bubble listener on document in time for the same event, so one tap opens it.
   function recoverOnToggle(){
-    if(healthy()) return;
-    ensure();
+    if(healthy()){ensureFit();return;}
+    ensure();ensureFit();
   }
   var toggleDocs=[document];
   try{if(window.parent.document!==document)toggleDocs.push(window.parent.document);}catch(_){}
   toggleDocs.forEach(function(doc){doc.addEventListener('ark:system-toggle',recoverOnToggle,true);});
-  setInterval(function(){ ensure(); repairMount(); },2000);
+  setInterval(function(){ ensure(); ensureFit(); repairMount(); },2000);
 })();
 `;
 
@@ -448,7 +513,16 @@ function patchConsoleToggleBridge(source) {
   return result;
 }
 
+function patchConsoleToggleDedupe(source) {
+  const plain = 'pe=()=>{k.value=!k.value,w.value=c.FULL}';
+  const guarded = 'pe=()=>{var pw=window.parent||window,n=Date.now();if(n-(pw.__ARK_HELPER_TOGGLE_AT__||0)<250)return;pw.__ARK_HELPER_TOGGLE_AT__=n;k.value=!k.value,w.value=c.FULL}';
+  if (source.includes(guarded)) return source;
+  const parts = source.split(plain);
+  if (parts.length !== 2) throw new Error('Console toggle dedupe anchor is not unique');
+  return parts.join(guarded);
+}
+
 module.exports = {
   createConsoleBook, patchConsole, patchConsoleLifecycle, CONSOLE_LAYOUT_CSS,
-  createConsoleRenderer, CONSOLE_HEALTH_SNIPPET, patchConsoleToggleBridge
+  createConsoleRenderer, CONSOLE_HEALTH_SNIPPET, patchConsoleToggleBridge, patchConsoleToggleDedupe
 };

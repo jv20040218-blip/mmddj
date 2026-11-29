@@ -121,6 +121,7 @@ copy_dest = next((p for p in copy_candidates if p.exists()), user / 'extensions'
 
 PLUGIN_FILES = [
     'index.js', 'style.css', 'manifest.json', 'release.json', 'runtime-v1.9.7.mjs',
+    'console_diagnostics.js',
     'data/story_runtime.json', meta['packed_data']['path'],
     'data/data_manifest.json', 'data/base_worldbook.json',
 ]

@@ -30,6 +30,7 @@ if(runtime.split(oldImport).length!==2)throw Error('Runtime first import anchor 
 runtime=runtime.replace(oldImport,'const __ARK_RUNTIME_BASE__=('+baseResolver.toString()+')(globalThis);const e=await import(new URL(\'vendor/pinia.mjs\',__ARK_RUNTIME_BASE__).href);');
 runtime = compat.patchConsoleLifecycle(runtime);
 runtime = compat.patchConsoleToggleBridge(runtime);
+runtime = compat.patchConsoleToggleDedupe(runtime);
 // Refresh serialized helpers as well as the readable story modules.
 const renderStart = runtime.indexOf('const __ARK_CONSOLE_RENDER__=');
 const renderEnd = runtime.indexOf(';var t={261(', renderStart);

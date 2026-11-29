@@ -15,6 +15,7 @@ try{
  let uploaded=null;
  await page.route('**/api/files/upload',async route=>{uploaded=JSON.parse(route.request().postData());await route.fulfill({status:200,contentType:'application/json',body:'{"path":"user/files/ark-console-diagnostic.txt"}'});});
  await page.goto('http://127.0.0.1:'+port+'/srcdoc-host.html');
+ await page.addStyleTag({content:'html{-webkit-transform:translateZ(0)}body{margin:0;height:100vh;height:100dvh;position:fixed;overflow:hidden}'});
  await page.waitForFunction(()=>!!document.querySelector('#ark-ui-root'),null,{timeout:15000});
  await page.evaluate(async()=>{
   window.SillyTavern={getContext:()=>({chat:[{mes:'NEVER INCLUDE CHAT TEXT'}],getRequestHeaders:()=>({'Content-Type':'application/json'})})};
@@ -24,9 +25,12 @@ try{
  await page.getByText('📖 控制台开关',{exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#ark-console-diagnosis p')?.textContent.includes('诊断已保存'),null,{timeout:5000});
  check('physical failure shows an independent diagnostic window',await page.locator('#ark-console-diagnosis').count()===1);
+ const box=await page.evaluate(()=>{const b=document.querySelector('#ark-console-diagnosis').getBoundingClientRect();return {w:Math.round(b.width),h:Math.round(b.height),vw:innerWidth,vh:innerHeight};});
+ check('diagnostic window uses the real viewport, not a zero-height html',box.h>box.vh*0.5&&box.w>box.vw*0.5,box);
  check('report uses the Tavern private file endpoint',uploaded?.name==='ark-console-diagnostic.txt');
  const report=JSON.parse(Buffer.from(uploaded.data,'base64').toString('utf8'));
  check('report records missing controller',report.controller===false);
+ check('report records the zero-height host page',report.page&&report.page.htmlHeight===0&&report.page.bodyPosition==='fixed',report.page);
  check('no chat text is collected',!JSON.stringify(report).includes('NEVER INCLUDE CHAT TEXT'));
  await page.getByText('关闭诊断',{exact:true}).click();check('diagnostic window can close',await page.locator('#ark-console-diagnosis').count()===0);
 }catch(e){check('srcdoc path completed',false);console.error(e.stack);}
