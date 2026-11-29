@@ -202,7 +202,7 @@ const e=await import(new URL('vendor/pinia.mjs',window.parent?.__ARK_STORY_EXTEN
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="58eae7ceae23";
+globalThis.__ARK_STORY_BUILD__="427b87a275d8";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -7706,6 +7706,7 @@ function createCharacterBookPanel(options) {
   let root = null, inner = null;
   let view = 'overview', selected = null, tab = 'forms';
   let search = '', filter = 'all', pendingForm = null, busy = false, message = null, lastSwitch = null;
+  let createDraft = { name:'', content:'' };
 
   function run(fn) {
     if (busy) return;
@@ -7763,7 +7764,7 @@ function createCharacterBookPanel(options) {
     box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [
       input,
       h(doc, 'button', { type: 'button', text: '清空', onclick: () => { search = ''; render(); } }),
-      state.createIndependent ? h(doc, 'button', { type: 'button', text: '建立独立角色', onclick: () => { view='create'; render(); } }) : null,
+      state.createIndependent ? h(doc, 'button', { type: 'button', text: '建立独立角色', onclick: () => { createDraft={name:search||'',content:''};view='create'; render(); } }) : null,
       h(doc, 'div', { class: 'ark-cb-chips' }, [
         chip('全部', 'all'), chip('当前剧情', 'story'), chip('已启用', 'enabled'), chip('手动', 'manual')
       ])
@@ -7909,7 +7910,7 @@ function createCharacterBookPanel(options) {
     else renderArchive(actor, pane);
 
     const actions = h(doc, 'div', { class: 'ark-cb-actions' }, []);
-    if (tab === 'forms') {
+    if (tab === 'forms' && !actor.memory_enabled) {
       const apply = h(doc, 'button', { type: 'button', text: busy ? '正在写入…' : '应用切换', disabled: !pendingForm || busy });
       apply.addEventListener('click', () => applyForm(actor));
       actions.appendChild(apply);
@@ -7932,16 +7933,21 @@ function createCharacterBookPanel(options) {
   }
 
   function currentFormId(actor) {
+    if(actor.current_form_id!=null)return String(actor.current_form_id);
     const form = (actor.forms || []).find(f => f.label === actor.current_form);
     return form ? form.id : null;
   }
 
   function renderForms(actor, pane) {
+    if(actor.memory_enabled) {
+      pane.appendChild(h(doc,'div',{class:'ark-cb-note',text:'当前使用本聊天的独立记忆条目。同名原始形态已关闭，不再通过形态切换覆盖；可在“档案与保护”查看已记入内容。'}));
+      return;
+    }
     pane.appendChild(h(doc, 'div', { class: 'ark-cb-note', text: '选择阶段不写书；只有点「应用切换」才建快照并写入当前聊天副本。' }));
     const forms = actor.forms || [];
     if (!forms.length) { pane.appendChild(h(doc, 'div', { class: 'ark-cb-empty', text: '该角色只有当前形态，没有其它可切换条目。' })); return; }
     for (const form of forms) {
-      const checked = pendingForm ? pendingForm === form.id : (actor.current_form && form.label === actor.current_form);
+      const checked = pendingForm ? pendingForm === form.id : String(form.id) === currentFormId(actor);
       const row = h(doc, 'div', { class: 'ark-cb-form', role: 'radio', 'aria-checked': String(!!checked), tabindex: '0', 'data-form': form.id }, [
         h(doc, 'div', {}, [
           h(doc, 'div', { text: form.label + (form.label === actor.current_form ? '（当前）' : pendingForm === form.id ? '（待应用）' : '') }),
@@ -7984,7 +7990,7 @@ function createCharacterBookPanel(options) {
           h(doc, 'small', { text: (isChapter ? '剧情条目' : '形态条目') + ' · ' + (entry.enabled ? '已启用' : '未启用') + (isChapter ? ' · 由剧情自动开关' : '') })
         ]),
         isChapter ? h(doc, 'span', { class: 'ark-cb-tag', text: '受保护' })
-          : h(doc, 'button', { type: 'button', text: entry.label === actor.current_form ? '当前形态' : '切换到该形态', disabled: entry.label === actor.current_form || busy, onclick: () => run(async () => {
+          : h(doc, 'button', { type: 'button', text: actor.memory_enabled ? (entry.enabled ? '当前独立条目' : '独立记忆已接管') : String(entry.id)===currentFormId(actor) ? '当前形态' : '切换到该形态', disabled: actor.memory_enabled || String(entry.id)===currentFormId(actor) || busy, onclick: () => run(async () => {
               const r = await state.selectForm(actor.name, entry.id);
               if (r && r.ok === false) throw Error(r.error || r.reason || 'switch_failed');
               message = { kind: 'ok', text: '已启用「' + entry.label + '」并回读确认。' };
@@ -8005,7 +8011,7 @@ function createCharacterBookPanel(options) {
         await state.createIndependent(actor.name);
         message={kind:'ok',text:'已建立独立记忆并关闭同名原始条目。以后回复会检查该角色的新记忆。'};
       }) }) : null,
-      h(doc, 'button', { type: 'button', text: actor.manual_locked ? '取消手动锁定' : '设为手动锁定', disabled: busy, onclick: () => run(async () => {
+      h(doc, 'button', { type: 'button', text: actor.memory_enabled ? '独立记忆已保护' : actor.manual_locked ? '取消手动锁定' : '设为手动锁定', disabled: busy || actor.memory_enabled, onclick: () => run(async () => {
         await state.setManual(actor.name, actor.manual_locked ? false : { locked: true });
         message = { kind: 'ok', text: actor.manual_locked ? '已取消手动锁定。' : '已设为手动锁定。' };
       }) }),
@@ -8032,8 +8038,11 @@ function createCharacterBookPanel(options) {
     const box=h(doc,'div',{class:'ark-cb',style:'overflow:auto;padding:16px;gap:12px'},[]);
     box.appendChild(h(doc,'h3',{text:'建立聊天专属角色记忆'}));
     if(message)box.appendChild(h(doc,'div',{class:message.kind==='ok'?'ark-cb-ok':'ark-cb-error',text:message.text}));
-    const name=h(doc,'input',{placeholder:'角色姓名',value:search||'','aria-label':'角色姓名'});
+    const name=h(doc,'input',{placeholder:'角色姓名',value:createDraft.name,'aria-label':'角色姓名'});
     const content=h(doc,'textarea',{placeholder:'已有角色可留空，沿用当前资料；没有条目的角色请填写资料。',rows:10,'aria-label':'角色资料'});
+    content.value=createDraft.content;
+    name.addEventListener('input',()=>{createDraft.name=name.value;});
+    content.addEventListener('input',()=>{createDraft.content=content.value;});
     box.appendChild(name);box.appendChild(content);
     box.appendChild(h(doc,'p',{text:'仅你指定的角色会进入逐轮记忆名单。创建后关闭同名原始条目，纯净基准书不修改。'}));
     box.appendChild(h(doc,'button',{text:'建立独立记忆',disabled:busy,onclick:()=>{

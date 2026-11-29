@@ -55,6 +55,21 @@
       state.writes += 1;
       return { ok: true };
     },
+    async createIndependent(name, content) {
+      if(state.failCreate){state.failCreate=false;throw Error('保存失败，请重试');}
+      let actor=actors.find(a=>a.name===name);
+      if(!actor) {
+        if(!content)throw Error('请填写资料');
+        actor={name,actor_id:'manual_'+name,forms:[],entries:[],aliases:[]};actors.push(actor);
+      }
+      actor.memory_enabled=true;actor.manual_locked=true;actor.memory_last_message=-1;
+      actor.current_form='独立记忆';actor.current_form_id='independent_'+name;
+      actor.forms.push({id:actor.current_form_id,label:'独立记忆'});
+      actor.entries.forEach(e=>e.enabled=false);
+      actor.entries.push({id:actor.current_form_id,label:'独立记忆',kind:'form',enabled:true});
+      actor.memory={notes:content||'已保存的角色资料'};state.writes++;
+      return {ok:true};
+    },
     async rollback(id) { state.writes += 1; return { ok: true, id }; },
     async enable() { state.writes += 1; return { ok: true }; }
   };

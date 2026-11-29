@@ -81,6 +81,7 @@ const runtime = fs.readFileSync(path.join(ROOT, rel.runtime));
 const card = codec.readCard(path.join(ROOT, rel.card.path));
 const script = card.card.data.extensions.tavern_helper.scripts.find(s => String(s.name).startsWith('ARK_UI'));
 const packaged = [
+  { name: 'copy extension cache version == manifest', ok: fs.readFileSync(path.join(ROOT,'extensions/arknights-copy-worldbook/index.js'),'utf8').includes('core.bundle.js?v='+JSON.parse(fs.readFileSync(path.join(ROOT,'extensions/arknights-copy-worldbook/manifest.json'),'utf8')).version) },
   { name: 'runtime uses release line endings', ok: !runtime.includes(Buffer.from([13, 10])) },
   { name: 'runtime hash == release', ok: sha(runtime) === rel.card.script_sha256 },
   { name: 'card script == runtime file', ok: script.content === runtime.toString('utf8') },

@@ -5658,7 +5658,7 @@ function createManager(plugin, host) {
         const primary=rec?.selection?.primary ?? selected?.form_id;
         return {
         name:a.canonical_name,character_id:a.actor_id,actor_id:a.actor_id,aliases:(a.aliases||[]).slice(0,6),
-        current_form:enabled?selected.comment_pk:'',default_form:a.default_form?.comment_pk||'',
+        current_form:enabled?(selected.label||selected.comment_pk):'',current_form_id:enabled?String(primary):null,default_form:a.default_form?.label||a.default_form?.comment_pk||'',
         influence:plugin.archiveProtection.isArchiveProtected(store,a.actor_id)?'已有动态档案/独立条目':'普通',manual_locked:!!store.manual?.[a.canonical_name]||!!a.native_forms?.length,
         memory_enabled:!!rec?.memory_enabled,memory:rec?.dynamic?.[rec?.active_timeline||'main']||{},
         memory_last_message:Math.max(-1,...Object.values(rec?.memory_contributions||{}).filter(c=>c.active!==false).map(c=>Number(c.message_id)).filter(Number.isFinite)),
@@ -5697,7 +5697,11 @@ function createManager(plugin, host) {
     },
     async selectForm(name,id) {
       const {chat,store}=context(),actor=find(name);if(!actor)throw Error('unknown_character');
-      if (store.characters[actor.actor_id]?.memory_enabled && !String(id).startsWith('independent_'))throw Error('该角色已使用独立记忆条目，原始形态已关闭');
+      const current=store.characters[actor.actor_id]||Object.values(store.characters||{}).find(r=>r.canonical_name===actor.canonical_name);
+      if(current?.memory_enabled) {
+        if(String(id)===String(current.selection?.primary))return {ok:true,skipped:true};
+        throw Error('该角色已使用独立记忆条目，原始形态已关闭');
+      }
       if(host.readStoryMeta(chat).lore_mode!=='clone')await manager.enable();
       const form=[...actor.forms,...actor.chapter_entries].find(f=>f.form_id===String(id));if(!form)throw Error('unknown_form');
       plugin.snapshot(chat,'manual_form:'+name);

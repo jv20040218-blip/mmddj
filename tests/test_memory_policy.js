@@ -11,10 +11,16 @@ function fixture(){
  const root={SillyTavern:{getContext:()=>({characters:[{avatar:'ark.png',data:{extensions:{world:'BASE'}}}],characterId:0,getCurrentChatId:()=>current,chatMetadata:meta[current],chat:current==='A'?chat:[]})}};
  const io={baseline:async()=>clone(baseline),read:async n=>clone(db.get(n)),write:async(n,d)=>db.set(n,clone(d)),saveChat:async()=>{}};
  const host=createNativeHost(root,{io}),plugin=F.createCopyWorldbookPlugin(host),manager=createManager(plugin,host);
- manager.setData({data_version:'test',actors:{actors:[{actor_id:'olga',canonical_name:'奥尔佳',states:[{entry_id:1},{entry_id:2}]}]},routes:{routes:[]}});
+ manager.setData({data_version:'test',actors:{actors:[{actor_id:'olga',canonical_name:'奥尔佳',states:[{entry_id:1,label:'本格'},{entry_id:2,label:'学生'}]}]},routes:{routes:[]}});
  return{host,plugin,manager,baseline,db,meta,setCurrent:x=>current=x};
 }
 const turn=(id,memory)=>'<ark_turn>'+JSON.stringify({memory_updates:[{character_id:id,memory}]})+'</ark_turn>';
+test('real form readback uses the display label and exact selected form ID',async()=>{
+ const f=fixture();await f.host.prepare('A');f.manager.setData({data_version:'labels',actors:{actors:[{actor_id:'olga',canonical_name:'奥尔佳',states:[{entry_id:1,label:'本格'},{entry_id:2,label:'学生'}]}]},routes:{routes:[]}});
+ await f.manager.enable();await f.manager.selectForm('奥尔佳','2');
+ const actor=f.manager.listCharacters().characters.find(a=>a.name==='奥尔佳');
+ assert.equal(actor.current_form,'学生');assert.equal(actor.current_form_id,'2');
+});
 test('unprepared native memory host never breaks console initialization',()=>{
  const f=fixture();assert.equal(f.plugin.independentMemoryPrompt('A'),'');
 });

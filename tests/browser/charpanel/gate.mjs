@@ -133,6 +133,13 @@ try {
     await page.waitForTimeout(150);
     const archive = await page.evaluate(() => (document.querySelector('.ark-cb-pane') || {}).textContent || '');
     assert('P19 archive tab shows protection state', /动态档案|自动|手动/.test(archive), { len: archive.length });
+    await page.getByRole('button',{name:'建立独立记忆',exact:true}).click();
+    await page.waitForFunction(()=>window.__fakeBook.actors[0].memory_enabled);
+    assert('P26 independent memory creation has visible confirmation',await page.getByRole('button',{name:'独立记忆已启用'}).isDisabled());
+    await page.getByRole('button',{name:'形态切换',exact:true}).click();
+    assert('P27 independent memory hides obsolete form controls',await page.locator('.ark-cb-pane [role=radio]').count()===0);
+    await page.getByRole('button',{name:'条目开关',exact:true}).click();
+    assert('P28 original entries cannot be switched on after takeover',await page.locator('.ark-cb-pane button:not([disabled])').count()===0);
 
     // back to list keeps state
     await page.click('.ark-cb-top button:has-text("返回角色列表")');
@@ -149,6 +156,16 @@ try {
     await page.waitForTimeout(200);
     const s8 = await q(page);
     assert('P21 drag over 8px does not open the actor page', s8.view === 'overview', { view: s8.view });
+    await page.getByRole('button',{name:'建立独立角色',exact:true}).click();
+    await page.getByLabel('角色姓名',{exact:true}).fill('测试角色');
+    await page.getByLabel('角色资料',{exact:true}).fill('玩家填写的资料');
+    await page.evaluate(()=>window.__fakeBook.state.failCreate=true);
+    await page.getByRole('button',{name:'建立独立记忆',exact:true}).click();
+    await page.waitForFunction(()=>!!document.querySelector('.ark-cb-error'));
+    assert('P29 failed creation retains entered name and content',await page.getByLabel('角色姓名',{exact:true}).inputValue()==='测试角色'&&await page.getByLabel('角色资料',{exact:true}).inputValue()==='玩家填写的资料');
+    await page.getByRole('button',{name:'建立独立记忆',exact:true}).click();
+    await page.waitForFunction(()=>window.__panel.getView()==='overview');
+    assert('P30 creation retry displays the new role',await page.locator('.ark-cb-card[data-actor="测试角色"]').count()===1);
     await context.close();
   }
 
