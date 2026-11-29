@@ -1,0 +1,48 @@
+{
+  "unique_scenes": 5,
+  "updated_records": 14,
+  "original_corpus_and_route_guides_unchanged": true,
+  "scope": "User-authorized summary corrections only, including two scenes in locked Time Forward; locked original body remains unchanged.",
+  "evidence": [
+    {
+      "node_id": "story_d11b23b39f:使徒5",
+      "source_locator": "主线\\恶兆湍流.json#uid5#使徒5",
+      "original_sha256": "e47c7956d017d8896ea552bb02f57d54260278af22a7b3a299df19e4cabbe3a1",
+      "original_chars": 1118,
+      "summary": "夜莺钳制赦罪师，闪灵却因机会过于轻易而犹豫；凯尔希警告，对方正等待她们的法术共鸣。赦罪师借机带闪灵进入丽兹的记忆，揭示她曾在空壳中缝入记忆、为新意识命名。丽兹反复梦见童年与坠落，因奎萨辛娜的痛苦而疼痛。面对家族宿命的逼问，闪灵声明自己已抛弃旧名；记忆中的蓝色羽兽与鸟笼，则显露保护和囚禁之间的纠缠。",
+      "summary_chars": 149
+    },
+    {
+      "node_id": "story_d11b23b39f:使徒6",
+      "source_locator": "主线\\恶兆湍流.json#uid5#使徒6",
+      "original_sha256": "f49f4d0214348581e047466dd0839739427dc04544e88b69f20bb3a66233ea81",
+      "original_chars": 1230,
+      "summary": "丽兹为冒险救羽兽道歉，答应将它关进笼中。赦罪师借此揭示丽兹意识正在崩解，并指出闪灵害怕她重拾真相；闪灵反抗家族的爱，也被他用作催化剂。两人行走在丽兹破碎的意识里，闪灵看见巨大的蓝色羽兽，却无法让丽兹听见自己。赦罪师以治愈她为诱饵，逼闪灵拔剑斩断血亲躯体、重缔灵魂。闪灵向丽兹请求原谅并握紧剑，赦罪师随即按住剑鞘。",
+      "summary_chars": 156
+    },
+    {
+      "node_id": "story_d11b23b39f:玛格达尔2",
+      "source_locator": "主线\\恶兆湍流.json#uid6#玛格达尔2",
+      "original_sha256": "a2784d6e99e1f454125b3a3755e4e4349a69c0544b12bd10d2abf35e28d1dfc3",
+      "original_chars": 1201,
+      "summary": "王庭军尉官订下玛格达尔的玫瑰，临走警告她勿靠近镇中心工地；玫瑰刺破他的手，白色花瓣染上血迹。尉官走后，玛格达尔放出藏匿的费斯特与洛洛，两人表明伦蒂尼姆市民自救军身份。他们受顾问凯尔希关注而探查工地，只见规模与复杂程度远超以往的血色结晶，怀疑这里正建造特殊的萨卡兹战争法阵。自救军准备进攻小镇，费斯特向玛格达尔寻求帮助。",
+      "summary_chars": 159
+    },
+    {
+      "node_id": "story_c579b90d26:AJ1",
+      "source_locator": "支线\\乌萨斯\\时间啊 向前！.json#uid5#AJ1",
+      "original_sha256": "69f786b2f1913c1a2d2fff537010345154fd619c36796b04cc94d53168565fb7",
+      "original_chars": 1744,
+      "summary": "奥尔佳回到报社，告知送信学生帕霍姆家被特辖局布控，推测他已被捕，携带资料也已暴露。校园的监视和对索尼娅的搜查，让众人意识到自身不再安全。她承认无法保护同学，却请求大家冒险上街打听工人消息、分散特辖局注意。谢尔戈主张各自决定是否参加；他虽恐惧监禁到双腿发软，仍希望直面当权者。同学们决定陪他同行，并继续召集愿意上街的人。",
+      "summary_chars": 159
+    },
+    {
+      "node_id": "story_c579b90d26:AL8",
+      "source_locator": "支线\\乌萨斯\\时间啊 向前！.json#uid18#AL8",
+      "original_sha256": "95322c36083dd1693888dcc3af157fc7eba2b3537104bc6a43c45362168b34e5",
+      "original_chars": 2089,
+      "summary": "阿洛伊泽回家质问父亲瓦西里，指责他把卡特琳娜一家的悲剧视为处理失误，甚至只后悔未能灭口。瓦西里辩称国家已无可救药，打算带女儿逃离；她则认清荣誉表象下的腐朽，拒绝再为其粉饰。她流泪拔剑指向父亲心口，却只挑断绶带、震落勋章。她不要他的性命、家族或荣誉，而要拿走他与新当权者交易的一切筹码，使他再无机会出卖、伤害他人。",
+      "summary_chars": 156
+    }
+  ]
+}

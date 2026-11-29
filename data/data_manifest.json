@@ -1,18 +1,18 @@
 {
   "file": "story_runtime.json",
-  "bytes": 80615898,
-  "sha256": "6f2b47847cea182b4910120ac617831f0d3ea775b3c3f4fa64b253eb3538cefc",
-  "data_version": "700f4296dc0c",
-  "build_id": "1541d233e7db",
+  "bytes": 80614746,
+  "sha256": "bf5f99510a0c91b07f3168583078d7ff370d49def149d27458b0f56e0a7cce2a",
+  "data_version": "56f879902aa1",
+  "build_id": "e33b4020ee18",
   "product_version": "1.9.6-pre5",
   "corpus_nodes": 4370,
   "corpus_texts": 1433,
   "guide_lines": 973,
   "generated_from": "arcs_15_17_merge_packed_as_1_9_6_pre4",
   "packed": {
-    "path": "data/story_runtime.6f2b47847cea182b.json.gz",
-    "bytes": 20757865,
-    "sha256": "3577d80ed18fa0bf3f2a361b74b2fb40d93028db3f17b4bd344e1d90dc7b7369"
+    "path": "data/story_runtime.bf5f99510a0c91b0.json.gz",
+    "bytes": 20844551,
+    "sha256": "03b6cd2fae1ba9055d37e265a62fc34bbb439e6921eba65b63e16f6f743b8a2a"
   },
   "note": "User supplied story completion merged onto repaired native pre4 runtime; locked three stories and all other data sections preserved."
 }

@@ -5,18 +5,18 @@
   "unreleased": true,
   "repository": "https://github.com/jv20040218-blip/mmddj",
   "branch": "release/1.9.6-pre5",
-  "build_id": "1541d233e7db",
-  "data_version": "700f4296dc0c",
-  "card_script_sha256": "13499e8a1544dbf9f7a18c4e9a5a68c27de2762e482ed9d0aacc2feba2262472",
+  "build_id": "e33b4020ee18",
+  "data_version": "56f879902aa1",
+  "card_script_sha256": "dcdcd6edfb531fd23fd574b462a72324432903e5c61dbb2eda410852c1947362",
   "data": {
     "path": "data/story_runtime.json",
-    "bytes": 80615898,
-    "sha256": "6f2b47847cea182b4910120ac617831f0d3ea775b3c3f4fa64b253eb3538cefc"
+    "bytes": 80614746,
+    "sha256": "bf5f99510a0c91b07f3168583078d7ff370d49def149d27458b0f56e0a7cce2a"
   },
   "packed_data": {
-    "path": "data/story_runtime.6f2b47847cea182b.json.gz",
-    "bytes": 20757865,
-    "sha256": "3577d80ed18fa0bf3f2a361b74b2fb40d93028db3f17b4bd344e1d90dc7b7369"
+    "path": "data/story_runtime.bf5f99510a0c91b0.json.gz",
+    "bytes": 20844551,
+    "sha256": "03b6cd2fae1ba9055d37e265a62fc34bbb439e6921eba65b63e16f6f743b8a2a"
   },
   "worldbook": {
     "path": "data/base_worldbook.json",
@@ -28,9 +28,9 @@
     "name": "明日方舟·剧情完整版（1.9.6-pre5）",
     "filename": "ark-story-v1.9.6-pre5.png",
     "path": "cards/ark-story-v1.9.6-pre5.png",
-    "sha256": "84b0dd2afda974ad380e776f8b23f9098107186ffcf4a42a1182bd5547b52996",
-    "script_sha256": "13499e8a1544dbf9f7a18c4e9a5a68c27de2762e482ed9d0aacc2feba2262472",
-    "bytes": 16276331,
+    "sha256": "693b6b3d7d37260d5714e0ff8f530142ce2a900990961601680f00a3e687f353",
+    "script_sha256": "dcdcd6edfb531fd23fd574b462a72324432903e5c61dbb2eda410852c1947362",
+    "bytes": 16276355,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2049
   },
@@ -43,6 +43,7 @@
   "installer": "maintenance/install_1_9_6_pre5.py",
   "runtime": "runtime-v1.9.6-pre5.mjs",
   "changes": [
+    "pre5 摘要补修：对照原文修正5幕14份摘要记录；只动展示摘要及缓存版本，不动原文、路线指导、ID与顺序。",
     "pre5：只合入用户2026-11-29剧情补全数据；保留现网pre4原生持久化、管理桥接和切档保护。修复安装器旧压缩数据路径，保留所有旧卡与聊天。",
     "pre5：只合入用户2026-11-29剧情补全数据；保留现网pre4原生持久化、管理桥接和切档保护。修复安装器旧压缩数据路径，保留所有旧卡与聊天。",
     "pre4：修复原生副本落盘与Chat Lore、父子页面桥接、动态档案逐轮钩子、真实角色管理状态、异步跨档保护和便携测试路径；剧情数据及三篇锁定文本逐字节不变",
@@ -61,7 +62,13 @@
     "native_integration_tests": 10,
     "story_structure_tests": 17,
     "content_audit": "973 routes; 748 changed guides; 14430 nonempty summaries <=200 chars; 3 locked stories unchanged; IDs/orders/original corpus unchanged",
-    "real_model_and_tablet_acceptance": false
+    "real_model_and_tablet_acceptance": false,
+    "summary_repair": {
+      "scenes": 5,
+      "records": 14,
+      "missing_end_punctuation_after": 0,
+      "corpus_and_route_guides_unchanged": true
+    }
   },
   "worldbook_content_version": "1.7.0",
   "archives_enabled": false,
