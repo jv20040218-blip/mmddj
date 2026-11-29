@@ -53,7 +53,8 @@ function runBrowser(script) {
   const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8' });
   const out = (r.stdout || '') + (r.stderr || '');
   const m = out.match(/(\d+)\/(\d+) assertions passed/);
-  results.push({ name: path.basename(path.dirname(script)) + '/' + path.basename(script), ok: r.status === 0, count: m ? Number(m[1]) : 0, failed: m ? Number(m[2]) - Number(m[1]) : 1 });
+  const failures = out.split('\n').filter(line => line.startsWith('FAIL ')).slice(0, 6);
+  results.push({ name: path.basename(path.dirname(script)) + '/' + path.basename(script), ok: r.status === 0, count: m ? Number(m[1]) : 0, failed: m ? Number(m[2]) - Number(m[1]) : 1, failures });
   return r.status === 0;
 }
 
@@ -87,7 +88,10 @@ for (const p of packaged) { results.push({ ...p, count: 1, failed: p.ok ? 0 : 1 
 
 const total = results.reduce((n, r) => n + r.count, 0);
 const failed = results.reduce((n, r) => n + r.failed, 0);
-for (const r of results) console.log((r.ok ? 'ok   ' : 'FAIL ') + r.name.padEnd(34) + String(r.count).padStart(4) + (r.ok ? '' : '   failed=' + r.failed));
+for (const r of results) {
+  console.log((r.ok ? 'ok   ' : 'FAIL ') + r.name.padEnd(34) + String(r.count).padStart(4) + (r.ok ? '' : '   failed=' + r.failed));
+  for (const line of r.failures || []) console.log('       ' + line.trim());
+}
 console.log('\n----------------------------------------');
 console.log(`${total - failed}/${total} checks passed`);
 process.exit(ok && failed === 0 ? 0 : 1);
