@@ -50,11 +50,6 @@ function renderTurnStatusInto(container, status, adapter) {
   bar.appendChild(el('span', { class: 'ark-ss-clock' }, [icon('schedule'), (status.context_kind === 'memory' ? '回忆时间：' : '') + clockText]));
   if (status.navigation_label) bar.appendChild(el('span', { class: 'ark-ss-progress', text: status.navigation_label }));
   bar.appendChild(el('span', { class: 'ark-ss-progress', text: (status.route_label || '') + ' · ' + (status.progress_label || '') }));
-  const news = el('span', { class: 'ark-ss-news' });
-  news.appendChild(el('span', { class: 'ark-ss-text', text: '纪事｜' + (status.event_text || '暂无') }));
-  if (status.event_time) news.appendChild(el('span', { class: 'ark-ss-badge', text: status.event_time.date_label }));
-  news.appendChild(el('span', { class: 'ark-ss-badge', text: status.event_is_repeated ? '沿用上一条' : '最近事件' }));
-  bar.appendChild(news);
   const cast = el('span', { class: 'ark-ss-cast' });
   for (const c of (status.cast || []).slice(0, 6)) cast.appendChild(faceNode(c));
   for (const c of (status.memory_cast || []).slice(0, 3)) cast.appendChild(faceNode(c));
@@ -69,7 +64,7 @@ function renderTurnStatusInto(container, status, adapter) {
   if (status.flow) {
     const flow = status.flow;
     const panel = el('div', { class: 'ark-ss-flow', style: 'flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center' });
-    panel.appendChild(el('strong', { text: flow.stage === 'finished' ? '本线已结束' : flow.stage === 'ready_to_finish' ? '末段已完成 · 待结算' : flow.segment_label }));
+    panel.appendChild(el('strong', { text: flow.stage === 'finished' ? '本线已结束' : flow.stage === 'ready_to_finish' ? '末幕已完成 · 待结算' : flow.segment_label }));
     if (flow.stage === 'playing') panel.appendChild(el('span', { text: flow.next_hint }));
     const error = el('span', { role: 'alert' });
     function action(label, fn) {
@@ -83,7 +78,7 @@ function renderTurnStatusInto(container, status, adapter) {
       panel.appendChild(b);
     }
     if (adapter) {
-      if (flow.stage === 'playing') action('确认本段完成／推进', () => adapter.advanceCurrentSegment(status.revision));
+      if (flow.stage === 'playing') action('确认本幕完成／推进', () => adapter.advanceCurrentSegment(status.revision));
       if (flow.stage === 'ready_to_finish') action('结算并结束本线', () => adapter.finishExperience({}));
       if (adapter.getState().active_route) action('保存并退出当前线', () => { adapter.cancelPending(); return adapter.exitRoute(null); });
     }

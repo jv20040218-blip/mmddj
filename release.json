@@ -5,9 +5,9 @@
   "unreleased": false,
   "repository": "https://github.com/jv20040218-blip/mmddj",
   "branch": "release/1.9.7",
-  "build_id": "2fc103237d65",
+  "build_id": "793b1062e0a1",
   "data_version": "ee163faaace5",
-  "card_script_sha256": "5e8ed8c5c02477721880f7211456ffab94e81c15aa41106f4f88c303be813478",
+  "card_script_sha256": "5c89ec03425f6d80faa207e85aa111c7401876981d8f30603eb99491808125d8",
   "data": {
     "path": "data/story_runtime.json",
     "bytes": 80784531,
@@ -28,21 +28,22 @@
     "name": "明日方舟·剧情完整版（1.9.7）",
     "filename": "ark-story-v1.9.7.png",
     "path": "cards/ark-story-v1.9.7.png",
-    "sha256": "13d046e449da305d2cb559b0a652d207805e75f7b3cf8daaaffdac01f97c50af",
-    "script_sha256": "5e8ed8c5c02477721880f7211456ffab94e81c15aa41106f4f88c303be813478",
-    "bytes": 16337047,
+    "sha256": "2b816df2b3da406543f9ce355127c04f1ab605ad26f74d89ecb41b11a6a50f2d",
+    "script_sha256": "5c89ec03425f6d80faa207e85aa111c7401876981d8f30603eb99491808125d8",
+    "bytes": 16349103,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2049
   },
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.2"
+      "manifest_version": "1.0.3"
     }
   },
   "installer": "maintenance/install_1_9_7.py",
   "runtime": "runtime-v1.9.7.mjs",
   "changes": [
+    "整幕连续体验；合并跳过与手动跳转，保留自由阅读；移除事件播报；固定控制台；整篇匹配启用角色；纯立绘和姓名形态数；保留手写条目。",
     "1.9.7：修复开局切换后控制台全部按钮无响应（卸载旧控制台实例/不再清空消息0正文/切换串行）；主线整合为雪原独立+三大连续篇章；全库路线收敛为一篇一个完整主轴；角色管理两排立绘+操纵页；八篇支线归入国家。",
     "pre5 摘要补修：对照原文修正5幕14份摘要记录；只动展示摘要及缓存版本，不动原文、路线指导、ID与顺序。",
     "pre5：只合入用户2026-11-29剧情补全数据；保留现网pre4原生持久化、管理桥接和切档保护。修复安装器旧压缩数据路径，保留所有旧卡与聊天。",
@@ -60,17 +61,18 @@
   "verification": {
     "model_calls": 0,
     "gate_command": "node scripts/gate_1_9_7.cjs",
-    "gate_result": "280/280",
-    "node_tests": 164,
+    "gate_result": "303/303",
+    "node_tests": 183,
     "python_tests": 17,
-    "browser_tests": 93,
+    "browser_tests": 97,
     "delivery_checks": 6,
     "browser": "headless Edge 768x1024 / 900x900 / 390x844 (mock host, real card script + real 2049-entry book + real 80MB data)",
     "console_lifecycle": "pre5: 12 apps created / 0 unmounted; 1.9.7: 12 created / 10 unmounted, live=2 after 5 switch cycles",
-    "real_tablet": "pending (user signature required)",
+    "real_tablet": "pending user experience confirmation",
     "real_host_clickthrough": "not completed: live SillyTavern stayed on 正在初始化 (settings API not ready under Basic auth)",
     "console_lifecycle_browser": "headless Edge 768x1024 + 390x844 (mock host)",
-    "iframe_console": "7/7: real parent document console stays open across two health ticks; old build fails same test"
+    "iframe_console": "7/7: real parent document console stays open across two health ticks; old build fails same test",
+    "scene_experience": "19 actual-data checks: whole-scene material and legacy cursor migration, full-story characters, handwritten entry preservation and UID uniqueness"
   },
   "worldbook_content_version": "1.7.0",
   "archives_enabled": false,

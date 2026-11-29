@@ -609,10 +609,10 @@ function compileCharacter(record, options) {
     name: CLONE_COMMENT_PREFIX + canonical,
     keys: Array.isArray(primary.keys) && primary.keys.length ? primary.keys.slice() : [canonical],
     content,
-    enabled: true,
+    enabled: record.enabled !== false,
     vectorized: false,
-    disable: false,
-    constant: true,
+    disable: record.enabled === false,
+    constant: record.enabled !== false && record.auto_story_onstage !== false,
     character_id: characterId,
     actor_id: characterId,
     source_uid: primary.source_uid != null ? primary.source_uid : primary.entry_id,
@@ -4296,7 +4296,25 @@ function createCopyWorldbookPlugin(host, options) {
     if (ptr.lore_mode !== 'clone' || !ptr.book || !host.bookExists(ptr.book)) {
       return { ok: false, reason: ptr.lore_mode === 'clone' ? 'missing_clone_book' : 'not_in_clone_mode', writes: 0 };
     }
+    const existing = host.readBook(ptr.book) || [];
+    const managed = new Set(Object.keys(store.characters || {}));
+    const unmanaged = existing.filter(e => !managed.has(String(e.character_id || e.actor_id || '')));
+    const used = new Set(existing.map(e => Number(e.uid)));
+    const assigned = new Set(unmanaged.map(e => Number(e.uid)));
+    let nextUid = 100000;
+    for (const [id, rec] of Object.entries(store.characters || {})) {
+      const prior = existing.find(e => String(e.character_id || e.actor_id) === id);
+      let uid = prior ? Number(prior.uid) : rec.clone_uid;
+      if (uid == null || assigned.has(Number(uid))) {
+        while (used.has(nextUid) || assigned.has(nextUid)) nextUid++;
+        uid = nextUid++;
+      }
+      rec.clone_uid = Number(uid);
+      assigned.add(Number(uid));
+    }
     const compiled = Compiler.compileBook(Sidecar.characterList(store));
+    if (!compiled.ok) return { ok: false, errors: compiled.errors, entries: [], writes: 0 };
+    compiled.entries.push(...unmanaged);
     host.writeBook(ptr.book, compiled.entries);
     metrics.clone_writes += 1;
     persistSidecar(host, chatId, store);
@@ -4311,6 +4329,48 @@ function createCopyWorldbookPlugin(host, options) {
     return { ok: compiled.ok, entries: compiled.entries, errors: compiled.errors, warnings: compiled.warnings || [], writes: 1, sidecar_rev: store.rev };
   }
 
+  function applyStoryCharacters(chatId, selections, context) {
+    const store = loadSidecar(host, chatId);
+    const previous = store.story_context || {};
+    const nextIds = new Set(selections.map(item => item.character_id));
+    let changed = previous.story_id !== context.story_id;
+    const protectedNames = [];
+    for (const item of selections) {
+      const verdict = ArchiveProtection.evaluateProtection({
+        name: item.canonical_name, store, influenceByCharacter: store.influence || {},
+        manual: store.manual || {}, allowsAutoModification: Influence.allowsAutoModification
+      });
+      if (!verdict.allowed) { protectedNames.push(item.canonical_name); continue; }
+      const current = store.characters[item.character_id];
+      if (current?.enabled !== false && String(current?.selection?.primary) === item.form.form_id &&
+          current.auto_story_onstage === item.onstage) continue;
+      Sidecar.setForm(store, item.character_id, item.form, item);
+      Sidecar.switchForm(store, item.character_id, { primary: item.form.form_id, overlay: null, overlay_enabled: false });
+      store.characters[item.character_id].enabled = true;
+      store.characters[item.character_id].auto_story = true;
+      store.characters[item.character_id].auto_story_onstage = item.onstage;
+      changed = true;
+    }
+    for (const [id, rec] of Object.entries(store.characters)) {
+      if (!rec.auto_story || nextIds.has(id) || rec.enabled === false) continue;
+      const verdict = ArchiveProtection.evaluateProtection({
+        name: rec.canonical_name, store, influenceByCharacter: store.influence || {},
+        manual: store.manual || {}, allowsAutoModification: Influence.allowsAutoModification
+      });
+      if (!verdict.allowed) continue;
+      rec.enabled = false;
+      changed = true;
+    }
+    const nextContext = { ...context, character_ids: [...nextIds], protected_names: protectedNames };
+    const contextChanged = JSON.stringify(store.story_context) !== JSON.stringify(nextContext);
+    store.story_context = nextContext;
+    if (!changed) {
+      if (contextChanged) persistSidecar(host, chatId, store);
+      return { ok: true, writes: 0, protected_names: protectedNames };
+    }
+    const result = recompileAndWrite(chatId, store);
+    return { ...result, protected_names: protectedNames };
+  }
   function upsertCharacterForm(chatId, character, form) {
     const store = loadSidecar(host, chatId);
     const id = character.character_id || character.actor_id;
@@ -5082,7 +5142,7 @@ function createCopyWorldbookPlugin(host, options) {
   const plugin = {
     host, metrics, banners,
     onChatChanged, enableCloneMode, disableCloneMode, shouldNoopBaseFlush, getStatus,
-    upsertCharacterForm, switchForm, setDynamicLayer, snapshot, rollback,
+    upsertCharacterForm, switchForm, setDynamicLayer, snapshot, rollback, applyStoryCharacters,
     copyFormFromBase, filterOutboundPrompt, autoToggleForSegment,
     archiveProtection: ArchiveProtection,
     summarizeIntoProfile, mergeTimelines, revisePlotDirection, rollbackPlotRevisions,
@@ -5365,7 +5425,8 @@ var module={exports:{}};var exports=module.exports;
 'use strict';
 function buildCatalog(data, rows) {
   const byUid=new Map(rows.map(e=>[String(e.uid),e])),used=new Set();
-  const actors=data?.actors?.actors || (Array.isArray(data?.actors)?data.actors:Object.values(data?.actorById||{}));
+  const actors=data?.actorById ? Object.values(data.actorById)
+    : [...(data?.actors?.actors || []), ...(data?.actors?.generic_actors || [])];
   const records=actors.map(actor=>{
     const all=[].concat(actor.states||[],actor.profile_variants||[]).map(f=>{
       const e=byUid.get(String(f.entry_id));if(!e)return null;used.add(String(e.uid));
@@ -5386,12 +5447,49 @@ function buildCatalog(data, rows) {
     if(/剧情[·・]/.test(match[2]||''))rec.chapter_entries.push(form);else{rec.forms.push(form);if(form.enabled&&!rec.default_form)rec.default_form=form;}
   }
   for(const rec of records)for(const f of rec.chapter_entries)f.chapter=(f.comment_pk.match(/[（(]剧情[·・]([^·・]+)[·・]/)||[])[1]||'';
-  return records;
+  const unique = new Map();
+  for (const rec of records) {
+    const old = unique.get(rec.canonical_name);
+    if (!old) { unique.set(rec.canonical_name, rec); continue; }
+    for (const key of ['forms', 'chapter_entries']) {
+      const ids = new Set(old[key].map(f => f.form_id));
+      old[key].push(...rec[key].filter(f => !ids.has(f.form_id)));
+    }
+    old.default_form ||= rec.default_form;
+  }
+  return [...unique.values()];
 }
 function createManager(plugin, host) {
-  let actors = [], baseByUid = new Map(), catalog = [], dataVersion = null;
+  let actors = [], baseByUid = new Map(), catalog = [], dataVersion = null, storyState = null, runtimeData = null;
+  let storyMembers = new Map();
   const context = () => { const chat = host.chatId(); return { chat, store: plugin.loadSidecar(chat) }; };
-  const find = name => actors.find(a => a.canonical_name === name || a.actor_id === name);
+  function nativeCharacters() {
+    const { chat } = context();
+    const pointer = host.readStoryMeta(chat);
+    if (!pointer.book) return [];
+    const rows = (host.readBook(pointer.book) || []).filter(e => !e.character_id && !e.actor_id);
+    return buildCatalog(null, rows).map(a => ({ ...a, native_entry: true }));
+  }
+  function currentCatalog() {
+    const result=actors.map(a=>({...a,forms:a.forms.slice(),native_forms:[]}));
+    for (const extra of nativeCharacters()) {
+      const actor=result.find(a=>a.canonical_name===extra.canonical_name);
+      if (!actor) result.push({...extra,native_forms:extra.forms});
+      else {
+        actor.native_forms=extra.forms;
+        actor.forms.push(...extra.forms.filter(f=>!actor.forms.some(old=>old.form_id===f.form_id)));
+      }
+    }
+    return result;
+  }
+  const find = name => {
+    const actor = currentCatalog().find(a =>
+      (a.canonical_name === name || a.actor_id === name) && (a.forms.length || a.chapter_entries.length));
+    if (actor) return actor;
+    const { store } = context();
+    const entry = Object.entries(store.characters || {}).find(([id, rec]) => id === name || rec.canonical_name === name);
+    return entry ? { ...entry[1], actor_id: entry[0], forms: Object.values(entry[1].forms || {}), chapter_entries: [] } : null;
+  };
   function forms(actor) {
     const byUid = baseByUid;
     return [].concat(actor.states || [], actor.profile_variants || []).map(f => {
@@ -5405,20 +5503,86 @@ function createManager(plugin, host) {
       actors = data?.actors?.actors || (Array.isArray(data?.actors) ? data.actors : Object.values(data?.actorById || {}));
       baseByUid = new Map(host.readBaseBook().map(e=>[String(e.uid),e])); dataVersion=data?.data_version;
       catalog=buildCatalog(data,[...baseByUid.values()]);actors=catalog;
+      runtimeData = data;
+      storyMembers = new Map();
+      const routes = Array.isArray(data.routes) ? data.routes : data.routes?.routes || [];
+      const scenes = data.sceneById || Object.fromEntries((data.scenes?.scenes || []).map(s => [s.scene_id, s]));
+      for (const route of routes) {
+        let members = storyMembers.get(route.story_id);
+        if (!members) { members = new Set(); storyMembers.set(route.story_id, members); }
+        for (const id of route.focus_actor_ids || []) members.add(id);
+        for (const id of route.ordered_scene_ids || []) for (const actor of scenes[id]?.focus_actor_ids || []) members.add(actor);
+      }
+      for (const node of data.corpus?.nodes || []) {
+        let members = storyMembers.get(node.story_id);
+        if (!members) { members = new Set(); storyMembers.set(node.story_id, members); }
+        for (const name of node.speakers || []) members.add(name);
+      }
       host.readCatalog=()=>catalog;
     },
+    setStoryContext(state) { storyState = state; },
+    syncStory(state) {
+      storyState = state;
+      if (!state?.active_route) return { ok: true, skipped: true };
+      const route = runtimeData?.routeById?.[state.active_route.route_id] ||
+        (runtimeData?.routes?.routes || []).find(r => r.route_id === state.active_route.route_id);
+      if (!route) return { ok: false, reason: 'story_route_missing' };
+      const story = runtimeData.storyById?.[route.story_id] ||
+        (runtimeData.catalog?.stories || []).find(s => s.story_id === route.story_id);
+      const title = story?.title || route.story_id;
+      const normalize = text => String(text || '').replace(/[\s，,！!·・]/g, '');
+      const members = storyMembers.get(route.story_id) || new Set();
+      const nativeNames=new Set(nativeCharacters().map(a=>a.canonical_name));
+      const selections = [], missing = [];
+      for (const actor of actors) {
+        if (nativeNames.has(actor.canonical_name)) continue;
+        const profiles = actor.chapter_entries.filter(f => normalize(f.chapter) === normalize(title));
+        if (!profiles.length && ![actor.actor_id, actor.canonical_name, ...(actor.aliases || [])].some(n => members.has(n))) continue;
+        const ast = state.actor_scene_states?.[actor.actor_id];
+        const preferred = ast?.profile_entry_id ?? ast?.entry_id;
+        const all = [...actor.forms, ...profiles];
+        const form = profiles.find(f => String(f.entry_id) === String(preferred)) ||
+          profiles[0] || all.find(f => String(f.entry_id) === String(preferred)) || actor.default_form || actor.forms[0];
+        if (!form) { missing.push(actor.canonical_name); continue; }
+        selections.push({ character_id: actor.actor_id, canonical_name: actor.canonical_name, form,
+          onstage: !!state.actor_scene_states?.[actor.actor_id] });
+      }
+      const { chat } = context();
+      return plugin.applyStoryCharacters(chat, selections, {
+        story_id: route.story_id, title, scene_id: state.active_route.scene_id,
+        missing_names: missing
+      });
+    },
     currentSave() {
-      try { const {chat,store}=context(),ptr=host.readStoryMeta(chat);return {ok:true,key:host.identity().key,save:{currentChapter:store.currentChapter||'',snapshots:(store.snapshots||[]).map(s=>({...s,label:s.reason}))},book:ptr.book,mode:ptr.lore_mode}; }
+      try { const {chat,store}=context(),ptr=host.readStoryMeta(chat);return {ok:true,key:host.identity().key,save:{currentChapter:store.story_context?.title||store.currentChapter||'',snapshots:(store.snapshots||[]).map(s=>({...s,label:s.reason}))},story:store.story_context||null,book:ptr.book,mode:ptr.lore_mode}; }
       catch(e){return {ok:false,reason:e.message};}
     },
     listCharacters() {
-      try { const {store}=context();return {ok:true,characters:actors.map(a=>{const rec=store.characters[a.actor_id],selected=rec?.forms?.[rec?.selection?.primary];const forms=[...a.forms,...a.chapter_entries];return {
+      try { const {store}=context();
+        const routeId=storyState?.active_route?.route_id;
+        const route=runtimeData?.routeById?.[routeId] || (runtimeData?.routes?.routes||[]).find(r=>r.route_id===routeId);
+        const members=storyMembers.get(route?.story_id)||new Set();
+        const list=currentCatalog().filter(a=>a.forms.length || a.chapter_entries.length ||
+          store.characters[a.actor_id] || Object.values(store.characters||{}).some(r=>r.canonical_name===a.canonical_name));
+        for(const [id,rec] of Object.entries(store.characters||{})) {
+          if(!list.some(a=>a.actor_id===id||a.canonical_name===rec.canonical_name))
+            list.push({actor_id:id,canonical_name:rec.canonical_name||id,aliases:rec.aliases||[],forms:[],chapter_entries:[],default_form:null});
+        }
+        return {ok:true,characters:list.map(a=>{const rec=store.characters[a.actor_id] ||
+          Object.values(store.characters||{}).find(r=>r.canonical_name===a.canonical_name);
+        const selected=rec?.forms?.[rec?.selection?.primary] || a.native_forms?.find(f=>f.enabled);
+        const forms=[...a.forms,...a.chapter_entries];
+        for(const f of Object.values(rec?.forms||{})) if(!forms.some(x=>x.form_id===f.form_id))forms.push(f);
+        const enabled=!!selected&&rec?.enabled!==false;
+        const primary=rec?.selection?.primary ?? selected?.form_id;
+        return {
         name:a.canonical_name,character_id:a.actor_id,actor_id:a.actor_id,aliases:(a.aliases||[]).slice(0,6),
-        current_form:selected?.comment_pk||'',default_form:a.default_form?.comment_pk||'',
-        influence:plugin.archiveProtection.isArchiveProtected(store,a.actor_id)?'已有动态档案/独立条目':'普通',manual_locked:!!store.manual?.[a.canonical_name],
+        current_form:enabled?selected.comment_pk:'',default_form:a.default_form?.comment_pk||'',
+        influence:plugin.archiveProtection.isArchiveProtected(store,a.actor_id)?'已有动态档案/独立条目':'普通',manual_locked:!!store.manual?.[a.canonical_name]||!!a.native_forms?.length,
         forms:forms.map(f=>({id:f.form_id,label:f.label})),
-        entries:forms.slice(0,14).map(f=>({id:f.form_id,label:f.label,kind:/[（(]剧情[·・]/.test(String(f.comment_pk||f.label||''))?'chapter':'form',enabled:f.label===(selected?.comment_pk||'')||(f.enabled===true)})),
-        in_story:!!(selected)||a.chapter_entries.some(f=>f.enabled),pending:false};})}; }
+        entries:forms.map(f=>({id:f.form_id,label:f.label,kind:/[（(]剧情[·・]/.test(String(f.comment_pk||f.label||''))?'chapter':'form',enabled:enabled&&String(f.form_id)===String(primary)})),
+        in_story:route ? members.has(a.actor_id)||members.has(a.canonical_name)||(store.story_context?.story_id===route.story_id&&(store.story_context.character_ids||[]).includes(a.actor_id)) : false,
+        form_count:new Set(forms.map(f=>f.form_id)).size,pending:false};})}; }
       catch(e){return {ok:false,reason:e.message};}
     },
     async enable() { const chat=host.chatId();await host.prepare(chat);plugin.enableCloneMode(chat);await host.flush();return manager.currentSave(); },
@@ -5427,9 +5591,20 @@ function createManager(plugin, host) {
       if(host.readStoryMeta(chat).lore_mode!=='clone')await manager.enable();
       const form=[...actor.forms,...actor.chapter_entries].find(f=>f.form_id===String(id));if(!form)throw Error('unknown_form');
       plugin.snapshot(chat,'manual_form:'+name);
-      plugin.upsertCharacterForm(chat,{character_id:actor.actor_id,canonical_name:actor.canonical_name},form);
+      const nativeForm=actor.native_forms?.some(f=>f.form_id===form.form_id);
+      if (actor.native_forms?.length) {
+        const pointer=host.readStoryMeta(chat);
+        const nativeIds=new Set(actor.native_forms.map(f=>String(f.source_uid)));
+        host.writeBook(pointer.book,host.readBook(pointer.book).filter(e=>!nativeIds.has(String(e.uid))));
+        for(const original of actor.native_forms) plugin.upsertCharacterForm(chat,
+          {character_id:actor.actor_id,canonical_name:actor.canonical_name,clone_uid:Number(actor.native_forms[0].source_uid)},
+          {...original,independent:true});
+      }
+      plugin.upsertCharacterForm(chat,{character_id:actor.actor_id,canonical_name:actor.canonical_name,
+        ...(nativeForm ? {clone_uid:Number(form.source_uid)} : {})},
+        nativeForm ? {...form,independent:true} : form);
       plugin.switchForm(chat,actor.actor_id,{primary:form.form_id});
-      const next=plugin.loadSidecar(chat);next.manual||={};next.manual[name]={locked:true};host.writeSidecar(chat,next);
+      const next=plugin.loadSidecar(chat);next.characters[actor.actor_id].enabled=true;next.manual||={};next.manual[name]={locked:true};plugin.recompileAndWrite(chat,next);
       await host.flush();return {ok:true};
     },
     async setManual(name,locked){const {chat,store}=context();store.manual||={};if(locked)store.manual[name]={locked:true};else delete store.manual[name];host.writeSidecar(chat,store);await host.flush();return {ok:true};},

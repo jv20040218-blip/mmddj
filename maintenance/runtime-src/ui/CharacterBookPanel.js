@@ -93,18 +93,23 @@ function h(doc, tag, attrs, children) {
 
 // 立绘：同一 actor 的当前形态优先；匹配不到就如实占位，不拿别的时期冒充满分匹配。
 function makePortraitResolver(data) {
-  const portraits = (data && data.portraits && data.portraits.portraits) || [];
+  const portraits = Array.isArray(data?.portraits) ? data.portraits : data?.portraits?.portraits || [];
   const byName = new Map();
   for (const p of portraits) {
     const key = p.canonical_name || p.actor_id;
     if (!byName.has(key)) byName.set(key, []);
     byName.get(key).push(p);
   }
-  const rank = p => (p.applicability && p.applicability.kind === '立绘' ? 0 : 1);
-  return function resolve(actor) {
+  const rank = p => (p.applicability && p.applicability.kind === '立绘' ? 0 : 10) +
+    ((p.variant || p.applicability?.variant_label) === '默认' ? 0 : 1);
+  return function resolve(actor, standard = false) {
     if (!actor) return { url: null, reason: 'no_actor' };
     const list = (byName.get(actor.canonical_name) || byName.get(actor.name) || byName.get(actor.actor_id) || []).slice().sort((a, b) => rank(a) - rank(b));
     if (!list.length) return { url: null, reason: 'no_portrait_asset' };
+    if (standard) {
+      const base = list[0];
+      return { url: base.image_url, variant: base.variant, exact: true, kind: base.applicability?.kind };
+    }
     for (const label of [actor.current_form, actor.default_form].filter(Boolean)) {
       const hit = list.find(p => (p.variant || (p.applicability && p.applicability.variant_label)) === label);
       if (hit) return { url: hit.image_url, variant: hit.variant, exact: true, kind: hit.applicability && hit.applicability.kind };
@@ -194,8 +199,16 @@ function createCharacterBookPanel(options) {
       return box;
     }
     box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [h(doc, 'span', { class: 'ark-cb-count', text: '共 ' + list.items.length + ' / ' + list.total + ' 个角色' })]));
+    const help = h(doc, 'details', { class: 'ark-cb-note', style: 'padding:0 12px' }, [
+      h(doc, 'summary', { text: '筛选与自动启用说明' }),
+      h(doc, 'p', { text: '当前剧情显示本篇有可用条目的角色，包含尚未出场者；已启用显示当前存档副本实际开启的角色；手动仅显示你锁定过的角色。进入剧情会按本篇匹配并启用可用条目，当前场景人物优先触发，其余按姓名关键词触发。' })
+    ]);
+    if (cur?.story?.missing_names?.length) help.appendChild(h(doc, 'p', {
+      text: '本篇缺少可用角色条目的名字：' + cur.story.missing_names.join('、') + '。可补充资料后再使用，系统不会自动编写人物设定。'
+    }));
+    box.appendChild(help);
     if (!list.items.length) {
-      box.appendChild(h(doc, 'div', { class: 'ark-cb-empty', text: (filter === 'story' && !search) ? '当前剧情没有已启用的角色；可切到「全部」查看。' : '没有匹配的角色，清空搜索或切换筛选。' }));
+      box.appendChild(h(doc, 'div', { class: 'ark-cb-empty', text: (filter === 'story' && !search) ? '尚未匹配到当前篇章角色；可切到「全部」查看。' : '没有匹配的角色，清空搜索或切换筛选。' }));
       box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [h(doc, 'button', { type: 'button', text: '清空筛选', onclick: () => { search = ''; filter = 'all'; render(); } })]));
       return box;
     }
@@ -246,7 +259,8 @@ function createCharacterBookPanel(options) {
   }
 
   function chip(label, id) {
-    return h(doc, 'button', { class: 'ark-cb-chip', type: 'button', 'aria-pressed': String(filter === id), text: label, onclick: () => { filter = id; render(); } });
+    const help = { all: '基础世界书和本存档中可管理的全部角色', story: '当前整篇剧情中的角色，包含尚未出场者', enabled: '当前存档副本实际开启的角色', manual: '你明确手动锁定的角色' };
+    return h(doc, 'button', { class: 'ark-cb-chip', type: 'button', title: help[id], 'aria-pressed': String(filter === id), text: label, onclick: () => { filter = id; render(); } });
   }
 
   function columnStep(viewport) {
@@ -256,9 +270,10 @@ function createCharacterBookPanel(options) {
   }
 
   function card(actor) {
-    const p = resolvePortrait(actor);
+    const p = resolvePortrait(actor, true);
+    const count = actor.form_count ?? new Set((actor.forms || []).map(f => f.id)).size;
     const btn = h(doc, 'button', { class: 'ark-cb-card', type: 'button', 'data-actor': actor.name, 'aria-current': String(selected === actor.name),
-      title: actor.name + '（' + (actor.current_form || actor.default_form || '无形态') + '）' }, []);
+      title: actor.name + '（共 ' + count + ' 形态）' }, []);
     if (p.url) {
       const img = h(doc, 'img', { alt: actor.name + ' 立绘', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', src: p.url }, []);
       img.addEventListener('error', () => {
@@ -272,12 +287,7 @@ function createCharacterBookPanel(options) {
       btn.appendChild(h(doc, 'div', { class: 'ark-cb-ph', text: (actor.name || '?').slice(0, 1) }, []));
       btn.setAttribute('data-portrait', 'missing');
     }
-    btn.appendChild(h(doc, 'div', { class: 'ark-cb-meta' }, [
-      h(doc, 'span', { class: 'ark-cb-tag', text: actor.current_form || actor.default_form || '无形态' }),
-      actor.manual_locked ? h(doc, 'span', { class: 'ark-cb-tag warn', text: '手动' }) : null,
-      actor.current_form ? null : h(doc, 'span', { class: 'ark-cb-tag warn', text: '未启用' })
-    ]));
-    btn.appendChild(h(doc, 'span', { class: 'ark-cb-name', text: actor.name + (p.reason === 'variant_not_matched' ? '（近似立绘）' : '') }));
+    btn.appendChild(h(doc, 'span', { class: 'ark-cb-name', text: actor.name + '（共 ' + count + ' 形态）' }));
     btn.addEventListener('click', () => { selected = actor.name; view = 'actor'; tab = 'forms'; pendingForm = null; message = null; render(); });
     return btn;
   }
@@ -478,6 +488,6 @@ function mountCharacterBookPanel(host, ctx) {
   };
 }
 
-const api = { createCharacterBookPanel, mountCharacterBookPanel, PANEL_CSS };
+const api = { createCharacterBookPanel, mountCharacterBookPanel, makePortraitResolver, PANEL_CSS };
 if (typeof globalThis !== 'undefined') globalThis.__ARK_UI_CHARACTERBOOKPANEL__ = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

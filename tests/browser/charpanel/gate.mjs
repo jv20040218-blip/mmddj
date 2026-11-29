@@ -75,6 +75,9 @@ try {
     assert('P3 two rows per column (grid 2 rows)', s0.rowsPerCol.every(n => n === 2) && String(s0.colRows || '').trim().split(/\s+/).length === 2, { rowsPerCol: s0.rowsPerCol, colRows: s0.colRows });
     assert('P4 columns = ceil(actors/2)', s0.cols === 5, { cols: s0.cols });
     assert('P5 portraits resolved where available', s0.withImg >= 2 && s0.missing >= 1, { withImg: s0.withImg, missing: s0.missing });
+    const simplified = await page.evaluate(() => [...document.querySelectorAll('.ark-cb-card')].every(card =>
+      !card.querySelector('.ark-cb-meta') && /（共 \d+ 形态）$/.test(card.textContent.trim())));
+    assert('P25 cards only show portrait and name with form count', simplified);
 
     // search filters without pressing enter
     await page.fill('.ark-cb input[type=search]', '塔露拉');

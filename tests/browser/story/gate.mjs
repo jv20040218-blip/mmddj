@@ -89,6 +89,21 @@ try {
   assert('S7 entering the arc lands on chapter 1', flow.enter === true && flow.ref0 === 0, flow);
   assert('S8 chapter end exposes the next chapter', flow.atEnd === true && !!flow.next, flow);
   assert('S9 continue advances to the next chapter inside the arc', flow.adv === true && flow.ref1 === 1, flow);
+  await page.getByRole('button', { name: '当前剧情', exact: true }).click();
+  const simple = await page.evaluate(() => ({
+    jump: document.querySelector('.ark-story-scene-picker summary')?.textContent,
+    segment: !!document.querySelector('select[aria-label="当前段"]'),
+    read: [...document.querySelectorAll('button')].some(b => b.textContent.includes('自由阅读本幕')),
+    skip: [...document.querySelectorAll('button')].some(b => /跳过本段|跳过本幕/.test(b.textContent)),
+    news: !!document.querySelector('.ark-ss-news')
+  }));
+  assert('S16 unified jump, whole-scene reading and no event news are shown',
+    simple.jump === '跳转剧情' && !simple.segment && simple.read && !simple.skip && !simple.news, simple);
+  await page.locator('.ark-story-scene-picker summary').click();
+  const target = await page.locator('select[aria-label="跳转目标幕"]').inputValue();
+  await page.getByRole('button', { name: '确认跳转', exact: true }).click();
+  const actual = await page.evaluate(() => window.__getState().active_route.scene_id);
+  assert('S17 confirmed jump reaches the selected scene', actual === target, { actual, target });
 
   // country path -> Babel exactly five entries
   const babel = await page.evaluate(() => {

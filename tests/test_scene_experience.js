@@ -1,0 +1,72 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const raw = JSON.parse(fs.readFileSync(path.join(root, 'data/story_runtime.json'), 'utf8'));
+const Core = require('../maintenance/runtime-src/core');
+const Factory = require('../extensions/arknights-copy-worldbook/core/plugin');
+const Manager = require('../extensions/arknights-copy-worldbook/core/manager_bridge');
+const Portraits = require('../maintenance/runtime-src/ui/CharacterBookPanel');
+const runtime = Core.createRuntime(raw);
+const book = JSON.parse(fs.readFileSync(path.join(root, 'data/base_worldbook.json'), 'utf8'));
+const rows = Object.values(book.entries).map(e => ({ ...e, uid: e.uid ?? e.id, enabled: !e.disable, keys: e.key || [] }));
+const host = Factory.createMemoryHost({ chatId: 'scene-regression', baseEntries: rows });
+const plugin = Factory.createCopyWorldbookPlugin(host);
+const manager = Manager.createManager(plugin, host);
+manager.setData(runtime.data);
+const pointer = plugin.enableCloneMode(host.chatId());
+host.writeBook(pointer.book, [{uid:100000,comment:'[角色]:奥尔佳',name:'[角色]:奥尔佳',
+  content:'玩家手动提供的奥尔佳资料',keys:['奥尔佳'],enabled:true}]);
+const routeId = 'story_c579b90d26:route:TL';
+let state = runtime.enterRoute(runtime.createState({ chat_id: host.chatId() }), routeId, {}).state;
+state.lore_mode = 'clone';
+let checks = 0;
+function check(label, value) { assert(value, label); checks++; }
+const rawNode = raw.corpus.nodes.find(n => n.segment_count > 2);
+check('raw corpus keeps its old segment metadata', rawNode.segment_count > 2);
+const node = runtime.corpus.nodesById[rawNode.node_id];
+check('runtime exposes one complete scene', node.segment_count === 1);
+check('full original text is supplied without truncation',
+  Core.corpus.textOfSegment(runtime.corpus, node, 0) === Core.corpus.textOfNode(runtime.corpus, node));
+const scene = runtime.data.scenes.find(s => s.segment_ids.includes(node.segment_id));
+const route = runtime.data.routes.find(r => r.ordered_scene_ids.includes(scene.scene_id));
+const old = runtime.enterRoute(runtime.createState({}), route.route_id, { scene_id: scene.scene_id }).state;
+old.corpus_progress ||= {};
+old.corpus_progress[route.route_id] = { node_id: node.node_id, segment_index: 2, read: { old: 1 }, occurred: {} };
+const migrated = runtime.corpusSegment(old);
+check('old cursor migrates within the same scene', migrated.segment_index === 0 && old.corpus_progress[route.route_id].legacy_segment_index === 2);
+check('old read history is retained', old.corpus_progress[route.route_id].read.old === 1);
+const sync = manager.syncStory(state);
+check('whole-story character synchronization succeeds', sync.ok);
+const list = manager.listCharacters().characters;
+const story = list.filter(a => a.in_story);
+const enabled = list.filter(a => a.current_form);
+check('current story contains more than a manually created character', story.length > 8);
+check('automatic enable is not capped at eight characters', enabled.length > 8);
+check('all enabled entries belong to actually selected clone forms', list.every(a =>
+  a.entries.filter(e => e.enabled).length === (a.current_form ? 1 : 0)));
+const talulah = list.find(a => a.name === '塔露拉');
+const portrait = Portraits.makePortraitResolver(runtime.data)(talulah, true);
+check('indexed runtime portrait data supplies existing artwork', !!portrait.url);
+check('form count represents actual switchable forms', talulah.form_count === new Set(talulah.forms.map(f => f.id)).size);
+const before = plugin.metrics.clone_writes;
+manager.syncStory(state);
+check('unchanged scene does not rewrite the book', before === plugin.metrics.clone_writes);
+check('baseline book is never written', host.metrics.base_writes === 0);
+const stored = host.readBook(pointer.book);
+check('handwritten character entries survive automatic population', stored.some(e=>e.uid===100000 && e.content==='玩家手动提供的奥尔佳资料'));
+check('automatic entries do not collide with handwritten UIDs', new Set(stored.map(e=>e.uid)).size === stored.length);
+check('handwritten character is visible as manually managed', list.some(a=>a.name==='奥尔佳' && a.manual_locked && a.current_form));
+const prompt = runtime.buildPromptInjection(state);
+check('prompt no longer includes repeated timeline display', !Object.hasOwn(prompt, 'last_event_display'));
+const rules = require('../maintenance/runtime-src/adapter/rules').RULES_CONTENT;
+check('model visible status no longer asks for simultaneous events', !rules.includes('同时事件'));
+const next = runtime.data.routeById[routeId].ordered_scene_ids[1];
+state = runtime.enterRoute(state, routeId, { scene_id: next }).state;
+manager.syncStory(state);
+check('story filtering remains based on the whole story after a scene change',
+  manager.listCharacters().characters.filter(a => a.in_story).length === story.length);
+console.log(JSON.stringify({ story_characters: story.length, enabled: enabled.length,
+  listed: list.length, portrait: !!portrait.url, checks }, null, 2));
+console.log('passed: ' + checks);

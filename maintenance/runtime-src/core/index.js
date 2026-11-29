@@ -87,8 +87,7 @@ function createRuntime(data) {
       const sceneIndex = route.ordered_scene_ids.indexOf(scene.scene_id);
       const nextSceneId = sceneIndex >= 0 && sceneIndex + 1 < route.ordered_scene_ids.length ? route.ordered_scene_ids[sceneIndex + 1] : null;
       const nextScene = nextSceneId ? idx.sceneById[nextSceneId] : null;
-      const lastEvent = rp.last_event_display || state.last_event_display || null;
-      // 本轮唯一权威的当段原文：来自最终交付物内嵌的原文库，按稳定节点 ID + 段落游标取用。
+      // 本轮唯一权威的当段原文：来自最终交付物内嵌的原文库，按稳定节点 ID + 幕游标取用。
       const segCtx = C.segmentContext(ci, state, idx);
       const guide = G.focusedInjection(gi, state.active_route.route_id, segCtx && segCtx.node_id, segCtx && segCtx.material);
       // 玩家已体验的回忆（玩家知识），不等于当前扮演人物亲历的知识。
@@ -103,7 +102,6 @@ function createRuntime(data) {
         progress: { scene_index: sceneIndex, node_count: route.ordered_scene_ids.length, display: '第' + (sceneIndex + 1) + ' / ' + route.ordered_scene_ids.length + '幕' },
         // 下一幕只给标题与 ID：不把下一幕原文提前放进当前回合的模型输入。
         next_scene: nextScene ? { scene_id: nextSceneId, title: nextScene.completion_criteria || nextSceneId } : null,
-        last_event_display: lastEvent ? { text: lastEvent.text || null, occurred_at: lastEvent.occurred_at || null } : null,
         scene_material: segCtx && segCtx.material ? segCtx.material : '',
         route_guide: guide,
         corpus_segment: segCtx,
@@ -122,7 +120,7 @@ function createRuntime(data) {
           next_allowed_node_id: segCtx.next_allowed_node_id,
           shared_event_id: segCtx.shared_event_id,
           shared_event_already_settled: segCtx.shared_event_already_settled,
-          note: '只有本段确实演完才把 segment_ack 填为当前段号；填了才推进一次，未填或无效回复保留现场。'
+          note: '只有本幕确实演完才把 segment_ack 填为当前幕号；填了才推进一次，未填或无效回复保留现场。'
         } : null,
         advance_boundary: { max_elapsed_minutes: 1440, allow_zero_minutes: true, camera_locked_route: route.route_id, auto_switch: false },
         elapsed_instruction: '明确时间指令与场景预定时长高于模型建议；正常对话允许0分钟。日期未知时只记录经过分钟，不编造绝对日期。'

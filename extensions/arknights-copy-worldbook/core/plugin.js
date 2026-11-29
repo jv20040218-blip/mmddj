@@ -133,7 +133,25 @@ function createCopyWorldbookPlugin(host, options) {
     if (ptr.lore_mode !== 'clone' || !ptr.book || !host.bookExists(ptr.book)) {
       return { ok: false, reason: ptr.lore_mode === 'clone' ? 'missing_clone_book' : 'not_in_clone_mode', writes: 0 };
     }
+    const existing = host.readBook(ptr.book) || [];
+    const managed = new Set(Object.keys(store.characters || {}));
+    const unmanaged = existing.filter(e => !managed.has(String(e.character_id || e.actor_id || '')));
+    const used = new Set(existing.map(e => Number(e.uid)));
+    const assigned = new Set(unmanaged.map(e => Number(e.uid)));
+    let nextUid = 100000;
+    for (const [id, rec] of Object.entries(store.characters || {})) {
+      const prior = existing.find(e => String(e.character_id || e.actor_id) === id);
+      let uid = prior ? Number(prior.uid) : rec.clone_uid;
+      if (uid == null || assigned.has(Number(uid))) {
+        while (used.has(nextUid) || assigned.has(nextUid)) nextUid++;
+        uid = nextUid++;
+      }
+      rec.clone_uid = Number(uid);
+      assigned.add(Number(uid));
+    }
     const compiled = Compiler.compileBook(Sidecar.characterList(store));
+    if (!compiled.ok) return { ok: false, errors: compiled.errors, entries: [], writes: 0 };
+    compiled.entries.push(...unmanaged);
     host.writeBook(ptr.book, compiled.entries);
     metrics.clone_writes += 1;
     persistSidecar(host, chatId, store);
@@ -148,6 +166,48 @@ function createCopyWorldbookPlugin(host, options) {
     return { ok: compiled.ok, entries: compiled.entries, errors: compiled.errors, warnings: compiled.warnings || [], writes: 1, sidecar_rev: store.rev };
   }
 
+  function applyStoryCharacters(chatId, selections, context) {
+    const store = loadSidecar(host, chatId);
+    const previous = store.story_context || {};
+    const nextIds = new Set(selections.map(item => item.character_id));
+    let changed = previous.story_id !== context.story_id;
+    const protectedNames = [];
+    for (const item of selections) {
+      const verdict = ArchiveProtection.evaluateProtection({
+        name: item.canonical_name, store, influenceByCharacter: store.influence || {},
+        manual: store.manual || {}, allowsAutoModification: Influence.allowsAutoModification
+      });
+      if (!verdict.allowed) { protectedNames.push(item.canonical_name); continue; }
+      const current = store.characters[item.character_id];
+      if (current?.enabled !== false && String(current?.selection?.primary) === item.form.form_id &&
+          current.auto_story_onstage === item.onstage) continue;
+      Sidecar.setForm(store, item.character_id, item.form, item);
+      Sidecar.switchForm(store, item.character_id, { primary: item.form.form_id, overlay: null, overlay_enabled: false });
+      store.characters[item.character_id].enabled = true;
+      store.characters[item.character_id].auto_story = true;
+      store.characters[item.character_id].auto_story_onstage = item.onstage;
+      changed = true;
+    }
+    for (const [id, rec] of Object.entries(store.characters)) {
+      if (!rec.auto_story || nextIds.has(id) || rec.enabled === false) continue;
+      const verdict = ArchiveProtection.evaluateProtection({
+        name: rec.canonical_name, store, influenceByCharacter: store.influence || {},
+        manual: store.manual || {}, allowsAutoModification: Influence.allowsAutoModification
+      });
+      if (!verdict.allowed) continue;
+      rec.enabled = false;
+      changed = true;
+    }
+    const nextContext = { ...context, character_ids: [...nextIds], protected_names: protectedNames };
+    const contextChanged = JSON.stringify(store.story_context) !== JSON.stringify(nextContext);
+    store.story_context = nextContext;
+    if (!changed) {
+      if (contextChanged) persistSidecar(host, chatId, store);
+      return { ok: true, writes: 0, protected_names: protectedNames };
+    }
+    const result = recompileAndWrite(chatId, store);
+    return { ...result, protected_names: protectedNames };
+  }
   function upsertCharacterForm(chatId, character, form) {
     const store = loadSidecar(host, chatId);
     const id = character.character_id || character.actor_id;
@@ -919,7 +979,7 @@ function createCopyWorldbookPlugin(host, options) {
   const plugin = {
     host, metrics, banners,
     onChatChanged, enableCloneMode, disableCloneMode, shouldNoopBaseFlush, getStatus,
-    upsertCharacterForm, switchForm, setDynamicLayer, snapshot, rollback,
+    upsertCharacterForm, switchForm, setDynamicLayer, snapshot, rollback, applyStoryCharacters,
     copyFormFromBase, filterOutboundPrompt, autoToggleForSegment,
     archiveProtection: ArchiveProtection,
     summarizeIntoProfile, mergeTimelines, revisePlotDirection, rollbackPlotRevisions,

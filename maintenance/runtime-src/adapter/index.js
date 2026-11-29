@@ -80,7 +80,7 @@ function createStoryAdapter(opts) {
       messageIndex = {}; messageVersions = {};
       if (bundle) note('warnings', 'ignored_foreign_chat_bundle');
     }
-    // 旧存档恢复：优先按稳定节点 ID 定位当前线/节点/段落游标；无法可靠匹配时交给 UI 让玩家选续点。
+    // 旧存档恢复：优先按稳定节点 ID 定位当前线/节点/幕游标；无法可靠匹配时交给 UI 让玩家选续点。
     if (runtime.corpus && runtime.corpus.available && Core.corpus) {
       const ep = Core.corpus.ensureProgress(runtime.corpus, state, data);
       state.corpus_restore = ep.needs_manual_choice
@@ -123,7 +123,13 @@ function createStoryAdapter(opts) {
   }
   async function flushWorldbook() {
     const copyPlugin = PhaseB?.getPlugin?.();
-    if (copyPlugin?.host?.isReady?.(loadedChatId)) await copyPlugin.host.flush();
+    if (copyPlugin?.host?.isReady?.(loadedChatId)) {
+      if (state?.active_route && state.lore_mode === 'clone') {
+        copyPlugin.manager?.setData(data);
+        copyPlugin.manager?.syncStory?.(state);
+      }
+      await copyPlugin.host.flush();
+    }
     if (PhaseB && PhaseB.shouldNoopBaseFlush(state, loadedChatId).noop) {
       return { ok: true, changed: 0, writes: 0, reads: 0, noop: true, reason: 'clone_or_degraded' };
     }
@@ -347,11 +353,11 @@ function createStoryAdapter(opts) {
       '',
       '',
       '# 本轮硬性收尾要求（必须执行，脚本校验）',
-      '先回应玩家最新行动，再结合聊天上下文续演；资料不要求逐字复读，长度服从当前预设和互动需要，台词使用成对引号，不截断句子。正文后输出一行玩家可见状态摘要：> **当前情况**｜时间：...｜当前剧情：...｜同时事件：...｜下一步剧情：...。必须依据本轮权威值；无日期写“暂无”，无新事件沿用上一条。',
+      '先回应玩家最新行动，再结合聊天上下文续演；资料不要求逐字复读，长度服从当前预设和互动需要，台词使用成对引号，不截断句子。正文后输出一行玩家可见状态摘要：> **当前情况**｜时间：...｜当前剧情：...｜下一步剧情：...。必须依据本轮权威值；无日期写“暂无”。',
       '可见状态摘要后必须在同一条回复的结尾附上且仅附上一个控制块——无论正文长短，控制块都不可省略。控制块内是合法 JSON（双引号、无注释、无代码围栏），格式如下：',
       '<ark_turn>' + JSON.stringify(example) + '</ark_turn>',
       '上面仅为控制包的最小字段格式，不是正文模板；base_revision 必须是 ' + inj.base_revision + '，route_id 必须是 ' + inj.route_id + '，scene_id 必须是 ' + inj.scene_id + '。elapsed_minutes 按本轮实际经过填写（正常对话可为 0）；事件只在候选内结算。',
-      b ? '本轮以【当前段剧情原文】为事实参考，按实际上下文改写演出，不得提前使用下一幕的台词或动作。只有本段实际完成条件已经达成，才把 segment_ack 填为 ' + b.segment_index + ' 且 segment_node_id 填为 ' + JSON.stringify(b.node_id) + '；不要求复述原句。玩家插话、观察、提问或模型空回时不要填，游标不推进。交汇节点的关键事实只结算一次。' : '本幕暂无内嵌原文，按已有梗概结合上下文演出，不编造官方原文。',
+      b ? '本轮以【当前幕剧情原文】为事实参考，按实际上下文改写演出，不得提前使用下一幕的台词或动作。只有本幕实际完成条件已经达成，才把 segment_ack 填为 ' + b.segment_index + ' 且 segment_node_id 填为 ' + JSON.stringify(b.node_id) + '；不要求复述原句。玩家插话、观察、提问或模型空回时不要填，游标不推进。交汇节点的关键事实只结算一次。' : '本幕暂无内嵌原文，按已有梗概结合上下文演出，不编造官方原文。',
       '漏掉控制块，本轮状态无效（脚本不会提交任何状态）。该块会被脚本隐藏，不要向玩家解释。',
       '接续玩家真实发言：先输出现场演出正文，再输出可见状态摘要，最后紧接隐藏控制块。资料不是玩家本轮输入；不要把原文直接当作答案。'
     ].join('\n');
@@ -366,11 +372,11 @@ function createStoryAdapter(opts) {
       { id: INJECTION_ID, position: 'in_chat', depth: 0, role: 'system',
         content: '# 本线剧情指导（仅作事实与因果参考，演出须回应玩家）\n'
           + (inj.route_guide ? inj.route_guide.text : '（本线暂无指导）')
-          + '\n\n# 当前段剧情原文（参考资料，不是回复模板或玩家发言）\n'
+          + '\n\n# 当前幕剧情原文（参考资料，不是回复模板或玩家发言）\n'
           + (material || '（本幕暂无内嵌原文，按梗概推进）') + '\n' + tailReminder, should_scan: false }
     ];
     if (openingGeneration?.materialInUserRequest) {
-      prompts[1].content = '本次开场的剧情指导、当前段原文与收尾要求已放在本次用户请求中；请结合真实聊天上下文处理，不重复注入资料。';
+      prompts[1].content = '本次开场的剧情指导、当前幕原文与收尾要求已放在本次用户请求中；请结合真实聊天上下文处理，不重复注入资料。';
     }
     if (state.reanchor_pending && state.active_route) {
       const pending = state.reanchor_pending;
@@ -401,7 +407,14 @@ function createStoryAdapter(opts) {
     save();
     const effects = refresh();
     let autoToggle = null;
-    if (PhaseB && state && state.lore_mode === 'clone' && state.active_route) {
+    const manager = PhaseB?.getPlugin?.()?.manager;
+    if (manager?.syncStory && state?.lore_mode === 'clone' && state.active_route) {
+      try {
+        manager.setData(data);
+        autoToggle = manager.syncStory(state);
+        if (autoToggle?.ok === false) note('warnings', 'story_character_sync_failed:' + (autoToggle.reason || autoToggle.errors));
+      } catch (e) { note('warnings', 'story_character_sync_failed:' + e.message); }
+    } else if (PhaseB && state && state.lore_mode === 'clone' && state.active_route) {
       try {
         const corpus = runtime.corpusStatus && runtime.corpusStatus(state);
         const scene = data.sceneById && state.active_route && data.sceneById[state.active_route.scene_id];
@@ -429,7 +442,7 @@ function createStoryAdapter(opts) {
   function buildOpening(plan, st) {
     const s = st || state, seed = plan && plan.opening_seed || {};
     const injection = buildInjection(s);
-    // 开场种子取当前段完整原文（不再用被截到 1200 字的旧摘要）。
+    // 开场种子取当前幕完整原文（不再用被截到 1200 字的旧摘要）。
     const material = (injection && injection.scene_material) || seed.narrative || null;
     const b = injection && injection.corpus_boundary;
     return { route_id: plan.route_id, story_id: plan.story_id, scene_id: plan.scene_id,
@@ -437,7 +450,7 @@ function createStoryAdapter(opts) {
       narrative_seed: material, scene_title: seed.scene_title || null,
       corpus_node_id: b ? b.node_id : null, corpus_segment_index: b ? b.segment_index : null,
       goal: plan.goal || null, cast_ids: plan.cast_ids || [], base_revision: s.revision,
-      instruction: '请你帮助我续写当前互动剧情，生成一次当前场景开场。请结合此前聊天上下文和玩家最新行动；【当前段剧情原文】仅是事实与因果参考，不要求逐字复读，不重播已发生内容。使用自然台词及动作，台词引号成对闭合，不代替玩家作决定。镜头锁定本线，正常对话允许0分钟，不提前使用下一幕原文。末尾保留可见状态摘要，再输出一个<ark_turn>结果包(v2)，base_revision使用本次注入值。',
+      instruction: '请你帮助我续写当前互动剧情，生成一次当前场景开场。请结合此前聊天上下文和玩家最新行动；【当前幕剧情原文】仅是事实与因果参考，不要求逐字复读，不重播已发生内容。使用自然台词及动作，台词引号成对闭合，不代替玩家作决定。镜头锁定本线，正常对话允许0分钟，不提前使用下一幕原文。末尾保留可见状态摘要，再输出一个<ark_turn>结果包(v2)，base_revision使用本次注入值。',
       injection };
   }
   function readMessage(id) {
@@ -864,7 +877,7 @@ function createStoryAdapter(opts) {
     if (result.ok) note('applied', 'hard_reanchor:' + routeId + ':' + sceneId);
     return result;
   }
-  // 玩家明确确认当前段已体验；只确认当前段，不补写跳过的幕，也不伪造关键事件。
+  // 玩家明确确认当前幕已体验；只确认当前幕，不补写跳过的幕，也不伪造关键事件。
   function advanceCurrentSegment(expectedRevision) {
     if (destroyed || !syncChat()) return fail('no_current_chat');
     if (expectedRevision != null && expectedRevision !== state.revision) return fail('stale_status_action');
@@ -895,8 +908,8 @@ function createStoryAdapter(opts) {
     const index = route.ordered_scene_ids.indexOf(active.scene_id);
     const next = data.sceneById[route.ordered_scene_ids[index + 1]];
     return { stage: finished ? 'finished' : completed ? 'ready_to_finish' : 'playing',
-      segment_label: seg ? '本幕第 ' + (seg.segment_index + 1) + ' / ' + seg.segment_count + ' 段' : '本幕暂无分段原文',
-      next_hint: seg && !seg.is_last_segment ? '下一步：本幕下一段' : next ? '下一幕：' + next.completion_criteria : '下一步：确认末段后结算本线',
+      segment_label: seg ? '本幕完整剧情' : '本幕暂无原文',
+      next_hint: seg && !seg.is_last_segment ? '下一步：本幕下一幕' : next ? '下一幕：' + next.completion_criteria : '下一步：确认末幕后结算本线',
       completed_scenes: (rp.completed_scene_ids || []).filter(id => route.ordered_scene_ids.includes(id)).length,
       total_scenes: route.ordered_scene_ids.length, ending: state.last_ending || null };
   }
@@ -1004,7 +1017,7 @@ function createStoryAdapter(opts) {
     // 明确暂停指令以玩家输入为准，防止模型照抄示例误确认演出完成。
     const userMessage = messageId != null && Number(messageId) > 0 ? readMessage(Number(messageId) - 1) : null;
     if (userMessage && userMessage.role === 'user' &&
-        /不推进(?:剧情)?|保留当前段|停留当前段/.test(messageText(userMessage) || '')) {
+        /不推进(?:剧情)?|保留当前幕|停留当前幕/.test(messageText(userMessage) || '')) {
       delete tr.segment_ack;
       tr.completed_scene_ids = [];
       tr.event_results = [];
@@ -1208,6 +1221,7 @@ function createStoryAdapter(opts) {
           let ptr=plugin.host.readStoryMeta(chat);
           if(ptr.lore_mode!=='clone')ptr=plugin.enableCloneMode(chat).pointer;
           state.lore_mode=ptr.lore_mode;state.clone_book=ptr.book;
+          plugin.manager?.syncStory?.(state);
           await plugin.host.flush();
         })
         .then(() => flushPendingPlotDirection().catch(e => { note('warnings', 'plot_direction_failed:' + (e && e.message)); return null; }))

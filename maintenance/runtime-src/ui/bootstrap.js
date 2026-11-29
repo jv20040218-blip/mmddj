@@ -43,7 +43,10 @@ function installEntranceHook(s) {
       adapter: s ? s.adapter : null,
       mountPanel: function (host, ctx) {
         const plugin = globalThis.__ARK_COPY_WORLDBOOK__ || globalThis.parent?.__ARK_COPY_WORLDBOOK__;
-        if (s) plugin?.manager?.setData(s.runtime.data);
+        if (s) {
+          plugin?.manager?.setData(s.runtime.data);
+          plugin?.manager?.setStoryContext?.(s.adapter.getState());
+        }
         return CharacterBookPanel.mountCharacterBookPanel(host, Object.assign({ adapter: s ? s.adapter : null }, ctx || {}, { state: plugin?.manager, data: s ? s.runtime.data : null }));
       }
     });
@@ -76,6 +79,20 @@ function boot() {
   if (!s || s.booted) return s;
   s.booted = true;
   try { s.adapter.init(); } catch (e) {}
+  Promise.resolve(globalThis.__ARK_COPY_WORLDBOOK_READY__ || globalThis.parent?.__ARK_COPY_WORLDBOOK_READY__).then(async () => {
+    const plugin = globalThis.__ARK_COPY_WORLDBOOK__ || globalThis.parent?.__ARK_COPY_WORLDBOOK__;
+    const chat = s.adapter.getState().chat_id;
+    if (!plugin?.host?.prepare || !s.adapter.getState().active_route) return;
+    await plugin.host.prepare(chat);
+    if (s.adapter.getState().chat_id !== chat || plugin.host.chatId() !== chat) return;
+    let pointer = plugin.host.readStoryMeta(chat);
+    if (globalThis.__ARK_STORY_CONFIG__?.sparse_clone_only && pointer.lore_mode !== 'clone')
+      pointer = plugin.enableCloneMode(chat).pointer;
+    s.adapter.setLorePointer(pointer);
+    plugin.manager?.setData(s.runtime.data);
+    plugin.manager?.setStoryContext?.(s.adapter.getState());
+    await s.adapter.flushWorldbook();
+  }).catch(e => console.warn('[ARK_STORY] story character preparation failed', e.message));
   if (typeof window !== 'undefined' && window.addEventListener && s.adapter) {
     const flush = () => { try { if (typeof s.adapter.flushWorldbook === 'function') s.adapter.flushWorldbook(); } catch (e) {} };
     window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });

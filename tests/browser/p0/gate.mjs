@@ -128,6 +128,15 @@ try {
     assert('A3 startup page mounted', before.startup && before.cards > 0, { cards: before.cards });
     const shown = await toggle(page);
     assert('A4 toggle opens console', shown !== 'none', { display: shown });
+    const fixed = await page.evaluate(() => {
+      const root = document.querySelector('#ark-ui-root');
+      const rect = root.getBoundingClientRect();
+      return { top: rect.top, left: rect.left, width: rect.width, height: rect.height,
+        resize: getComputedStyle(root).resize, touch: getComputedStyle(root).touchAction,
+        bodyOverflow: document.body.style.overflow };
+    });
+    assert('A19 console is fixed and disables pinch or horizontal dragging',
+      fixed.top === 0 && fixed.left === 0 && fixed.resize === 'none' && fixed.touch === 'pan-y' && fixed.bodyOverflow === 'hidden', fixed);
     await clickTab(page, '世界书');
     const closed = await toggle(page);
     assert('A5 toggle closes console', closed === 'none', { display: closed });

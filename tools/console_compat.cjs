@@ -11,12 +11,36 @@ const CONSOLE_LAYOUT_CSS = `
 #ark-ui-root.ark-console-fullscreen .ark-console-footer>nav{position:static!important;width:100%;max-width:none}
 #ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}
 #ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}
+#ark-ui-root.ark-console-fullscreen{width:100%!important;height:100%!important;max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-y!important;overscroll-behavior:none!important}
+#ark-ui-root.ark-console-fullscreen .ark-console-main{overflow:hidden!important;touch-action:pan-y}
+#ark-ui-root.ark-console-fullscreen .ark-console-content *{resize:none}
+#ark-ui-root.ark-console-fullscreen .ark-story-tab{max-width:100%;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}
 `;
 
 // A single bounded layout replaces both legacy FULL and MINI render branches.
 // It does not depend on Tailwind grid/flex utility classes being available.
 function createConsoleRenderer(v, ui, panes) {
   const h = v.createElementVNode, component = v.createVNode;
+  let locks = [];
+  function unlock() {
+    for (const [style, property, value, priority] of locks) {
+      if (value) style.setProperty(property, value, priority);
+      else style.removeProperty(property);
+    }
+    locks = [];
+  }
+  v.watch(ui.visible, visible => {
+    unlock();
+    if (!visible) return;
+    const doc = ui.root.value?.ownerDocument || window.parent?.document || document;
+    for (const node of [doc.documentElement, doc.body]) {
+      for (const [property, value] of [['overflow', 'hidden'], ['overscroll-behavior', 'none']]) {
+        locks.push([node.style, property, node.style.getPropertyValue(property), node.style.getPropertyPriority(property)]);
+        node.style.setProperty(property, value, 'important');
+      }
+    }
+  }, { flush: 'post' });
+  v.onUnmounted(unlock);
   return function renderConsole() {
     const tab = ui.tab.value, sub = ui.subTab.value;
     let content;

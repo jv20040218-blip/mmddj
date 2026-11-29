@@ -25,6 +25,18 @@ const codec = require('./png_card.cjs');
 let runtime = fs.readFileSync(path.join(ROOT, 'runtime-v1.9.6-pre5.mjs'), 'utf8');
 runtime = runtime.split(String.fromCharCode(13) + String.fromCharCode(10)).join(String.fromCharCode(10));
 runtime = compat.patchConsoleLifecycle(runtime);
+// Refresh serialized helpers as well as the readable story modules.
+const renderStart = runtime.indexOf('const __ARK_CONSOLE_RENDER__=');
+const renderEnd = runtime.indexOf(';var t={261(', renderStart);
+if (renderStart < 0 || renderEnd < renderStart) throw new Error('Console renderer anchors changed');
+runtime = runtime.slice(0, renderStart) +
+  'const __ARK_CONSOLE_RENDER__=(' + compat.createConsoleRenderer.toString() + ')' +
+  runtime.slice(renderEnd);
+const cssStart = runtime.indexOf("s.id='ark-console-fullscreen-css';s.textContent=");
+const cssEnd = runtime.indexOf(';document.head.appendChild(s);', cssStart);
+if (cssStart < 0 || cssEnd < cssStart) throw new Error('Console CSS anchors changed');
+runtime = runtime.slice(0, cssStart) + "s.id='ark-console-fullscreen-css';s.textContent=" +
+  JSON.stringify(compat.CONSOLE_LAYOUT_CSS) + runtime.slice(cssEnd);
 const dataManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/data_manifest.json'), 'utf8'));
 const releaseInput = JSON.parse(fs.readFileSync(path.join(ROOT, 'release.json'), 'utf8'));
 if (dataManifest.data_version !== releaseInput.data_version) throw new Error('Data manifest version mismatch');
@@ -80,6 +92,10 @@ fs.writeFileSync(path.join(ROOT, 'extensions/arknights-copy-worldbook/core.bundl
 const baseCard = path.join(ROOT, 'cards/ark-story-v1.9.6-pre5.png');
 const original = codec.readCard(baseCard);
 const card = structuredClone(original.card);
+const rules = require('../maintenance/runtime-src/adapter/rules');
+const rulesEntry = card.data.character_book.entries.find(e => (e.comment || e.name) === rules.RULES_ENTRY_NAME);
+if (!rulesEntry) throw new Error('Card rules entry missing');
+rulesEntry.content = rules.RULES_CONTENT;
 card.name = card.data.name = CARD_NAME;
 card.character_version = card.data.character_version = VERSION;
 const script = card.data.extensions.tavern_helper.scripts.find(s => String(s.name).startsWith('ARK_UI'));
@@ -102,7 +118,7 @@ Object.assign(meta.card, {
   sha256: sha(png), script_sha256: sha(Buffer.from(runtime)), bytes: png.length,
   worldbook_name: cfg.worldbook_name, worldbook_entries: 2049
 });
-meta.extensions['arknights-copy-worldbook'].manifest_version = '1.0.2';
+meta.extensions['arknights-copy-worldbook'].manifest_version = '1.0.3';
 meta.changes = (meta.changes || []).filter(s => !/^1\.9\.7/.test(s));
 meta.changes.unshift('1.9.7：修复开局切换后控制台全部按钮无响应（卸载旧控制台实例/不再清空消息0正文/切换串行）；主线整合为雪原独立+三大连续篇章；全库路线收敛为一篇一个完整主轴；角色管理两排立绘+操纵页；八篇支线归入国家。');
 meta.verification = Object.assign({}, meta.verification, {
@@ -119,7 +135,7 @@ fs.writeFileSync(pmanifestPath, JSON.stringify(pmanifest, null, 2) + '\n');
 
 const manifestPath = path.join(ROOT, 'extensions/arknights-copy-worldbook/manifest.json');
 const cmanifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-cmanifest.version = '1.0.2';
+cmanifest.version = '1.0.3';
 fs.writeFileSync(manifestPath, JSON.stringify(cmanifest, null, 2) + '\n');
 
 let index = fs.readFileSync(path.join(ROOT, 'index.js'), 'utf8');

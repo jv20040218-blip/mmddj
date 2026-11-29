@@ -214,7 +214,7 @@ function mountStoryTab(container, ctx) {
       if (s.narrative) row.appendChild(el('p', { text: s.narrative }));
       row.appendChild(el('div', { class: 'ark-story-goal', text: '完成条件：' + s.goal }));
       const details = el('details', { class: 'ark-story-source-details' });
-      details.appendChild(el('summary', { text: '展开完整原文｜' + s.material_status + '｜' + s.full_chars + '字 / ' + s.segment_count + '段' }));
+      details.appendChild(el('summary', { text: '展开完整原文｜' + s.material_status + '｜' + s.full_chars + '字' }));
       if (s.full_text) {
         const src = s.source || {};
         details.appendChild(el('div', { class: 'ark-story-note', text: '来源：' + (src.file || '暂无') + '｜' + (src.locator || '') + '｜sha256 ' + String(src.sha256 || '').slice(0, 12) + '…' }));
@@ -240,32 +240,25 @@ function mountStoryTab(container, ctx) {
   function renderScenePicker(view) {
     const active = state().active_route;
     const route = runtime.data.routeById[active.route_id];
-    const box = el('div', { class: 'ark-story-section ark-story-scene-picker', 'aria-label': '自由切幕' });
-    box.appendChild(el('h3', { text: '自由切幕' }));
+    const at = route.ordered_scene_ids.indexOf(active.scene_id);
+    const target = route.ordered_scene_ids[at + 1] || active.scene_id;
+    const box = el('details', { class: 'ark-story-section ark-story-scene-picker' });
+    box.appendChild(el('summary', { text: '跳转剧情' }));
     const controls = el('div', { class: 'ark-story-scene-controls' });
-    const choose = el('select', { 'aria-label': '当前幕', onchange: e => jump(active.route_id, e.target.value) });
+    const choose = el('select', { 'aria-label': '跳转目标幕' });
     for (const [index, id] of route.ordered_scene_ids.entries()) {
       const node = runtime.corpusNodeForScene && runtime.corpusNodeForScene(id);
       const scene = runtime.data.sceneById[id];
-      choose.appendChild(el('option', { value: id, selected: id === active.scene_id,
-        text: '第' + (index + 1) + '幕 ' + (node && node.node_code || scene.completion_criteria || id) }));
+      choose.appendChild(el('option', { value: id, selected: id === target,
+        text: (id === route.ordered_scene_ids[at + 1] ? '下一幕 · ' : '') +
+          '第' + (index + 1) + '幕 ' + (node && node.node_code || scene.completion_criteria || id) }));
     }
     controls.appendChild(choose);
-    const node = runtime.corpusNodeForScene && runtime.corpusNodeForScene(active.scene_id);
-    const progress = state().corpus_progress && state().corpus_progress[active.route_id];
-    if (node && node.segment_count > 1) {
-      const parts = el('select', { 'aria-label': '当前段', onchange: e => jump(active.route_id, active.scene_id, Number(e.target.value)) });
-      for (let i = 0; i < node.segment_count; i++) parts.appendChild(el('option', { value: String(i), selected: !!progress && progress.segment_index === i, text: '第' + (i + 1) + ' / ' + node.segment_count + '段' }));
-      controls.appendChild(parts);
-    }
-    const at = route.ordered_scene_ids.indexOf(active.scene_id);
-    const buttons = el('div', { class: 'ark-story-scene-buttons' });
-    for (const [offset, label] of [[-1, '上一幕'], [1, '下一幕']]) {
-      if (route.ordered_scene_ids[at + offset]) buttons.appendChild(el('button', { type: 'button', onclick: () => jump(active.route_id, route.ordered_scene_ids[at + offset]) }, label));
-    }
-    controls.appendChild(buttons);
+    controls.appendChild(el('button', { type: 'button',
+      onclick: () => jump(active.route_id, choose.value) }, '确认跳转'));
     box.appendChild(controls);
-    box.appendChild(el('div', { class: 'ark-story-note', text: '手动切换立即生效，不补记略过剧情为已完成。切换后可直接聊天。' }));
+    box.appendChild(el('p', { class: 'ark-story-note',
+      text: '默认选择下一幕，也可指定任意幕。确认后切换位置；略过的内容不补记为完成。回跳会按对应快照恢复，后续楼层可能对模型隐藏。' }));
     return box;
   }
 
@@ -307,12 +300,7 @@ function mountStoryTab(container, ctx) {
     if (c.brief) stack.appendChild(el('div', { class: 'ark-story-note', text: '进度备注：' + c.brief }));
     const footer = el('div', { class: 'ark-story-footer' });
     const clockLabel = view.context_kind === 'memory' ? '回忆时间：' + c.scene_clock : '时间：' + c.date_display;
-    footer.appendChild(el('div', { class: 'ark-story-clock', text: clockLabel + (c.scene_clock === '暂无' && c.unknown_date_elapsed_minutes ? '（本段经过' + c.unknown_date_elapsed_minutes + '分钟）' : '') }));
-    if (c.chronicle) {
-      footer.appendChild(el('div', { text: '大地纪事｜' + c.chronicle.text }));
-      footer.appendChild(el('div', { class: 'ark-story-note', text: '事件时间 ' + c.chronicle.time + ' · ' + (c.chronicle.is_repeated ? '沿用上一条' : '最近事件') }));
-      if (c.chronicle.others && c.chronicle.others.length) footer.appendChild(el('div', { class: 'ark-story-note', text: '同期其它：' + c.chronicle.others.map(o => o.title || o.text || o.event_id).join('；') }));
-    }
+    footer.appendChild(el('div', { class: 'ark-story-clock', text: clockLabel + (c.scene_clock === '暂无' && c.unknown_date_elapsed_minutes ? '（本幕经过' + c.unknown_date_elapsed_minutes + '分钟）' : '') }));
     stack.appendChild(footer);
     main.appendChild(stack);
     const links=el('div',{class:'ark-story-actions'});
@@ -386,14 +374,10 @@ function mountStoryTab(container, ctx) {
     if (a.can_restart) wrap.appendChild(el('button', { type: 'button', onclick: () => changeRoute(() => adapter.enterRoute(state().active_route.route_id, 'restart')) }, [icon('replay'), '重开本线']));
     if (a.can_exit) wrap.appendChild(el('button', { type: 'button', onclick: () => changeRoute(() => adapter.exitRoute(null)) }, [icon('logout'), view.context_kind === 'memory' ? '退出回忆' : '退出本线']));
     if (opts.debug && a.can_continue) wrap.appendChild(el('button', { type: 'button', class: 'ark-primary', title: '仅调试：模拟完成当前段', onclick: () => { if (typeof opts.onEarly === 'function') opts.onEarly(); refresh(); } }, [icon('fast_forward'), '提前完成转折(调试)']));
-    if (a.can_direct_read) wrap.appendChild(el('button', { type: 'button', class: 'ark-primary', title: '把当前段原文直接写成旁白楼，不调用模型', onclick: async () => {
+    if (a.can_direct_read) wrap.appendChild(el('button', { type: 'button', class: 'ark-primary', title: '把当前幕原文直接写成旁白楼，不调用模型', onclick: async () => {
       try { const r = await adapter.directReadCurrentSegment(); if (!r.ok) errorMessage = r.error || r.reason || '自由阅读失败'; } catch (e) { errorMessage = e.message; }
       refresh();
-    } }, [icon('menu_book'), '自由阅读本段']));
-    if (a.can_skip) wrap.appendChild(el('button', { type: 'button', title: '跳过当前段：不写旁白、不调用模型，只推进游标并应用世界书开关', onclick: async () => {
-      try { const r = await adapter.skipCurrentSegment(); if (!r.ok) errorMessage = r.error || r.reason || '跳过失败'; } catch (e) { errorMessage = e.message; }
-      refresh();
-    } }, [icon('skip_next'), '跳过本段']));
+    } }, [icon('menu_book'), '自由阅读本幕']));
     wrap.appendChild(el('label', { class: 'ark-story-note', style: 'display:inline-flex;align-items:center;gap:6px' }, [
       el('input', { type: 'checkbox', checked: a.act_summary_injection ? 'checked' : undefined, onchange: ev => { adapter.setUiSettings({ act_summary_injection: ev.target.checked }); refresh(); } }),
       '向模型注入已经历幕摘要（默认关闭）'

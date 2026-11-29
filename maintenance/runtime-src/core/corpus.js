@@ -8,7 +8,13 @@ function buildCorpusIndex(raw) {
   const nodesById = {}, nodesBySegmentId = {}, entriesById = {}, sourcesById = {}, linesById = {}, logicByStory = {};
   for (const s of c.sources || []) sourcesById[s.source_id] = s;
   for (const s of c.sources || []) for (const e of s.entries || []) entriesById[e.entry_id] = e;
-  for (const n of c.nodes || []) { nodesById[n.node_id] = n; nodesBySegmentId[n.segment_id] = n; }
+  for (const source of c.nodes || []) {
+    const n = { ...source, original_segment_count: source.segment_count, segment_count: 1,
+      segments: [{ start: source.start, end: source.end, chars: source.chars, speakers: source.speakers || [] }],
+      whole_scene: true };
+    nodesById[n.node_id] = n;
+    nodesBySegmentId[n.segment_id] = n;
+  }
   for (const l of c.lines || []) linesById[l.route_id] = l;
   for (const d of c.logic || []) { if (d.story_id) (logicByStory[d.story_id] = logicByStory[d.story_id] || []).push(d); }
   return { raw: c, texts: c.texts || {}, nodesById, nodesBySegmentId, entriesById, sourcesById, linesById, logicByStory,
@@ -29,6 +35,7 @@ function textOfNode(ci, node) {
   return (node.ranges || [[node.start, node.end]]).map(r => t.slice(r[0], r[1])).join('');
 }
 function textOfSegment(ci, node, index) {
+  if (node && node.whole_scene) return index === 0 ? textOfNode(ci, node) : '';
   if (!node || !node.segments || !node.segments[index]) return '';
   const s = node.segments[index];
   return entryText(ci, node.entry_id).slice(s.start, s.end);
@@ -56,6 +63,10 @@ function ensureProgress(ci, state, data) {
     if (node && p.node_id !== node.node_id) {
       // 存档游标与当前稳定节点不一致：按稳定节点重定位，保留已读记录。
       return { progress: resetProgress(state, routeId, node), restored: 'by_stable_node_id', needs_manual_choice: false };
+    }
+    if (p.segment_index !== 0) {
+      p.legacy_segment_index = p.segment_index;
+      p.segment_index = 0;
     }
     return { progress: p, restored: 'existing_progress', needs_manual_choice: false };
   }
@@ -121,6 +132,7 @@ function segmentContext(ci, state, data) {
 // 只读的校验上下文：不记账、不改存档，供每轮提交时复核。
 function validationContext(ci, state, data) {
   if (!ci || !ci.available || !state || !state.active_route) return null;
+  ensureProgress(ci, state, data);
   const routeId = state.active_route.route_id;
   const p = state.corpus_progress && state.corpus_progress[routeId];
   if (!p) return null;

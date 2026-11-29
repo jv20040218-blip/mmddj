@@ -61,7 +61,7 @@ function routeButton(route, data, state) {
     story_id: route.story_id, node_count: route.ordered_scene_ids.length,
     active: !!(state.active_route && state.active_route.route_id === route.route_id),
     entered: !!state.entered_routes[route.route_id],
-    progress_label: rp ? '第' + (rp.scene_index + 1) + ' / ' + route.ordered_scene_ids.length + '段' : '未进入',
+    progress_label: rp ? '第' + (rp.scene_index + 1) + ' / ' + route.ordered_scene_ids.length + '幕' : '未进入',
     time_text: clockText(sceneTime)
   };
 }
@@ -170,7 +170,7 @@ function buildStoryPageView(runtime, state, opts) {
   const status = o.status || null;
   const ordered = route ? route.ordered_scene_ids : [];
   const pathLabels = ordered.map((sid, i) => sceneLabel(data.sceneById[sid], data, i));
-  const path = pathLabels.length > 8 ? pathLabels.slice(0, 8).join(' → ') + ' → …（共' + pathLabels.length + '段）' : pathLabels.join(' → ');
+  const path = pathLabels.length > 8 ? pathLabels.slice(0, 8).join(' → ') + ' → …（共' + pathLabels.length + '幕）' : pathLabels.join(' → ');
   const cast = status ? status.cast : [];
   const lastIdx = ordered.length - 1;
   const lineCompleted = !!active && sceneIndex >= lastIdx && !!rp &&
@@ -207,7 +207,7 @@ function buildStoryPageView(runtime, state, opts) {
   const corpusView = cs ? {
     node_id: cs.node_id, node_code: cs.node_code, act_name: cs.act_name,
     segment_index: cs.segment_index, segment_count: cs.segment_count,
-    display: '当前幕：' + (cs.act_name || cs.node_code) + '｜当前段：第' + (cs.segment_index + 1) + ' / ' + cs.segment_count + '段',
+    display: '当前幕：' + (cs.act_name || cs.node_code) + '｜整幕连续阅读',
     next_step: cs.next_allowed_scene_id
       ? (cs.next_allowed_node_id || sceneTitle(data.sceneById[cs.next_allowed_scene_id], data, sceneIndex + 1))
       : '本线收束；可继续下一篇或退出',
@@ -238,7 +238,7 @@ function buildStoryPageView(runtime, state, opts) {
         narrative: nextSummary ? nextSummary.summary : sceneOverview(nextScene, data, 260),
         goal: nextScene.completion_criteria || '沿当前角色线推进'
       } : null,
-      progress_label: '第' + (sceneIndex + 1) + ' / ' + ordered.length + '段',
+      progress_label: '第' + (sceneIndex + 1) + ' / ' + ordered.length + '幕',
       progress_percent: ordered.length ? Math.round((sceneIndex + 1) / ordered.length * 100) : 0,
       chronicle: status ? { text: status.event_text, time: status.event_time ? (status.event_time.date_label + (status.event_time.time_label && status.event_time.time_label !== '00:00' ? ' · ' + status.event_time.time_label : '')) : '暂无', is_repeated: status.event_is_repeated, others: status.event_others || [] } : null,
       sync_status: status ? status.sync_status : null,
@@ -362,7 +362,7 @@ function buildHistoryView(runtime, state) {
     if (!s) return null;
     const time = s.clock && s.clock.scene_time;
     const sc = time ? Core.time.ordinalToClock(time.ordinal_minute, time.calendar_id) : null;
-    return { snapshot_id: sid, message_id: s.message_id, revision: s.revision, route_id: s.route.route_id, scene_id: s.route.scene_id, scene_clock: sc ? sc.date_label + (sc.time_label && sc.time_label !== '00:00' ? ' · ' + sc.time_label : '') : '暂无', progress_label: '第' + (s.route.scene_index + 1) + ' / ' + s.route.node_count + '段', event_text: (s.event_display && s.event_display.text) || '暂无已记录事件' };
+    return { snapshot_id: sid, message_id: s.message_id, revision: s.revision, route_id: s.route.route_id, scene_id: s.route.scene_id, scene_clock: sc ? sc.date_label + (sc.time_label && sc.time_label !== '00:00' ? ' · ' + sc.time_label : '') : '暂无', progress_label: '第' + (s.route.scene_index + 1) + ' / ' + s.route.node_count + '幕', event_text: (s.event_display && s.event_display.text) || '暂无已记录事件' };
   }).filter(Boolean);
 }
 
