@@ -4357,6 +4357,7 @@ function createCopyWorldbookPlugin(host, options) {
   }
 
   function independentTargets(chatId) {
+    if (host.isReady && !host.isReady(chatId)) return [];
     const store=loadSidecar(host,chatId);
     return Object.entries(store.characters||{}).filter(([,rec])=>rec.enabled!==false &&
       (rec.memory_enabled===true || ArchiveProtection.hasIndependentEntry(rec)))

@@ -457,6 +457,15 @@ async function run() {
     adapter.destroy();
   });
 
+  await test('memory initialization cannot disable console or story rendering', async () => {
+    const data=buildFixture(),host=createFakeHost(data.__baseline.map(clone)),adapter=createAdapter(host,data);
+    await adapter.enterRoute('route:TEST','live');
+    const prior=globalThis.__ARK_COPY_WORLDBOOK__;
+    globalThis.__ARK_COPY_WORLDBOOK__={independentMemoryPrompt(){throw Error('chat_scope_changed_or_not_ready');}};
+    try {assert.doesNotThrow(()=>adapter.injectRules());assert(adapter.injectRules().prompts.length>0);}
+    finally {if(prior)globalThis.__ARK_COPY_WORLDBOOK__=prior;else delete globalThis.__ARK_COPY_WORLDBOOK__;adapter.destroy();}
+  });
+
   await test('per-act summary slot defaults off and excludes suspect + unexperienced acts', async () => {
     const data = buildFixture();
     const host = createFakeHost(data.__baseline.map(clone));

@@ -380,8 +380,10 @@ function createStoryAdapter(opts) {
     if (openingGeneration?.materialInUserRequest) {
       prompts[1].content = '本次开场的剧情指导、当前幕原文与收尾要求已放在本次用户请求中；请结合真实聊天上下文处理，不重复注入资料。';
     }
-    const memoryPrompt = PhaseB?.getPlugin?.()?.independentMemoryPrompt?.(loadedChatId);
-    if (memoryPrompt) prompts[1].content += '\n\n' + memoryPrompt;
+    try {
+      const memoryPrompt = PhaseB?.getPlugin?.()?.independentMemoryPrompt?.(loadedChatId);
+      if (memoryPrompt) prompts[1].content += '\n\n' + memoryPrompt;
+    } catch (e) { note('pending', 'memory_prompt_waiting:' + e.message); }
     if (state.reanchor_pending && state.active_route) {
       const pending = state.reanchor_pending;
       const title = (inj && inj.current_goal) || pending.scene_id;

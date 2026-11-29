@@ -15,6 +15,9 @@ function fixture(){
  return{host,plugin,manager,baseline,db,meta,setCurrent:x=>current=x};
 }
 const turn=(id,memory)=>'<ark_turn>'+JSON.stringify({memory_updates:[{character_id:id,memory}]})+'</ark_turn>';
+test('unprepared native memory host never breaks console initialization',()=>{
+ const f=fixture();assert.equal(f.plugin.independentMemoryPrompt('A'),'');
+});
 test('empty list neither fabricates a character nor asks for summary',async()=>{
  const f=fixture();await f.host.prepare('A');f.plugin.enableCloneMode('A');
  const p={chat:[{role:'user',content:'继续'}]};f.plugin.attachArchiveSummaryPrompt('A',p);

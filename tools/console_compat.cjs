@@ -169,8 +169,8 @@ function patchConsole(source, expectedName, groups) {
   replaceOnce('U=()=>{w.value=c.MINI,setTimeout(()=>H(),350)}', 'U=()=>{k.value=!1,w.value=c.FULL}');
   replaceOnce('pe=()=>{const e=!(T.value?.isSystemEnabled??1);C.i.updateConfig({isSystemEnabled:e}),e&&H()}',
     'pe=()=>{k.value=!k.value,w.value=c.FULL}');
-  replaceOnce("document.addEventListener('ark:system-toggle',pe);const t=", "document.addEventListener('ark:system-toggle',pe);const __arkClose=e=>{if(e.key==='Escape')k.value=!1};(window.parent?.document||document).addEventListener('keydown',__arkClose);const t=");
-  replaceOnce("document.removeEventListener('ark:system-toggle',pe),t.removeEventListener", "document.removeEventListener('ark:system-toggle',pe),(window.parent?.document||document).removeEventListener('keydown',__arkClose),t.removeEventListener");
+  replaceOnce("document.addEventListener('ark:system-toggle',pe);const t=", "Array.from(new Set([document,window.parent?.document||document])).forEach(d=>d.addEventListener('ark:system-toggle',pe));const __arkClose=e=>{if(e.key==='Escape')k.value=!1};(window.parent?.document||document).addEventListener('keydown',__arkClose);const t=");
+  replaceOnce("document.removeEventListener('ark:system-toggle',pe),t.removeEventListener", "Array.from(new Set([document,window.parent?.document||document])).forEach(d=>d.removeEventListener('ark:system-toggle',pe)),(window.parent?.document||document).removeEventListener('keydown',__arkClose),t.removeEventListener");
   const componentStart = result.indexOf("__name:'GlobalStatusBar'");
   const renderStart = result.indexOf('}),(e,t)=>', componentStart) + 3;
   const renderEnd = result.indexOf('}});r(748);const tl=', renderStart);
@@ -291,10 +291,13 @@ const CONSOLE_HEALTH_SNIPPET = `
   };
   // Rebuild during the capture phase: the freshly mounted component registers its own
   // bubble listener on document in time for the same event, so one tap opens it.
-  document.addEventListener('ark:system-toggle',function(){
+  function recoverOnToggle(){
     if(healthy()) return;
     ensure();
-  },true);
+  }
+  var toggleDocs=[document];
+  try{if(window.parent.document!==document)toggleDocs.push(window.parent.document);}catch(_){}
+  toggleDocs.forEach(function(doc){doc.addEventListener('ark:system-toggle',recoverOnToggle,true);});
   setInterval(function(){ ensure(); repairMount(); },2000);
 })();
 `;
@@ -395,7 +398,19 @@ function patchConsoleLifecycle(source) {
   return result;
 }
 
+function patchConsoleToggleBridge(source) {
+  let result=source;
+  for (const action of ['add','remove']) {
+    const from="document."+action+"EventListener('ark:system-toggle',pe)";
+    const to="Array.from(new Set([document,window.parent?.document||document])).forEach(d=>d."+action+"EventListener('ark:system-toggle',pe))";
+    if (result.includes(to)) continue;
+    if (result.split(from).length!==2) throw Error('Console toggle anchor is not unique: '+action);
+    result=result.replace(from,to);
+  }
+  return result;
+}
+
 module.exports = {
   createConsoleBook, patchConsole, patchConsoleLifecycle, CONSOLE_LAYOUT_CSS,
-  createConsoleRenderer, CONSOLE_HEALTH_SNIPPET
+  createConsoleRenderer, CONSOLE_HEALTH_SNIPPET, patchConsoleToggleBridge
 };

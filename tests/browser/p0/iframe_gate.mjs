@@ -36,7 +36,11 @@ try {
   await child.evaluate(()=>document.dispatchEvent(new CustomEvent('ark:system-toggle')));
   await page.waitForTimeout(2200);
   assert(await displayed(),'reopens and stays open');
-  console.log('7/7 assertions passed');
+  await page.locator('#ark-ui-root .ark-console-close').click();
+  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('ark:system-toggle')));
+  await page.waitForTimeout(150);
+  assert(await displayed(),'host document console button opens child-owned console');
+  console.log('8/8 assertions passed');
 } finally {
   if(browser)await browser.close();
   server.kill();

@@ -25,6 +25,7 @@ const codec = require('./png_card.cjs');
 let runtime = fs.readFileSync(path.join(ROOT, 'runtime-v1.9.6-pre5.mjs'), 'utf8');
 runtime = runtime.split(String.fromCharCode(13) + String.fromCharCode(10)).join(String.fromCharCode(10));
 runtime = compat.patchConsoleLifecycle(runtime);
+runtime = compat.patchConsoleToggleBridge(runtime);
 // Refresh serialized helpers as well as the readable story modules.
 const renderStart = runtime.indexOf('const __ARK_CONSOLE_RENDER__=');
 const renderEnd = runtime.indexOf(';var t={261(', renderStart);
