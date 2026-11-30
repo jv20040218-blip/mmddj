@@ -249,7 +249,13 @@ try {
         if (!back) { await page.waitForTimeout(500); continue; }
         back = await page.waitForFunction(() => !!document.querySelector('.ark-startup-mount-point .opening-card'), null, { timeout: 12000 }).then(() => true).catch(() => false);
       }
-      await page.waitForTimeout(300);
+      await page.waitForFunction(() => {
+        const ready = !window.__harness.busy && !!document.querySelector('.ark-startup-mount-point .opening-card');
+        if (!ready) { window.__startupStableAt = null; return false; }
+        window.__startupStableAt ||= performance.now();
+        return performance.now() - window.__startupStableAt > 1000;
+      }, null, {timeout:15000}).catch(()=>{});
+      await page.evaluate(()=>{window.__startupStableAt=null;});
       const afterReturn = await state(page);
       assert(`C${i + 1}b return #${i + 1} rebuilds startup page`, back && afterReturn.startup && afterReturn.cards > 0, { back, cards: afterReturn.cards, roots: afterReturn.roots });
 
