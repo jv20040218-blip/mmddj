@@ -51,6 +51,8 @@ function mountStoryTab(container, ctx) {
   let previewSceneId = null, selectedGroupId = null, selectedEntryId = null;
   let pageMode = adapter.getState().active_route ? 'current' : 'catalog', operationId = 0;
   let pending = false, errorMessage = '', mounted = true;
+  const scrollPositions = new Map();
+  let renderedKey = null;
   let autoCurrentPending = !adapter.getState().active_route;
     const root = el('div', { class: 'ark-story-tab ark-hierarchy', 'aria-label': '剧情与连续角色线' });
   clear(container);
@@ -118,6 +120,8 @@ function mountStoryTab(container, ctx) {
 
   function refresh() {
     if (!mounted) return;
+    if (renderedKey) scrollPositions.set(renderedKey, root.scrollTop);
+    const renderKey = [pageMode,previewRouteId||'',previewArcId||''].join('|');
     const st = state();
     const snapshot = selectedSnapshot();
     if (selectedSnapshotId && !snapshot) selectedSnapshotId = null;
@@ -129,6 +133,8 @@ function mountStoryTab(container, ctx) {
     const view = VM.buildStoryPageView(runtime, st, { snapshot, status, catalog, navigation, history, narrativeMax: opts.narrativeMax });
     if (autoCurrentPending && view.has_active && pageMode === 'catalog' && !previewRouteId) { pageMode = 'current'; autoCurrentPending = false; }
     clear(root);
+    renderedKey=renderKey;
+    const restoreScroll=()=>{root.scrollTop=scrollPositions.get(renderKey)||0;};
     root.appendChild(renderHead(view));
     const pages = el('nav', { class: 'ark-story-routes', 'aria-label': '剧情页面' });
     for (const [id, label] of [['catalog', '剧情目录'], ['current', '当前剧情'], ['summary', '剧情摘要'], ['portraits', '角色立绘'], ['history', '历史记录']]) {
@@ -142,24 +148,24 @@ function mountStoryTab(container, ctx) {
       if (arcPreview) {
         root.appendChild(renderArcPreview(arcPreview));
         if (typeof ctx.onStatusChange === 'function') ctx.onStatusChange(status);
-        return;
+        restoreScroll();return;
       }
       previewArcId = null;
     }
-    if (status && SB && !['summary','portraits'].includes(pageMode)) {
+    if (status && SB && !['current','summary','portraits'].includes(pageMode)) {
       const slot = el('div', { class: 'ark-story-inline-status', 'aria-label': '附加剧情状态栏' });
       SB.renderTurnStatusInto(slot, status, snapshot ? null : adapter);
       root.appendChild(slot);
     }
-    if (pageMode === 'current' && !previewRouteId && view.routes.length) root.appendChild(renderRoutes(view));
+
     if (previewRouteId) {
-      const preview = VM.buildRoutePreview(runtime, previewRouteId, { narrativeMax: 800 });
+      const preview = VM.buildRoutePreview(runtime, previewRouteId, { narrativeMax: 200, overviewOnly: true });
       if (preview) root.appendChild(renderRoutePreview(preview));
       else previewRouteId = null;
     }
     if (!previewRouteId) {
       if (pageMode === 'current') {
-        if (view.has_active) { root.appendChild(renderScenePicker(view)); root.appendChild(renderMain(view)); root.appendChild(renderActions(view)); }
+        if (view.has_active) { root.appendChild(renderScenePicker(view)); root.appendChild(renderRoutes(view)); root.appendChild(renderMain(view)); root.appendChild(renderActions(view)); }
         else root.appendChild(el('div', { class: 'ark-story-empty', text: '请从剧情目录选择角色线和起始幕。' }));
       } else if (pageMode === 'summary' || pageMode === 'portraits') {
         root.appendChild(view.has_active ? renderReferencePage(view,status,pageMode) : el('div',{class:'ark-story-empty',text:'尚未进入角色线，请先在剧情目录选择并确认进入。'}));
@@ -173,6 +179,7 @@ function mountStoryTab(container, ctx) {
       root.appendChild(el('button', { type: 'button', onclick: releaseWaiting }, '解除等待'));
     }
     if (errorMessage) root.appendChild(el('div', { role: 'alert', text: errorMessage }));
+    restoreScroll();
     if (typeof ctx.onStatusChange === 'function') ctx.onStatusChange(snapshot ? status : null);
   }
 
@@ -189,12 +196,11 @@ function mountStoryTab(container, ctx) {
   }
 
   function renderRoutes(view) {
-    const wrap = el('div', { class: 'ark-story-routes', role: 'group', 'aria-label': '选择连续角色线' });
-    const select = el('select', { 'aria-label': '切换角色线', onchange: e => openPreview(e.target.value) });
-    for (const r of view.routes) {
-      select.appendChild(el('option', { value: r.route_id, selected: r.active, text: r.label + ' · ' + r.progress_label }));
-    }
-    wrap.appendChild(select);
+    const active = state().active_route;
+    const storyId = runtime.data.routeById[active.route_id]?.story_id;
+    const wrap = el('details', { class:'ark-story-source-details ark-story-switcher' });
+    wrap.appendChild(el('summary', {text:'切换角色线'}));
+    wrap.appendChild(routeEntryBlock(view.routes, storyId));
     return wrap;
   }
 
@@ -203,34 +209,36 @@ function mountStoryTab(container, ctx) {
     sec.appendChild(el('h3', { text: '完整剧情预览｜' + preview.story_title + ' · ' + preview.route_label }));
     sec.appendChild(el('div', { class: 'ark-story-note', text: (preview.group_label ? preview.group_label + '｜' : '') + '时间：' + preview.date_display + '｜共' + preview.node_count + '幕。以下按本线发生逻辑顺序列出逐幕梗概；点开每幕可查看完整原文、人物与来源（仅供玩家浏览，不会提前送给模型）。' }));
     const list = el('div', { class: 'ark-story-preview-list' });
-    if (!preview.scenes.some(s => s.scene_id === previewSceneId)) previewSceneId = preview.scenes[0] && preview.scenes[0].scene_id;
-    const choose = el('select', { 'aria-label': '预览幕', onchange: e => { previewSceneId = e.target.value; refresh(); } });
-    for (const s of preview.scenes) choose.appendChild(el('option', { value: s.scene_id, selected: s.scene_id === previewSceneId, text: '第' + (s.index + 1) + '幕 ' + s.title }));
+    const summaries = VM.buildRouteSummary(runtime, preview.route_id);
+    if (!preview.scenes.some(s => s.scene_id === previewSceneId)) previewSceneId = preview.scenes[0]?.scene_id;
+    const choose = el('select', { 'aria-label':'预览幕', onchange:e=>{ previewSceneId=e.target.value; refresh(); } });
+    for (const s of preview.scenes) choose.appendChild(el('option', {value:s.scene_id,selected:s.scene_id===previewSceneId,
+      text:'第'+(s.index+1)+'幕 '+s.title}));
     sec.appendChild(choose);
-    for (const s of preview.scenes.filter(s => s.scene_id === previewSceneId)) {
-      const row = el('article', { class: 'ark-story-preview-scene' });
-      row.appendChild(el('div', { class: 'ark-story-preview-title', text: '第' + (s.index + 1) + '幕｜' + s.title + (s.node_code ? '｜' + s.node_code : '') }));
-      row.appendChild(el('div', { class: 'ark-story-note', text: '时间：' + s.date_display + (s.cast_names.length ? '｜焦点人物：' + s.cast_names.join('、') : '') }));
-      if (s.narrative) row.appendChild(el('p', { text: s.narrative }));
-      row.appendChild(el('div', { class: 'ark-story-goal', text: '完成条件：' + s.goal }));
-      const details = el('details', { class: 'ark-story-source-details' });
-      details.appendChild(el('summary', { text: '展开完整原文｜' + s.material_status + '｜' + s.full_chars + '字' }));
-      if (s.full_text) {
-        const src = s.source || {};
-        details.appendChild(el('div', { class: 'ark-story-note', text: '来源：' + (src.file || '暂无') + '｜' + (src.locator || '') + '｜sha256 ' + String(src.sha256 || '').slice(0, 12) + '…' }));
-        if (s.source_speakers && s.source_speakers.length) details.appendChild(el('div', { class: 'ark-story-note', text: '人物：' + s.source_speakers.join('、') }));
-        details.appendChild(el('pre', { class: 'ark-story-fulltext', text: s.full_text }));
-      } else {
-        details.appendChild(el('div', { class: 'ark-story-note', text: '该篇目仅有摘要／目录／链接，需在 PRTS 或游戏内补采具体章节原文；素材原有精度保留。' }));
-      }
-      if (!s.playable) details.appendChild(el('div', { class: 'ark-story-note', text: '该条为档案／说明／待核条目，可查阅，但不会在玩家点「下一幕」时演出。' }));
-      row.appendChild(details);
-      list.appendChild(row);
+    for (const s of preview.scenes) {
+      const row = el('article', {class:'ark-story-preview-scene', 'data-scene-id':s.scene_id});
+      row.appendChild(el('h4', {text:'第'+(s.index+1)+'幕｜'+s.title}));
+      row.appendChild(el('p', {text:summaries?.acts[s.index]?.summary || s.narrative || '暂无摘要'}));
+      row.appendChild(el('button', {type:'button','aria-pressed':String(s.scene_id===previewSceneId),
+        onclick:()=>{previewSceneId=s.scene_id;refresh();}}, s.scene_id===previewSceneId ? '已选此幕' : '选择此幕'));
+      const details=el('details',{class:'ark-story-source-details'});
+      details.appendChild(el('summary',{text:'本幕原文与来源'}));
+      details.addEventListener('toggle',()=>{
+        if (!details.open || details.dataset.loaded) return;
+        details.dataset.loaded='true';
+        const full=s.node_id && runtime.corpusFullText?.(s.node_id);
+        details.appendChild(el('p',{text:'时间：'+s.date_display+'｜目标：'+s.goal}));
+        if(full) {
+          details.appendChild(el('p',{text:'来源：'+(full.source_file || '暂无')+' '+(full.source_locator || '')}));
+          details.appendChild(el('pre',{class:'ark-story-fulltext',text:full.text}));
+        } else details.appendChild(el('p',{text:'暂无完整原文'}));
+      });
+      row.appendChild(details);list.appendChild(row);
     }
     sec.appendChild(list);
     const actions = el('div', { class: 'ark-story-actions' });
     actions.appendChild(el('button', { type: 'button', class: 'ark-primary',
-      onclick: () => jump(preview.route_id, previewSceneId) }, '从选定幕进入（不自动生成）'));
+      onclick: () => jump(preview.route_id, previewSceneId) }, '从第 '+(preview.scenes.findIndex(s=>s.scene_id===previewSceneId)+1)+' 幕进入（不自动生成）'));
     actions.appendChild(el('button', { type: 'button', class: 'ark-primary', onclick: () => changeRoute(() => preview.entry_id ? adapter.enterExperience(preview.entry_id, { route_id: preview.route_id }) : adapter.enterRoute(preview.route_id, state().entered_routes[preview.route_id] ? 'continue' : 'live')) }, [icon('login'), '确认进入「' + preview.route_label + '」']));
     actions.appendChild(el('button', { type: 'button', onclick: () => { previewRouteId = null; refresh(); } }, [icon('close'), '取消']));
     sec.appendChild(actions);
@@ -245,7 +253,9 @@ function mountStoryTab(container, ctx) {
     const box = el('section', { class: 'ark-story-section ark-story-scene-picker' });
     const top = el('div', { class: 'ark-story-control-head' });
     top.appendChild(el('h3', { text: '跳转剧情' }));
+    box.appendChild(el('p',{class:'ark-story-current-label',text:VM.routeLabel(route,runtime.data)+' · 第 '+(at+1)+' / '+route.ordered_scene_ids.length+' 幕'}));
     const paused = !!state().ui_settings?.progression_paused;
+    top.appendChild(el('span',{text:paused?'已暂停':'自动推进中',role:'status'}));
     top.appendChild(el('button', { type: 'button', 'aria-pressed': String(paused),
       onclick: () => adapter.setUiSettings({ progression_paused: !paused }) },
       paused ? '恢复自动推进' : '暂停自动推进'));
@@ -282,8 +292,10 @@ function mountStoryTab(container, ctx) {
     }
     stack.appendChild(el('h3', { class: 'ark-story-scene', text: c.scene_title }));
     if (c.corpus) {
-      stack.appendChild(el('div', { class: 'ark-story-goal', text: c.corpus.display + '｜下一步：' + c.corpus.next_step }));
-      stack.appendChild(el('div', { class: 'ark-story-note', text: '当段原文：' + (c.corpus.source_file || '暂无') + '｜' + (c.corpus.source_locator || '') + '｜' + c.corpus.material_status + (c.corpus.speakers && c.corpus.speakers.length ? '｜人物：' + c.corpus.speakers.join('、') : '') }));
+      const source=el('details',{class:'ark-story-source-details'});
+      source.appendChild(el('summary',{text:'本幕来源'}));
+      source.appendChild(el('p',{text:(c.corpus.source_file||'暂无')+' '+(c.corpus.source_locator||'')}));
+      stack.appendChild(source);
     }
     if (c.corpus_restore && c.corpus_restore.needs_manual_choice && !readonly) {
       const restore = el('div', { class: 'ark-story-goal', role: 'alert' });
@@ -311,7 +323,7 @@ function mountStoryTab(container, ctx) {
     main.appendChild(stack);
     const links=el('div',{class:'ark-story-actions'});
     for(const [id,label] of [['summary','查看完整剧情摘要'],['portraits','查看角色立绘']])links.appendChild(el('button',{type:'button',onclick:()=>{pageMode=id;refresh();}},label));
-    if (!readonly) main.appendChild(links);
+    if (!readonly) main.insertBefore(links,main.firstChild);
     return main;
   }
 
@@ -655,6 +667,7 @@ function mountStoryTab(container, ctx) {
     if (event.reason === 'reload') {
       operationId++; pending = false; errorMessage = '';
       selectedSnapshotId = null; previewRouteId = null; previewSceneId = null;
+      renderedKey=null;scrollPositions.clear();
       selectedGroupId = null; selectedEntryId = null;
       pageMode = state().active_route ? 'current' : 'catalog';
     }

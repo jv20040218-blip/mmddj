@@ -112,7 +112,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
       return null;
     }
   };
-})({books:()=>getCharWorldbookNames('current'),characterName:()=>typeof getCurrentCharacterName==='function'?getCurrentCharacterName():'',readBook:name=>getWorldbook(name)},"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)");{const s=document.createElement('style');s.id='ark-console-fullscreen-css';s.textContent="\n#ark-ui-root.ark-console-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-height:0;transform:none!important;z-index:9999!important;overflow:hidden!important;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto;gap:0;background:var(--color-surface,#17232b);color:var(--color-on-surface,#e8f0f4)}\n#ark-ui-root.ark-console-fullscreen>.ark-console-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));min-height:48px;border-bottom:1px solid var(--color-outline-variant,#526873);box-sizing:border-box}\n#ark-ui-root.ark-console-fullscreen .ark-console-heading{margin:0;font:600 16px/1.4 var(--font-body,system-ui);min-width:0;overflow-wrap:anywhere}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main>div{flex:1 1 0%;min-height:0;min-width:0;width:100%;max-height:none}\n#ark-ui-root.ark-console-fullscreen>.ark-console-footer{min-height:0;border-top:1px solid var(--color-outline-variant,#526873);padding-bottom:env(safe-area-inset-bottom);background:var(--color-surface,#17232b)}\n#ark-ui-root.ark-console-fullscreen .ark-console-subnav{position:static;display:flex;justify-content:center;padding:4px 8px}\n#ark-ui-root.ark-console-fullscreen .ark-console-footer>nav{position:static!important;width:100%;max-width:none}\n#ark-ui-root .ark-play-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 8px}\n#ark-ui-root .ark-play-nav button,#ark-ui-root .ark-save-page button,#ark-ui-root .ark-home-link{min-height:44px;font:inherit;font-weight:600;color:inherit;padding:5px 12px;border-radius:6px}\n#ark-ui-root .ark-play-nav button[aria-pressed=true]{background:var(--color-surface-container-high,#324751);border-bottom:3px solid var(--color-primary,#6ad5df)}\n#ark-ui-root .ark-save-page{overflow:auto;padding:16px;min-height:0}\n#ark-ui-root .ark-save-page details{padding:12px 4px;border-bottom:1px solid var(--color-outline-variant,#526873)}\n#ark-ui-root .ark-save-page summary{cursor:pointer;padding:6px 0}\n#ark-ui-root .ark-save-page details p{white-space:pre-wrap;overflow-wrap:anywhere}\n#ark-ui-root .ark-save-heading{display:flex;align-items:center;justify-content:space-between}\n#ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}\n#ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}\n#ark-ui-root.ark-console-fullscreen{max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-y!important;overscroll-behavior:none!important}\n#ark-ui-root.ark-console-fullscreen .ark-console-main{overflow:hidden!important;touch-action:pan-y}\n#ark-ui-root.ark-console-fullscreen .ark-console-content *{resize:none}\n#ark-ui-root.ark-console-fullscreen .ark-story-tab{max-width:100%;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}\n";document.head.appendChild(s);}const __ARK_CONSOLE_RENDER__=(function createConsoleRenderer(v, ui, panes) {
+})({books:()=>getCharWorldbookNames('current'),characterName:()=>typeof getCurrentCharacterName==='function'?getCurrentCharacterName():'',readBook:name=>getWorldbook(name)},"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)");{const s=document.createElement('style');s.id='ark-console-fullscreen-css';s.textContent="\n#ark-ui-root.ark-console-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-height:0;transform:none!important;z-index:9999!important;overflow:hidden!important;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto;gap:0;background:var(--color-surface,#17232b);color:var(--color-on-surface,#e8f0f4)}\n#ark-ui-root.ark-console-fullscreen>.ark-console-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));min-height:48px;border-bottom:1px solid var(--color-outline-variant,#526873);box-sizing:border-box}\n#ark-ui-root.ark-console-fullscreen .ark-console-heading{margin:0;font:600 16px/1.4 var(--font-body,system-ui);min-width:0;overflow-wrap:anywhere}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main>div{flex:1 1 0%;min-height:0;min-width:0;width:100%;max-height:none}\n#ark-ui-root.ark-console-fullscreen>.ark-console-footer{min-height:0;border-top:1px solid var(--color-outline-variant,#526873);padding-bottom:env(safe-area-inset-bottom);background:var(--color-surface,#17232b)}\n#ark-ui-root.ark-console-fullscreen .ark-console-subnav{position:static;display:flex;justify-content:center;padding:4px 8px}\n#ark-ui-root.ark-console-fullscreen .ark-console-footer>nav{position:static!important;width:100%;max-width:none}\n#ark-ui-root .ark-play-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 8px}\n#ark-ui-root .ark-play-nav button,#ark-ui-root .ark-save-page button,#ark-ui-root .ark-home-link{min-height:44px;font:inherit;font-weight:600;color:inherit;padding:5px 12px;border-radius:6px}\n#ark-ui-root .ark-play-nav button[aria-pressed=true]{background:var(--color-surface-container-high,#324751);border-bottom:3px solid var(--color-primary,#6ad5df)}\n#ark-ui-root .ark-save-page{overflow:auto;padding:16px;min-height:0}\n#ark-ui-root .ark-save-page details{padding:12px 4px;border-bottom:1px solid var(--color-outline-variant,#526873)}\n#ark-ui-root .ark-save-page summary{cursor:pointer;padding:6px 0}\n#ark-ui-root .ark-save-page details p{white-space:pre-wrap;overflow-wrap:anywhere}\n#ark-ui-root .ark-save-heading{display:flex;align-items:center;justify-content:space-between}\n#ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}\n#ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}\n#ark-ui-root.ark-console-fullscreen{max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-x pan-y!important;overscroll-behavior:none!important}\n#ark-ui-root.ark-console-fullscreen .ark-console-main{overflow:hidden!important;touch-action:pan-y}\n#ark-ui-root.ark-console-fullscreen .ark-console-content *{resize:none}\n#ark-ui-root.ark-console-fullscreen .ark-story-tab{max-width:100%;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}\n";document.head.appendChild(s);}const __ARK_CONSOLE_RENDER__=(function createConsoleRenderer(v, ui, panes) {
   const h = v.createElementVNode, component = v.createVNode;
   const doc=window.parent?.document||document,scope=doc.defaultView||globalThis;
   const previous=scope.__ARK_CONSOLE_CONTROL__;
@@ -147,7 +147,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
   function viewportSize(){
     const d=ui.root.value?.ownerDocument||doc;
     const w=Math.round(scope.innerWidth||d.documentElement?.clientWidth||0);
-    const ht=Math.round(scope.innerHeight||d.documentElement?.clientHeight||0);
+    const ht=Math.round(scope.visualViewport?.height||scope.innerHeight||d.documentElement?.clientHeight||0);
     return {w,ht};
   }
   function fit(){
@@ -156,7 +156,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
     if(!w||!ht)return false;
     try{if(root.parentElement!==d.body)d.body.appendChild(root);}catch(_){}
     const set=(property,value)=>root.style.setProperty(property,value,'important');
-    set('position','fixed');set('top','0');set('left','0');set('right','auto');set('bottom','auto');
+    set('position','fixed');set('top',(scope.visualViewport?.offsetTop||0)+'px');set('left','0');set('right','auto');set('bottom','auto');
     set('width',w+'px');set('height',ht+'px');
     set('max-width','none');set('max-height','none');set('transform','none');
     return true;
@@ -213,7 +213,8 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
   const archivePage = {
     setup() {
       const rows = v.shallowRef([]), message = v.ref('正在读取本存档…');
-      let request = 0, unsubscribe;
+      let request = 0, unsubscribe, saveKey = null;
+      const expanded = new Set();
       async function refreshEntries() {
         const ticket = ++request;
         if (!ui.visible.value) return;
@@ -225,6 +226,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
           const host = plugin?.host;
           if (!host) throw Error('专属条目扩展尚未就绪');
           const identity = host.identity();
+          if(saveKey!==identity.key){saveKey=identity.key;expanded.clear();}
           if (!identity.chat) throw Error('请先打开聊天');
           const pointer = await host.prepare(identity.chat);
           if (ticket !== request || host.identity().key !== identity.key) return;
@@ -251,7 +253,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
       return () => h('section', {class:'ark-save-page'}, [
         h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新')]),
         message.value ? h('p',{role:'status'},message.value) : null,
-        ...rows.value.map(r => h('details',{key:r.id},[h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),h('p',null,r.text)]))
+        ...rows.value.map(r => h('details',{key:r.id,open:expanded.has(r.id),onToggle:e=>{if(e.target.open)expanded.add(r.id);else expanded.delete(r.id);}},[h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),h('p',null,r.text)]))
       ]);
     }
   };
@@ -368,7 +370,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="de3c31b3aa13";
+globalThis.__ARK_STORY_BUILD__="dd0f9e3544d6";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -2728,6 +2730,7 @@ function isGenericActor(id) { return /^spk_/.test(String(id || '')); }
 // 路线显示名（与 viewmodel.routeLabel 同语义，核心层自足）。
 function routeLabel(route, data) {
   if (!route) return '未选线';
+  if (route.line_code === 'game_order') return '游戏顺序总线';
   if (route.display_label) return route.display_label;
   if (route.quality === 'official_complete' || route.line_code === 'official_complete') return '完整线';
   if (route.source_kind === 'prts_official' && route.line_code === 'main' && !(route.focus_actor_ids || []).length) return '完整线';
@@ -6209,7 +6212,7 @@ if (typeof globalThis !== 'undefined') { globalThis.__ARK_ADAPTER__ = api; }
 __def("ui/styles",function(module,exports,require){
 'use strict';
 const STORY_CSS = `
-.ark-story-tab{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:20px clamp(12px,3vw,36px);width:100%;height:100%;min-height:0;overflow-y:auto;color:var(--color-on-surface,#dce8ed);font:400 16px/1.65 SimHei,"黑体","Microsoft YaHei",sans-serif}
+.ark-story-tab{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:20px clamp(12px,3vw,36px);width:100%;height:100%;min-height:0;overflow-y:auto;color:var(--color-on-surface,#dce8ed);font:600 16px/1.65 var(--font-body,system-ui,"Microsoft YaHei",sans-serif)}
 .ark-story-tab *{box-sizing:border-box;min-width:0}
 .ark-story-tab :is(h2,h3,h4,p){margin:0;overflow-wrap:anywhere}
 .ark-story-tab h2{font-size:24px;font-weight:400}
@@ -6291,6 +6294,14 @@ const STORY_CSS = `
 .ark-story-tab .ark-story-control-head button[aria-pressed=true]{border:2px solid currentColor}
 .ark-story-tab .ark-story-legacy{border-top:1px solid var(--color-outline-variant,#526873);padding-block:8px}
 .ark-story-tab .ark-story-legacy button{margin:4px}
+.ark-story-tab select,.ark-story-tab select option{background:#fff!important;color:#17232b!important}
+.ark-story-tab .ark-story-preview-scene{padding:14px 0;border-bottom:1px solid var(--color-outline-variant,#526873)}
+.ark-story-tab .ark-story-preview-scene h4{margin:0 0 8px}
+.ark-story-tab .ark-story-preview-scene p{line-height:1.65}
+.ark-story-tab .ark-story-preview>.ark-story-actions{position:sticky;bottom:0;background:var(--color-surface,#17232b);padding:10px;border-top:1px solid var(--color-outline-variant,#526873);z-index:2}
+.ark-story-tab .ark-story-actions button{min-height:44px}
+.ark-story-tab .ark-story-switcher{margin:0}
+.ark-story-tab .ark-story-current-label{margin:0}
 `;
 
 function el(tag, props, children) {
@@ -6602,7 +6613,7 @@ function buildRoutePreview(runtime, routeId, opts) {
     const actorIds = scene && scene.focus_actor_ids && scene.focus_actor_ids.length ? scene.focus_actor_ids : route.focus_actor_ids || [];
     // 预览默认只给梗概；展开时由文本节点渲染该幕完整原文、人物与来源。打开预览不启动生成。
     const node = runtime.corpusNodeForScene ? runtime.corpusNodeForScene(sid) : null;
-    const full = node && runtime.corpusFullText ? runtime.corpusFullText(node.node_id) : null;
+    const full = !opts?.overviewOnly && node && runtime.corpusFullText ? runtime.corpusFullText(node.node_id) : null;
     const authored = playerSummary(runtime, routeId, sid);
     return {
       index, scene_id: sid,
@@ -6928,6 +6939,8 @@ function mountStoryTab(container, ctx) {
   let previewSceneId = null, selectedGroupId = null, selectedEntryId = null;
   let pageMode = adapter.getState().active_route ? 'current' : 'catalog', operationId = 0;
   let pending = false, errorMessage = '', mounted = true;
+  const scrollPositions = new Map();
+  let renderedKey = null;
   let autoCurrentPending = !adapter.getState().active_route;
     const root = el('div', { class: 'ark-story-tab ark-hierarchy', 'aria-label': '剧情与连续角色线' });
   clear(container);
@@ -6995,6 +7008,8 @@ function mountStoryTab(container, ctx) {
 
   function refresh() {
     if (!mounted) return;
+    if (renderedKey) scrollPositions.set(renderedKey, root.scrollTop);
+    const renderKey = [pageMode,previewRouteId||'',previewArcId||''].join('|');
     const st = state();
     const snapshot = selectedSnapshot();
     if (selectedSnapshotId && !snapshot) selectedSnapshotId = null;
@@ -7006,6 +7021,8 @@ function mountStoryTab(container, ctx) {
     const view = VM.buildStoryPageView(runtime, st, { snapshot, status, catalog, navigation, history, narrativeMax: opts.narrativeMax });
     if (autoCurrentPending && view.has_active && pageMode === 'catalog' && !previewRouteId) { pageMode = 'current'; autoCurrentPending = false; }
     clear(root);
+    renderedKey=renderKey;
+    const restoreScroll=()=>{root.scrollTop=scrollPositions.get(renderKey)||0;};
     root.appendChild(renderHead(view));
     const pages = el('nav', { class: 'ark-story-routes', 'aria-label': '剧情页面' });
     for (const [id, label] of [['catalog', '剧情目录'], ['current', '当前剧情'], ['summary', '剧情摘要'], ['portraits', '角色立绘'], ['history', '历史记录']]) {
@@ -7019,24 +7036,24 @@ function mountStoryTab(container, ctx) {
       if (arcPreview) {
         root.appendChild(renderArcPreview(arcPreview));
         if (typeof ctx.onStatusChange === 'function') ctx.onStatusChange(status);
-        return;
+        restoreScroll();return;
       }
       previewArcId = null;
     }
-    if (status && SB && !['summary','portraits'].includes(pageMode)) {
+    if (status && SB && !['current','summary','portraits'].includes(pageMode)) {
       const slot = el('div', { class: 'ark-story-inline-status', 'aria-label': '附加剧情状态栏' });
       SB.renderTurnStatusInto(slot, status, snapshot ? null : adapter);
       root.appendChild(slot);
     }
-    if (pageMode === 'current' && !previewRouteId && view.routes.length) root.appendChild(renderRoutes(view));
+
     if (previewRouteId) {
-      const preview = VM.buildRoutePreview(runtime, previewRouteId, { narrativeMax: 800 });
+      const preview = VM.buildRoutePreview(runtime, previewRouteId, { narrativeMax: 200, overviewOnly: true });
       if (preview) root.appendChild(renderRoutePreview(preview));
       else previewRouteId = null;
     }
     if (!previewRouteId) {
       if (pageMode === 'current') {
-        if (view.has_active) { root.appendChild(renderScenePicker(view)); root.appendChild(renderMain(view)); root.appendChild(renderActions(view)); }
+        if (view.has_active) { root.appendChild(renderScenePicker(view)); root.appendChild(renderRoutes(view)); root.appendChild(renderMain(view)); root.appendChild(renderActions(view)); }
         else root.appendChild(el('div', { class: 'ark-story-empty', text: '请从剧情目录选择角色线和起始幕。' }));
       } else if (pageMode === 'summary' || pageMode === 'portraits') {
         root.appendChild(view.has_active ? renderReferencePage(view,status,pageMode) : el('div',{class:'ark-story-empty',text:'尚未进入角色线，请先在剧情目录选择并确认进入。'}));
@@ -7050,6 +7067,7 @@ function mountStoryTab(container, ctx) {
       root.appendChild(el('button', { type: 'button', onclick: releaseWaiting }, '解除等待'));
     }
     if (errorMessage) root.appendChild(el('div', { role: 'alert', text: errorMessage }));
+    restoreScroll();
     if (typeof ctx.onStatusChange === 'function') ctx.onStatusChange(snapshot ? status : null);
   }
 
@@ -7066,12 +7084,11 @@ function mountStoryTab(container, ctx) {
   }
 
   function renderRoutes(view) {
-    const wrap = el('div', { class: 'ark-story-routes', role: 'group', 'aria-label': '选择连续角色线' });
-    const select = el('select', { 'aria-label': '切换角色线', onchange: e => openPreview(e.target.value) });
-    for (const r of view.routes) {
-      select.appendChild(el('option', { value: r.route_id, selected: r.active, text: r.label + ' · ' + r.progress_label }));
-    }
-    wrap.appendChild(select);
+    const active = state().active_route;
+    const storyId = runtime.data.routeById[active.route_id]?.story_id;
+    const wrap = el('details', { class:'ark-story-source-details ark-story-switcher' });
+    wrap.appendChild(el('summary', {text:'切换角色线'}));
+    wrap.appendChild(routeEntryBlock(view.routes, storyId));
     return wrap;
   }
 
@@ -7080,34 +7097,36 @@ function mountStoryTab(container, ctx) {
     sec.appendChild(el('h3', { text: '完整剧情预览｜' + preview.story_title + ' · ' + preview.route_label }));
     sec.appendChild(el('div', { class: 'ark-story-note', text: (preview.group_label ? preview.group_label + '｜' : '') + '时间：' + preview.date_display + '｜共' + preview.node_count + '幕。以下按本线发生逻辑顺序列出逐幕梗概；点开每幕可查看完整原文、人物与来源（仅供玩家浏览，不会提前送给模型）。' }));
     const list = el('div', { class: 'ark-story-preview-list' });
-    if (!preview.scenes.some(s => s.scene_id === previewSceneId)) previewSceneId = preview.scenes[0] && preview.scenes[0].scene_id;
-    const choose = el('select', { 'aria-label': '预览幕', onchange: e => { previewSceneId = e.target.value; refresh(); } });
-    for (const s of preview.scenes) choose.appendChild(el('option', { value: s.scene_id, selected: s.scene_id === previewSceneId, text: '第' + (s.index + 1) + '幕 ' + s.title }));
+    const summaries = VM.buildRouteSummary(runtime, preview.route_id);
+    if (!preview.scenes.some(s => s.scene_id === previewSceneId)) previewSceneId = preview.scenes[0]?.scene_id;
+    const choose = el('select', { 'aria-label':'预览幕', onchange:e=>{ previewSceneId=e.target.value; refresh(); } });
+    for (const s of preview.scenes) choose.appendChild(el('option', {value:s.scene_id,selected:s.scene_id===previewSceneId,
+      text:'第'+(s.index+1)+'幕 '+s.title}));
     sec.appendChild(choose);
-    for (const s of preview.scenes.filter(s => s.scene_id === previewSceneId)) {
-      const row = el('article', { class: 'ark-story-preview-scene' });
-      row.appendChild(el('div', { class: 'ark-story-preview-title', text: '第' + (s.index + 1) + '幕｜' + s.title + (s.node_code ? '｜' + s.node_code : '') }));
-      row.appendChild(el('div', { class: 'ark-story-note', text: '时间：' + s.date_display + (s.cast_names.length ? '｜焦点人物：' + s.cast_names.join('、') : '') }));
-      if (s.narrative) row.appendChild(el('p', { text: s.narrative }));
-      row.appendChild(el('div', { class: 'ark-story-goal', text: '完成条件：' + s.goal }));
-      const details = el('details', { class: 'ark-story-source-details' });
-      details.appendChild(el('summary', { text: '展开完整原文｜' + s.material_status + '｜' + s.full_chars + '字' }));
-      if (s.full_text) {
-        const src = s.source || {};
-        details.appendChild(el('div', { class: 'ark-story-note', text: '来源：' + (src.file || '暂无') + '｜' + (src.locator || '') + '｜sha256 ' + String(src.sha256 || '').slice(0, 12) + '…' }));
-        if (s.source_speakers && s.source_speakers.length) details.appendChild(el('div', { class: 'ark-story-note', text: '人物：' + s.source_speakers.join('、') }));
-        details.appendChild(el('pre', { class: 'ark-story-fulltext', text: s.full_text }));
-      } else {
-        details.appendChild(el('div', { class: 'ark-story-note', text: '该篇目仅有摘要／目录／链接，需在 PRTS 或游戏内补采具体章节原文；素材原有精度保留。' }));
-      }
-      if (!s.playable) details.appendChild(el('div', { class: 'ark-story-note', text: '该条为档案／说明／待核条目，可查阅，但不会在玩家点「下一幕」时演出。' }));
-      row.appendChild(details);
-      list.appendChild(row);
+    for (const s of preview.scenes) {
+      const row = el('article', {class:'ark-story-preview-scene', 'data-scene-id':s.scene_id});
+      row.appendChild(el('h4', {text:'第'+(s.index+1)+'幕｜'+s.title}));
+      row.appendChild(el('p', {text:summaries?.acts[s.index]?.summary || s.narrative || '暂无摘要'}));
+      row.appendChild(el('button', {type:'button','aria-pressed':String(s.scene_id===previewSceneId),
+        onclick:()=>{previewSceneId=s.scene_id;refresh();}}, s.scene_id===previewSceneId ? '已选此幕' : '选择此幕'));
+      const details=el('details',{class:'ark-story-source-details'});
+      details.appendChild(el('summary',{text:'本幕原文与来源'}));
+      details.addEventListener('toggle',()=>{
+        if (!details.open || details.dataset.loaded) return;
+        details.dataset.loaded='true';
+        const full=s.node_id && runtime.corpusFullText?.(s.node_id);
+        details.appendChild(el('p',{text:'时间：'+s.date_display+'｜目标：'+s.goal}));
+        if(full) {
+          details.appendChild(el('p',{text:'来源：'+(full.source_file || '暂无')+' '+(full.source_locator || '')}));
+          details.appendChild(el('pre',{class:'ark-story-fulltext',text:full.text}));
+        } else details.appendChild(el('p',{text:'暂无完整原文'}));
+      });
+      row.appendChild(details);list.appendChild(row);
     }
     sec.appendChild(list);
     const actions = el('div', { class: 'ark-story-actions' });
     actions.appendChild(el('button', { type: 'button', class: 'ark-primary',
-      onclick: () => jump(preview.route_id, previewSceneId) }, '从选定幕进入（不自动生成）'));
+      onclick: () => jump(preview.route_id, previewSceneId) }, '从第 '+(preview.scenes.findIndex(s=>s.scene_id===previewSceneId)+1)+' 幕进入（不自动生成）'));
     actions.appendChild(el('button', { type: 'button', class: 'ark-primary', onclick: () => changeRoute(() => preview.entry_id ? adapter.enterExperience(preview.entry_id, { route_id: preview.route_id }) : adapter.enterRoute(preview.route_id, state().entered_routes[preview.route_id] ? 'continue' : 'live')) }, [icon('login'), '确认进入「' + preview.route_label + '」']));
     actions.appendChild(el('button', { type: 'button', onclick: () => { previewRouteId = null; refresh(); } }, [icon('close'), '取消']));
     sec.appendChild(actions);
@@ -7122,7 +7141,9 @@ function mountStoryTab(container, ctx) {
     const box = el('section', { class: 'ark-story-section ark-story-scene-picker' });
     const top = el('div', { class: 'ark-story-control-head' });
     top.appendChild(el('h3', { text: '跳转剧情' }));
+    box.appendChild(el('p',{class:'ark-story-current-label',text:VM.routeLabel(route,runtime.data)+' · 第 '+(at+1)+' / '+route.ordered_scene_ids.length+' 幕'}));
     const paused = !!state().ui_settings?.progression_paused;
+    top.appendChild(el('span',{text:paused?'已暂停':'自动推进中',role:'status'}));
     top.appendChild(el('button', { type: 'button', 'aria-pressed': String(paused),
       onclick: () => adapter.setUiSettings({ progression_paused: !paused }) },
       paused ? '恢复自动推进' : '暂停自动推进'));
@@ -7159,8 +7180,10 @@ function mountStoryTab(container, ctx) {
     }
     stack.appendChild(el('h3', { class: 'ark-story-scene', text: c.scene_title }));
     if (c.corpus) {
-      stack.appendChild(el('div', { class: 'ark-story-goal', text: c.corpus.display + '｜下一步：' + c.corpus.next_step }));
-      stack.appendChild(el('div', { class: 'ark-story-note', text: '当段原文：' + (c.corpus.source_file || '暂无') + '｜' + (c.corpus.source_locator || '') + '｜' + c.corpus.material_status + (c.corpus.speakers && c.corpus.speakers.length ? '｜人物：' + c.corpus.speakers.join('、') : '') }));
+      const source=el('details',{class:'ark-story-source-details'});
+      source.appendChild(el('summary',{text:'本幕来源'}));
+      source.appendChild(el('p',{text:(c.corpus.source_file||'暂无')+' '+(c.corpus.source_locator||'')}));
+      stack.appendChild(source);
     }
     if (c.corpus_restore && c.corpus_restore.needs_manual_choice && !readonly) {
       const restore = el('div', { class: 'ark-story-goal', role: 'alert' });
@@ -7188,7 +7211,7 @@ function mountStoryTab(container, ctx) {
     main.appendChild(stack);
     const links=el('div',{class:'ark-story-actions'});
     for(const [id,label] of [['summary','查看完整剧情摘要'],['portraits','查看角色立绘']])links.appendChild(el('button',{type:'button',onclick:()=>{pageMode=id;refresh();}},label));
-    if (!readonly) main.appendChild(links);
+    if (!readonly) main.insertBefore(links,main.firstChild);
     return main;
   }
 
@@ -7532,6 +7555,7 @@ function mountStoryTab(container, ctx) {
     if (event.reason === 'reload') {
       operationId++; pending = false; errorMessage = '';
       selectedSnapshotId = null; previewRouteId = null; previewSceneId = null;
+      renderedKey=null;scrollPositions.clear();
       selectedGroupId = null; selectedEntryId = null;
       pageMode = state().active_route ? 'current' : 'catalog';
     }
@@ -7599,6 +7623,10 @@ function renderTurnStatusInto(container, status, adapter) {
   bar.appendChild(el('span', { class: 'ark-ss-clock' }, [icon('schedule'), (status.context_kind === 'memory' ? '回忆时间：' : '') + clockText]));
   if (status.navigation_label) bar.appendChild(el('span', { class: 'ark-ss-progress', text: status.navigation_label }));
   bar.appendChild(el('span', { class: 'ark-ss-progress', text: (status.route_label || '') + ' · ' + (status.progress_label || '') }));
+  if (adapter?.getState().active_route) {
+    const paused=!!adapter.getState().ui_settings?.progression_paused;
+    bar.appendChild(el('strong',{class:'ark-ss-pause',text:paused?'已暂停':'自动推进中'}));
+  }
   const cast = el('span', { class: 'ark-ss-cast' });
   for (const c of (status.cast || []).slice(0, 6)) cast.appendChild(faceNode(c));
   for (const c of (status.memory_cast || []).slice(0, 3)) cast.appendChild(faceNode(c));
@@ -7738,7 +7766,7 @@ const scope = roots + roots;
 const text = ':where(:not([class*="material-symbols"]):not([class*="material-icons"]))';
 const TYPOGRAPHY_CSS = `
 ${scope}{--font-body:SimHei,"黑体","Microsoft YaHei",sans-serif;--font-display:var(--font-body)}
-${scope}${text},${scope} *${text}{font-family:SimHei,"黑体","Microsoft YaHei",sans-serif!important;font-size:16px!important;font-weight:400!important;line-height:1.65!important}
+${scope}${text},${scope} *${text}{font-family:var(--ark-font,system-ui,"Microsoft YaHei",sans-serif)!important;font-size:var(--ark-font-size,16px)!important;font-weight:var(--ark-font-weight,600)!important;line-height:1.65!important}
 ${scope} :is(h1,h2,.ark-story-title,.ark-console-heading){font-size:24px!important;line-height:1.35!important}
 ${scope} :is(h3,.ark-story-scene){font-size:20px!important;line-height:1.4!important}
 ${scope} :is(h4,h5,h6,.ark-story-preview-title,.ark-story-person){font-size:18px!important;line-height:1.45!important}
@@ -7747,14 +7775,48 @@ ${scope} :is(button,select,input,textarea){max-width:100%;min-width:0}
 ${scope} :is(h1,h2,h3,h4,h5,h6,p){overflow-wrap:anywhere}
 `;
 function mountTypography(doc) {
+  doc = doc.head?.ownerDocument || doc;
   if (doc.__ARK_PLUGIN_TYPOGRAPHY__) return doc.__ARK_PLUGIN_TYPOGRAPHY__;
   const style = doc.createElement('style');
   style.id = 'ark-plugin-typography';
   style.textContent = TYPOGRAPHY_CSS;
   doc.head.appendChild(style);
+  const theme = doc.createElement('style');
+  theme.id='ark-theme-bridge';doc.head.appendChild(theme);
+  let queued=false;
+  function refreshTheme() {
+    queued=false;
+    if(!theme.isConnected)return;
+    for(const duplicate of doc.querySelectorAll('#ark-theme-bridge'))if(duplicate!==theme)duplicate.remove();
+    const win=doc.defaultView;
+    if(!win || !doc.body)return;
+    const css=win.getComputedStyle(doc.body);
+    const light=/light/.test(doc.documentElement.className+' '+doc.body.className) || css.colorScheme==='light';
+    const value=(primary,secondary,fallback)=>css.getPropertyValue(primary).trim() || css.getPropertyValue(secondary).trim() || fallback;
+    const fg=value('--SmartThemeBodyColor','--color-on-surface',light?'#17232b':'#edf4f6');
+    const bg=value('--SmartThemeBlurTintColor','--color-surface',light?'#f8fafb':'#17232b');
+    const edge=value('--SmartThemeBorderColor','--color-outline-variant',light?'#89969f':'#526873');
+    const accent=value('--SmartThemeQuoteColor','--color-primary',light?'#245969':'#69cdd7');
+    const reference=[...doc.querySelectorAll('summary,button,h3,h4')].find(e=>e.textContent.trim()==='历史回复快照' && !e.closest('#ark-ui-root'));
+    const typography=reference ? win.getComputedStyle(reference) : css;
+    const font=typography.fontFamily || 'system-ui';
+    const fontSize=Math.max(14,reference?parseFloat(typography.fontSize)||14:16);
+    const weight=Math.max(600,parseInt(typography.fontWeight)||600);
+    const selector='#ark-ui-root#ark-ui-root,.ark-story-status.ark-story-status,.ark-story-tab.ark-story-tab,.ark-cb.ark-cb';
+    theme.textContent=selector+'{--ark-font:'+font+';--ark-font-size:'+fontSize+'px;--ark-font-weight:'+weight+
+      ';--color-on-surface:'+fg+';--color-on-surface-variant:'+fg+';--color-surface:'+bg+
+      ';--color-surface-container:'+bg+';--color-surface-container-low:'+bg+';--color-surface-container-high:'+bg+
+      ';--color-outline-variant:'+edge+';--color-primary:'+accent+';--color-on-primary:'+fg+';}'+
+      '#ark-ui-root .ark-primary{background:var(--color-surface-container)!important;color:var(--color-on-surface)!important;border:2px solid var(--color-primary)!important;}';
+    theme.textContent=theme.textContent.replace(/(--[a-z-]+:[^;{}]+);/g,'$1!important;');
+  }
+  const observer=new (doc.defaultView.MutationObserver)(()=>{if(!queued){queued=true;Promise.resolve().then(refreshTheme);}});
+  for(const node of [doc.body,doc.documentElement])if(node)observer.observe(node,{attributes:true,attributeFilter:['class','style']});
+  refreshTheme();
   const handle = {
-    refresh() {},
+    refresh: refreshTheme,
     stop() {
+      observer.disconnect();theme.remove();
       if (style.parentNode) style.parentNode.removeChild(style);
       if (doc.__ARK_PLUGIN_TYPOGRAPHY__ === handle) delete doc.__ARK_PLUGIN_TYPOGRAPHY__;
     }
@@ -7775,7 +7837,7 @@ __def("ui/CharacterBookPanel",function(module,exports,require){
 // 挂在原世界书入口（worldbook_entrance.js 找到宿主），只通过 manager 读写当前存档副本。
 
 const PANEL_CSS = `
-.ark-cb{--cb-fg:#e8f2f7;--cb-bg:#101a20;--cb-panel:#16242c;--cb-line:#3d5561;--cb-accent:#62cdd2;--cb-muted:#9fb4c0;box-sizing:border-box;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;background:var(--cb-bg);color:var(--cb-fg);font:16px/1.5 var(--font-body,system-ui,"Microsoft YaHei",sans-serif);position:relative}
+.ark-cb{--cb-fg:var(--color-on-surface,#e8f2f7);--cb-bg:var(--color-surface,#101a20);--cb-panel:var(--color-surface-container,#16242c);--cb-line:var(--color-outline-variant,#3d5561);--cb-accent:var(--color-primary,#62cdd2);--cb-muted:var(--color-on-surface-variant,#9fb4c0);box-sizing:border-box;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;background:var(--cb-bg);color:var(--cb-fg);font:16px/1.5 var(--font-body,system-ui,"Microsoft YaHei",sans-serif);position:relative}
 .ark-cb *{box-sizing:border-box}
 .ark-cb button{font:inherit;color:inherit;background:var(--cb-panel);border:1px solid var(--cb-line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer}
 .ark-cb button:focus-visible{outline:2px solid var(--cb-accent);outline-offset:2px}
@@ -7800,7 +7862,7 @@ const PANEL_CSS = `
 .ark-cb-card[aria-current=true]{border-color:var(--cb-accent)}
 .ark-cb-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;background:#0c1419}
 .ark-cb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;color:#3d5561}
-.ark-cb-name{position:relative;z-index:2;width:100%;padding:16px 8px 8px;text-align:left;background:linear-gradient(to top,rgba(6,12,16,.95) 30%,rgba(6,12,16,.55) 70%,transparent);font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ark-cb-name{color:#fff;position:relative;z-index:2;width:100%;padding:16px 8px 8px;text-align:left;background:linear-gradient(to top,rgba(6,12,16,.95) 30%,rgba(6,12,16,.55) 70%,transparent);font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ark-cb-meta{position:absolute;top:6px;left:6px;right:6px;z-index:2;display:flex;gap:4px;flex-wrap:wrap;font-size:11px}
 .ark-cb-tag{padding:1px 6px;border-radius:999px;background:rgba(6,12,16,.78);border:1px solid rgba(255,255,255,.16)}
 .ark-cb-tag.warn{border-color:#c98a2a;color:#f0b354}

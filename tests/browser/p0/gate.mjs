@@ -140,7 +140,7 @@ try {
         bodyOverflow: document.body.style.overflow };
     });
     assert('A19 console is fixed and disables pinch or horizontal dragging',
-      fixed.top === 0 && fixed.left === 0 && fixed.resize === 'none' && fixed.touch === 'pan-y' && fixed.bodyOverflow === 'hidden', fixed);
+      fixed.top === 0 && fixed.left === 0 && fixed.resize === 'none' && fixed.touch === 'pan-x pan-y' && fixed.bodyOverflow === 'hidden', fixed);
     await clickTab(page, '角色');
     const closed = await toggle(page);
     assert('A5 toggle closes console', closed === 'none', { display: closed });
@@ -175,6 +175,18 @@ try {
     await page.waitForFunction(() => document.querySelector('.ark-save-page')?.textContent.includes('还没有专属角色'));
     assert('switching chats clears the previous entry', await entry.count()===0);
     await page.evaluate(() => { delete window.__ARK_COPY_WORLDBOOK__; });
+    const themed=await page.evaluate(async()=>{
+      document.body.style.setProperty('--SmartThemeBodyColor','#112233');
+      document.body.style.setProperty('--SmartThemeBlurTintColor','#f4f5f6');
+      document.body.style.setProperty('--SmartThemeBorderColor','#8899aa');
+      await new Promise(r=>setTimeout(r,50));
+      const root=document.querySelector('#ark-ui-root');
+      return {foreground:getComputedStyle(root).color,background:getComputedStyle(root).backgroundColor,
+        weight:getComputedStyle(root.querySelector('button')).fontWeight,
+        bridges:document.querySelectorAll('#ark-theme-bridge').length};
+    });
+    assert('live host theme reaches console with bold readable text',
+      themed.foreground==='rgb(17, 34, 51)' && themed.background==='rgb(244, 245, 246)' && Number(themed.weight)>=600 && themed.bridges===1,themed);
     const closed2 = await toggle(page);
     assert('A11 console closes after switch', closed2 === 'none', { display: closed2 });
     assert('A12 no vue render errors', after.vueErrors === 0, { errors: await page.evaluate(() => (window.__vueErrors || []).slice(0, 3)) });

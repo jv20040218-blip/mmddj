@@ -6,7 +6,7 @@ const scope = roots + roots;
 const text = ':where(:not([class*="material-symbols"]):not([class*="material-icons"]))';
 const TYPOGRAPHY_CSS = `
 ${scope}{--font-body:SimHei,"黑体","Microsoft YaHei",sans-serif;--font-display:var(--font-body)}
-${scope}${text},${scope} *${text}{font-family:SimHei,"黑体","Microsoft YaHei",sans-serif!important;font-size:16px!important;font-weight:400!important;line-height:1.65!important}
+${scope}${text},${scope} *${text}{font-family:var(--ark-font,system-ui,"Microsoft YaHei",sans-serif)!important;font-size:var(--ark-font-size,16px)!important;font-weight:var(--ark-font-weight,600)!important;line-height:1.65!important}
 ${scope} :is(h1,h2,.ark-story-title,.ark-console-heading){font-size:24px!important;line-height:1.35!important}
 ${scope} :is(h3,.ark-story-scene){font-size:20px!important;line-height:1.4!important}
 ${scope} :is(h4,h5,h6,.ark-story-preview-title,.ark-story-person){font-size:18px!important;line-height:1.45!important}
@@ -15,14 +15,48 @@ ${scope} :is(button,select,input,textarea){max-width:100%;min-width:0}
 ${scope} :is(h1,h2,h3,h4,h5,h6,p){overflow-wrap:anywhere}
 `;
 function mountTypography(doc) {
+  doc = doc.head?.ownerDocument || doc;
   if (doc.__ARK_PLUGIN_TYPOGRAPHY__) return doc.__ARK_PLUGIN_TYPOGRAPHY__;
   const style = doc.createElement('style');
   style.id = 'ark-plugin-typography';
   style.textContent = TYPOGRAPHY_CSS;
   doc.head.appendChild(style);
+  const theme = doc.createElement('style');
+  theme.id='ark-theme-bridge';doc.head.appendChild(theme);
+  let queued=false;
+  function refreshTheme() {
+    queued=false;
+    if(!theme.isConnected)return;
+    for(const duplicate of doc.querySelectorAll('#ark-theme-bridge'))if(duplicate!==theme)duplicate.remove();
+    const win=doc.defaultView;
+    if(!win || !doc.body)return;
+    const css=win.getComputedStyle(doc.body);
+    const light=/light/.test(doc.documentElement.className+' '+doc.body.className) || css.colorScheme==='light';
+    const value=(primary,secondary,fallback)=>css.getPropertyValue(primary).trim() || css.getPropertyValue(secondary).trim() || fallback;
+    const fg=value('--SmartThemeBodyColor','--color-on-surface',light?'#17232b':'#edf4f6');
+    const bg=value('--SmartThemeBlurTintColor','--color-surface',light?'#f8fafb':'#17232b');
+    const edge=value('--SmartThemeBorderColor','--color-outline-variant',light?'#89969f':'#526873');
+    const accent=value('--SmartThemeQuoteColor','--color-primary',light?'#245969':'#69cdd7');
+    const reference=[...doc.querySelectorAll('summary,button,h3,h4')].find(e=>e.textContent.trim()==='历史回复快照' && !e.closest('#ark-ui-root'));
+    const typography=reference ? win.getComputedStyle(reference) : css;
+    const font=typography.fontFamily || 'system-ui';
+    const fontSize=Math.max(14,reference?parseFloat(typography.fontSize)||14:16);
+    const weight=Math.max(600,parseInt(typography.fontWeight)||600);
+    const selector='#ark-ui-root#ark-ui-root,.ark-story-status.ark-story-status,.ark-story-tab.ark-story-tab,.ark-cb.ark-cb';
+    theme.textContent=selector+'{--ark-font:'+font+';--ark-font-size:'+fontSize+'px;--ark-font-weight:'+weight+
+      ';--color-on-surface:'+fg+';--color-on-surface-variant:'+fg+';--color-surface:'+bg+
+      ';--color-surface-container:'+bg+';--color-surface-container-low:'+bg+';--color-surface-container-high:'+bg+
+      ';--color-outline-variant:'+edge+';--color-primary:'+accent+';--color-on-primary:'+fg+';}'+
+      '#ark-ui-root .ark-primary{background:var(--color-surface-container)!important;color:var(--color-on-surface)!important;border:2px solid var(--color-primary)!important;}';
+    theme.textContent=theme.textContent.replace(/(--[a-z-]+:[^;{}]+);/g,'$1!important;');
+  }
+  const observer=new (doc.defaultView.MutationObserver)(()=>{if(!queued){queued=true;Promise.resolve().then(refreshTheme);}});
+  for(const node of [doc.body,doc.documentElement])if(node)observer.observe(node,{attributes:true,attributeFilter:['class','style']});
+  refreshTheme();
   const handle = {
-    refresh() {},
+    refresh: refreshTheme,
     stop() {
+      observer.disconnect();theme.remove();
       if (style.parentNode) style.parentNode.removeChild(style);
       if (doc.__ARK_PLUGIN_TYPOGRAPHY__ === handle) delete doc.__ARK_PLUGIN_TYPOGRAPHY__;
     }

@@ -1,6 +1,6 @@
 'use strict';
 const STORY_CSS = `
-.ark-story-tab{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:20px clamp(12px,3vw,36px);width:100%;height:100%;min-height:0;overflow-y:auto;color:var(--color-on-surface,#dce8ed);font:400 16px/1.65 SimHei,"黑体","Microsoft YaHei",sans-serif}
+.ark-story-tab{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:20px clamp(12px,3vw,36px);width:100%;height:100%;min-height:0;overflow-y:auto;color:var(--color-on-surface,#dce8ed);font:600 16px/1.65 var(--font-body,system-ui,"Microsoft YaHei",sans-serif)}
 .ark-story-tab *{box-sizing:border-box;min-width:0}
 .ark-story-tab :is(h2,h3,h4,p){margin:0;overflow-wrap:anywhere}
 .ark-story-tab h2{font-size:24px;font-weight:400}
@@ -82,6 +82,14 @@ const STORY_CSS = `
 .ark-story-tab .ark-story-control-head button[aria-pressed=true]{border:2px solid currentColor}
 .ark-story-tab .ark-story-legacy{border-top:1px solid var(--color-outline-variant,#526873);padding-block:8px}
 .ark-story-tab .ark-story-legacy button{margin:4px}
+.ark-story-tab select,.ark-story-tab select option{background:#fff!important;color:#17232b!important}
+.ark-story-tab .ark-story-preview-scene{padding:14px 0;border-bottom:1px solid var(--color-outline-variant,#526873)}
+.ark-story-tab .ark-story-preview-scene h4{margin:0 0 8px}
+.ark-story-tab .ark-story-preview-scene p{line-height:1.65}
+.ark-story-tab .ark-story-preview>.ark-story-actions{position:sticky;bottom:0;background:var(--color-surface,#17232b);padding:10px;border-top:1px solid var(--color-outline-variant,#526873);z-index:2}
+.ark-story-tab .ark-story-actions button{min-height:44px}
+.ark-story-tab .ark-story-switcher{margin:0}
+.ark-story-tab .ark-story-current-label{margin:0}
 `;
 
 function el(tag, props, children) {

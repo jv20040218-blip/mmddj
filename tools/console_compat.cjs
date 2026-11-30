@@ -19,7 +19,7 @@ const CONSOLE_LAYOUT_CSS = `
 #ark-ui-root .ark-save-heading{display:flex;align-items:center;justify-content:space-between}
 #ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}
 #ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}
-#ark-ui-root.ark-console-fullscreen{max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-y!important;overscroll-behavior:none!important}
+#ark-ui-root.ark-console-fullscreen{max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-x pan-y!important;overscroll-behavior:none!important}
 #ark-ui-root.ark-console-fullscreen .ark-console-main{overflow:hidden!important;touch-action:pan-y}
 #ark-ui-root.ark-console-fullscreen .ark-console-content *{resize:none}
 #ark-ui-root.ark-console-fullscreen .ark-story-tab{max-width:100%;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}
@@ -62,7 +62,7 @@ function createConsoleRenderer(v, ui, panes) {
   function viewportSize(){
     const d=ui.root.value?.ownerDocument||doc;
     const w=Math.round(scope.innerWidth||d.documentElement?.clientWidth||0);
-    const ht=Math.round(scope.innerHeight||d.documentElement?.clientHeight||0);
+    const ht=Math.round(scope.visualViewport?.height||scope.innerHeight||d.documentElement?.clientHeight||0);
     return {w,ht};
   }
   function fit(){
@@ -71,7 +71,7 @@ function createConsoleRenderer(v, ui, panes) {
     if(!w||!ht)return false;
     try{if(root.parentElement!==d.body)d.body.appendChild(root);}catch(_){}
     const set=(property,value)=>root.style.setProperty(property,value,'important');
-    set('position','fixed');set('top','0');set('left','0');set('right','auto');set('bottom','auto');
+    set('position','fixed');set('top',(scope.visualViewport?.offsetTop||0)+'px');set('left','0');set('right','auto');set('bottom','auto');
     set('width',w+'px');set('height',ht+'px');
     set('max-width','none');set('max-height','none');set('transform','none');
     return true;
@@ -128,7 +128,8 @@ function createConsoleRenderer(v, ui, panes) {
   const archivePage = {
     setup() {
       const rows = v.shallowRef([]), message = v.ref('正在读取本存档…');
-      let request = 0, unsubscribe;
+      let request = 0, unsubscribe, saveKey = null;
+      const expanded = new Set();
       async function refreshEntries() {
         const ticket = ++request;
         if (!ui.visible.value) return;
@@ -140,6 +141,7 @@ function createConsoleRenderer(v, ui, panes) {
           const host = plugin?.host;
           if (!host) throw Error('专属条目扩展尚未就绪');
           const identity = host.identity();
+          if(saveKey!==identity.key){saveKey=identity.key;expanded.clear();}
           if (!identity.chat) throw Error('请先打开聊天');
           const pointer = await host.prepare(identity.chat);
           if (ticket !== request || host.identity().key !== identity.key) return;
@@ -166,7 +168,7 @@ function createConsoleRenderer(v, ui, panes) {
       return () => h('section', {class:'ark-save-page'}, [
         h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新')]),
         message.value ? h('p',{role:'status'},message.value) : null,
-        ...rows.value.map(r => h('details',{key:r.id},[h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),h('p',null,r.text)]))
+        ...rows.value.map(r => h('details',{key:r.id,open:expanded.has(r.id),onToggle:e=>{if(e.target.open)expanded.add(r.id);else expanded.delete(r.id);}},[h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),h('p',null,r.text)]))
       ]);
     }
   };

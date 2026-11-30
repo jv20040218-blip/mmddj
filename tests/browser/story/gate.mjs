@@ -162,6 +162,25 @@ try {
   assert('S13 时间啊向前 reachable from its country', others.hasUrsus && others.hasEntry, { hasUrsus: others.hasUrsus, hasEntry: others.hasEntry });
   assert('S14 one primary spine instead of dozens of flat routes', others.routes.filter(t => /游戏顺序总线/.test(t)).length === 1 && others.routes.length === 1 && others.routes[0].includes('136幕'), { routes: others.routes });
   assert('S15 old/compat routes stay reachable in the advanced fold', others.folded && others.folds.some(t => /旧线路/.test(t)) && ['塔露拉','赫拉格'].every(n => others.grid.includes(n)), { folds: others.folds });
+  await page.evaluate(()=>{
+    window.__fullReads=0;
+    const original=window.__runtime.corpusFullText;
+    window.__runtime.corpusFullText=(...a)=>{window.__fullReads++;return original(...a);};
+  });
+  await page.setViewportSize({width:533,height:723});
+  await page.screenshot({path:path.join(ROOT,'../ui-chapter-533.png')});
+  await page.locator('.ark-story-routeentry > button').first().click();
+  assert('full preview shows all 136 summaries',await page.locator('.ark-story-preview-scene').count()===136);
+  assert('preview does not load long originals',await page.evaluate(()=>window.__fullReads)===0);
+  await page.locator('.ark-story-preview-scene summary').first().click();
+  await page.waitForTimeout(100);
+  assert('expanding one scene loads exactly one original',await page.evaluate(()=>window.__fullReads)===1);
+  await page.locator('.ark-story-preview-scene').last().getByRole('button',{name:'选择此幕',exact:true}).click();
+  assert('chosen last scene has explicit enter action',await page.getByRole('button',{name:'从第 136 幕进入（不自动生成）',exact:true}).count()===1);
+  await page.evaluate(()=>{document.querySelector('.ark-story-tab').scrollTop=0;});
+  await page.screenshot({path:path.join(ROOT,'../ui-preview-533.png')});
+  assert('tablet preview has no horizontal overflow',await page.evaluate(()=>document.querySelector('.ark-story-tab').scrollWidth<=533));
+
 } catch (e) {
   assert('gate completed', false, String(e && e.message).slice(0, 400));
 } finally {

@@ -35,6 +35,7 @@ function isGenericActor(id) { return /^spk_/.test(String(id || '')); }
 // 路线显示名（与 viewmodel.routeLabel 同语义，核心层自足）。
 function routeLabel(route, data) {
   if (!route) return '未选线';
+  if (route.line_code === 'game_order') return '游戏顺序总线';
   if (route.display_label) return route.display_label;
   if (route.quality === 'official_complete' || route.line_code === 'official_complete') return '完整线';
   if (route.source_kind === 'prts_official' && route.line_code === 'main' && !(route.focus_actor_ids || []).length) return '完整线';

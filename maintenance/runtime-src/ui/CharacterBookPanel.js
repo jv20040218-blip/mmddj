@@ -4,7 +4,7 @@
 // 挂在原世界书入口（worldbook_entrance.js 找到宿主），只通过 manager 读写当前存档副本。
 
 const PANEL_CSS = `
-.ark-cb{--cb-fg:#e8f2f7;--cb-bg:#101a20;--cb-panel:#16242c;--cb-line:#3d5561;--cb-accent:#62cdd2;--cb-muted:#9fb4c0;box-sizing:border-box;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;background:var(--cb-bg);color:var(--cb-fg);font:16px/1.5 var(--font-body,system-ui,"Microsoft YaHei",sans-serif);position:relative}
+.ark-cb{--cb-fg:var(--color-on-surface,#e8f2f7);--cb-bg:var(--color-surface,#101a20);--cb-panel:var(--color-surface-container,#16242c);--cb-line:var(--color-outline-variant,#3d5561);--cb-accent:var(--color-primary,#62cdd2);--cb-muted:var(--color-on-surface-variant,#9fb4c0);box-sizing:border-box;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;background:var(--cb-bg);color:var(--cb-fg);font:16px/1.5 var(--font-body,system-ui,"Microsoft YaHei",sans-serif);position:relative}
 .ark-cb *{box-sizing:border-box}
 .ark-cb button{font:inherit;color:inherit;background:var(--cb-panel);border:1px solid var(--cb-line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer}
 .ark-cb button:focus-visible{outline:2px solid var(--cb-accent);outline-offset:2px}
@@ -29,7 +29,7 @@ const PANEL_CSS = `
 .ark-cb-card[aria-current=true]{border-color:var(--cb-accent)}
 .ark-cb-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;background:#0c1419}
 .ark-cb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;color:#3d5561}
-.ark-cb-name{position:relative;z-index:2;width:100%;padding:16px 8px 8px;text-align:left;background:linear-gradient(to top,rgba(6,12,16,.95) 30%,rgba(6,12,16,.55) 70%,transparent);font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ark-cb-name{color:#fff;position:relative;z-index:2;width:100%;padding:16px 8px 8px;text-align:left;background:linear-gradient(to top,rgba(6,12,16,.95) 30%,rgba(6,12,16,.55) 70%,transparent);font-weight:600;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ark-cb-meta{position:absolute;top:6px;left:6px;right:6px;z-index:2;display:flex;gap:4px;flex-wrap:wrap;font-size:11px}
 .ark-cb-tag{padding:1px 6px;border-radius:999px;background:rgba(6,12,16,.78);border:1px solid rgba(255,255,255,.16)}
 .ark-cb-tag.warn{border-color:#c98a2a;color:#f0b354}

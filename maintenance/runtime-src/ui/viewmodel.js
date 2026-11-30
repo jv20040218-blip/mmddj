@@ -100,7 +100,7 @@ function buildRoutePreview(runtime, routeId, opts) {
     const actorIds = scene && scene.focus_actor_ids && scene.focus_actor_ids.length ? scene.focus_actor_ids : route.focus_actor_ids || [];
     // 预览默认只给梗概；展开时由文本节点渲染该幕完整原文、人物与来源。打开预览不启动生成。
     const node = runtime.corpusNodeForScene ? runtime.corpusNodeForScene(sid) : null;
-    const full = node && runtime.corpusFullText ? runtime.corpusFullText(node.node_id) : null;
+    const full = !opts?.overviewOnly && node && runtime.corpusFullText ? runtime.corpusFullText(node.node_id) : null;
     const authored = playerSummary(runtime, routeId, sid);
     return {
       index, scene_id: sid,

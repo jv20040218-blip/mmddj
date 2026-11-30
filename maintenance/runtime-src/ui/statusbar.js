@@ -50,6 +50,10 @@ function renderTurnStatusInto(container, status, adapter) {
   bar.appendChild(el('span', { class: 'ark-ss-clock' }, [icon('schedule'), (status.context_kind === 'memory' ? '回忆时间：' : '') + clockText]));
   if (status.navigation_label) bar.appendChild(el('span', { class: 'ark-ss-progress', text: status.navigation_label }));
   bar.appendChild(el('span', { class: 'ark-ss-progress', text: (status.route_label || '') + ' · ' + (status.progress_label || '') }));
+  if (adapter?.getState().active_route) {
+    const paused=!!adapter.getState().ui_settings?.progression_paused;
+    bar.appendChild(el('strong',{class:'ark-ss-pause',text:paused?'已暂停':'自动推进中'}));
+  }
   const cast = el('span', { class: 'ark-ss-cast' });
   for (const c of (status.cast || []).slice(0, 6)) cast.appendChild(faceNode(c));
   for (const c of (status.memory_cast || []).slice(0, 3)) cast.appendChild(faceNode(c));
