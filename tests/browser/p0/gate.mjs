@@ -177,16 +177,16 @@ try {
     await page.evaluate(() => { delete window.__ARK_COPY_WORLDBOOK__; });
     const themed=await page.evaluate(async()=>{
       document.body.style.setProperty('--SmartThemeBodyColor','#112233');
-      document.body.style.setProperty('--SmartThemeBlurTintColor','#f4f5f6');
+      document.body.style.setProperty('--SmartThemeBlurTintColor','rgba(244,245,246,0.3)');
       document.body.style.setProperty('--SmartThemeBorderColor','#8899aa');
       await new Promise(r=>setTimeout(r,50));
       const root=document.querySelector('#ark-ui-root');
       return {foreground:getComputedStyle(root).color,background:getComputedStyle(root).backgroundColor,
         weight:getComputedStyle(root.querySelector('button')).fontWeight,
-        bridges:document.querySelectorAll('#ark-theme-bridge').length};
+        bridges:document.querySelectorAll('#ark-theme-bridge').length,opacity:getComputedStyle(root).opacity,border:getComputedStyle(root.querySelector('h3')).borderTopWidth};
     });
     assert('live host theme reaches console with bold readable text',
-      themed.foreground==='rgb(17, 34, 51)' && themed.background==='rgb(244, 245, 246)' && Number(themed.weight)>=600 && themed.bridges===1,themed);
+      themed.foreground==='rgb(17, 34, 51)' && themed.background==='rgb(244, 245, 246)' && Number(themed.weight)>=600 && themed.bridges===1 && themed.opacity==='1' && themed.border==='1px',themed);
     const closed2 = await toggle(page);
     assert('A11 console closes after switch', closed2 === 'none', { display: closed2 });
     assert('A12 no vue render errors', after.vueErrors === 0, { errors: await page.evaluate(() => (window.__vueErrors || []).slice(0, 3)) });

@@ -370,7 +370,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="908735180949";
+globalThis.__ARK_STORY_BUILD__="a96258ee3a29";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -7782,6 +7782,15 @@ ${scope} :is(h4,h5,h6,.ark-story-preview-title,.ark-story-person){font-size:18px
 ${scope} :is(button,select,summary){min-height:44px!important}
 ${scope} :is(button,select,input,textarea){max-width:100%;min-width:0}
 ${scope} :is(h1,h2,h3,h4,h5,h6,p){overflow-wrap:anywhere}
+#ark-ui-root#ark-ui-root,.ark-story-tab.ark-story-tab,.ark-story-status.ark-story-status,.ark-cb.ark-cb{opacity:1!important;background-color:var(--color-surface,#17232b)!important}
+#ark-ui-root :is(h1,h2,h3,h4,h5,h6,p,pre,.ark-story-note,.ark-story-goal,.ark-story-next,.ark-story-meta,.ark-story-person-state,.ark-cb-hint,.ark-cb-kv,.ark-cb-scope,.ark-cb-count),.ark-story-status :is(.ark-ss-clock,.ark-ss-progress,.ark-ss-pause){
+ box-sizing:border-box;border:1px solid var(--color-outline-variant,#718694)!important;border-radius:6px;padding:6px 9px;background-color:var(--color-surface-container,#17232b)!important;opacity:1!important;overflow-wrap:anywhere;min-width:0
+}
+#ark-ui-root :is(h1,h2,h3,h4,h5,h6){border-inline-start:3px solid var(--color-primary,#69cdd7)!important}
+#ark-ui-root :is(button,select,input,textarea){opacity:1!important}
+#ark-ui-root button:disabled{border-style:dashed!important}
+#ark-ui-root .ark-cb-name{background:#101a20!important;border-top:1px solid #8da4b1!important;color:#fff!important}
+
 `;
 function mountTypography(doc) {
   doc = doc.head?.ownerDocument || doc;
@@ -7803,8 +7812,18 @@ function mountTypography(doc) {
     const light=/light/.test(doc.documentElement.className+' '+doc.body.className) || css.colorScheme==='light';
     const value=(primary,secondary,fallback)=>css.getPropertyValue(primary).trim() || css.getPropertyValue(secondary).trim() || fallback;
     const fg=value('--SmartThemeBodyColor','--color-on-surface',light?'#17232b':'#edf4f6');
-    const bg=value('--SmartThemeBlurTintColor','--color-surface',light?'#f8fafb':'#17232b');
-    const edge=value('--SmartThemeBorderColor','--color-outline-variant',light?'#89969f':'#526873');
+    const opaqueColor=(color,fallback)=>{
+      const canvas=doc.createElement('canvas');canvas.width=canvas.height=1;
+      const ctx=canvas.getContext('2d');if(!ctx)return fallback;
+      ctx.fillStyle=color;
+      const rgba=/^rgba\(([^,]+),([^,]+),([^,]+),\s*([\d.]+)\)$/.exec(ctx.fillStyle);
+      if(rgba)return Number(rgba[4])>0?'rgb('+rgba.slice(1,4).join(',')+')':fallback;
+      ctx.fillRect(0,0,1,1);
+      const [r,g,b,alpha]=ctx.getImageData(0,0,1,1).data;
+      return alpha ? 'rgb('+r+', '+g+', '+b+')' : fallback;
+    };
+    const bg=opaqueColor(value('--SmartThemeBlurTintColor','--color-surface',light?'#f8fafb':'#17232b'),light?'#f8fafb':'#17232b');
+    const edge=opaqueColor(value('--SmartThemeBorderColor','--color-outline-variant',light?'#89969f':'#718694'),light?'#89969f':'#718694');
     const accent=value('--SmartThemeQuoteColor','--color-primary',light?'#245969':'#69cdd7');
     const reference=[...doc.querySelectorAll('summary,button,h3,h4')].find(e=>e.textContent.trim()==='历史回复快照' && !e.closest('#ark-ui-root'));
     const typography=reference ? win.getComputedStyle(reference) : css;
