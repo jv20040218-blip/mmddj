@@ -1,0 +1,10 @@
+{
+  "display_name": "酒馆后台操作耗时监测",
+  "version": "1.0.0",
+  "loading_order": 1,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "author": "Ark Story",
+  "auto_update": false
+}

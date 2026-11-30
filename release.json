@@ -105,5 +105,14 @@
     ],
     "not_installed_on_domestic_production": true
   },
-  "released": true
+  "released": true,
+  "monitoring": {
+    "version": "1.0.0",
+    "entry": "extensions/ark-performance-monitor/index.js",
+    "enabled_by_default": true,
+    "retention_hours": 48,
+    "max_records": 60000,
+    "storage": "browser_indexeddb",
+    "model_calls": 0
+  }
 }

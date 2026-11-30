@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><div id="extensions_settings2"></div><button id="api-settings">API设置</button><input value="PRIVATE_TYPED_TEXT"><div id="chat">PRIVATE_CHAT_TEXT</div><script type="module">
+import {installPerformanceMonitor} from '/extensions/ark-performance-monitor/monitor.js';
+window.originalFetch=window.fetch;
+window.installAgain=()=>installPerformanceMonitor(window,{limit:1000});
+window.installAgain(); window.monitorReady=true;
+</script></body></html>
