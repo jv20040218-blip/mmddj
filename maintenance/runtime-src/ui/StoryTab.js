@@ -242,8 +242,14 @@ function mountStoryTab(container, ctx) {
     const route = runtime.data.routeById[active.route_id];
     const at = route.ordered_scene_ids.indexOf(active.scene_id);
     const target = route.ordered_scene_ids[at + 1] || active.scene_id;
-    const box = el('details', { class: 'ark-story-section ark-story-scene-picker' });
-    box.appendChild(el('summary', { text: '跳转剧情' }));
+    const box = el('section', { class: 'ark-story-section ark-story-scene-picker' });
+    const top = el('div', { class: 'ark-story-control-head' });
+    top.appendChild(el('h3', { text: '跳转剧情' }));
+    const paused = !!state().ui_settings?.progression_paused;
+    top.appendChild(el('button', { type: 'button', 'aria-pressed': String(paused),
+      onclick: () => adapter.setUiSettings({ progression_paused: !paused }) },
+      paused ? '恢复自动推进' : '暂停自动推进'));
+    box.appendChild(top);
     const controls = el('div', { class: 'ark-story-scene-controls' });
     const choose = el('select', { 'aria-label': '跳转目标幕' });
     for (const [index, id] of route.ordered_scene_ids.entries()) {
@@ -258,7 +264,7 @@ function mountStoryTab(container, ctx) {
       onclick: () => jump(active.route_id, choose.value) }, '确认跳转'));
     box.appendChild(controls);
     box.appendChild(el('p', { class: 'ark-story-note',
-      text: '默认选择下一幕，也可指定任意幕。确认后切换位置；略过的内容不补记为完成。仅自由阅读生成的原文不发送给模型，你的发言和正常回复始终保留。' }));
+      text: '可直接选择任意幕。跳过的幕不会记为已完成。' }));
     return box;
   }
 
@@ -288,7 +294,7 @@ function mountStoryTab(container, ctx) {
     }
     const guide = el('div', { class: 'ark-story-playguide', role: 'note' });
     guide.appendChild(el('strong', { text: '如何推进：' }));
-    guide.appendChild(document.createTextNode('在酒馆聊天框正常行动或对话。AI 每次只续一轮；当“' + c.goal + '”确实达成后，系统自动进入下一幕，无需手动切换。'));
+    guide.appendChild(document.createTextNode(state().ui_settings?.progression_paused ? '自动推进已暂停。可继续和角色对话，恢复后从当前幕继续判定。' : '在酒馆聊天框正常行动或对话。AI 每次只续一轮；当“' + c.goal + '”确实达成后，系统自动进入下一幕，无需手动切换。'));
     if (!readonly) stack.appendChild(guide);
     if (c.path) stack.appendChild(el('div', { class: 'ark-story-path', text: c.path }));
     if (c.narrative) stack.appendChild(el('p', { class: 'ark-story-narrative', text: c.narrative }));
@@ -416,12 +422,22 @@ function mountStoryTab(container, ctx) {
     const display = (runtime.data.navigation && runtime.data.navigation.route_display && runtime.data.navigation.route_display.stories) || {};
     const rec = display[storyId] || null;
     const byId = new Map((routes || []).map(r => [r.route_id, r]));
-    if (!rec) return { primary: (routes || [])[0] || null, perspectives: [], extra: (routes || []).slice(1), rec: null };
-    const primary = byId.get(rec.primary_route_ref) || (routes || [])[0] || null;
-    const perspectives = (rec.curated_perspectives || []).map(p => {
-      const r = byId.get(p.route_id);
-      return r ? { route_id: r.route_id, label: p.label || r.label, node_count: r.node_count, note: p.note || '' } : null;
-    }).filter(Boolean);
+    const prior = byId.get(rec?.primary_route_ref);
+    const primary = (routes || []).find(r => runtime.data.routeById[r.route_id]?.line_code === 'game_order') || prior || routes?.[0];
+    const listed = new Map();
+    const add = (ref) => {
+      const r = byId.get(ref?.route_id);
+      if (r && r !== primary) listed.set(r.route_id, { ...r, label: ref.label || r.label, note: ref.note });
+    };
+    if (prior && prior !== primary && /线$/.test(prior.label) && !/完整|年表|游戏顺序/.test(prior.label)) add(prior);
+    for (const r of routes || []) {
+      const route = runtime.data.routeById[r.route_id];
+      if (['main_core','main_side'].includes(route?.reading_role)) add(r);
+    }
+    for (const p of rec?.curated_perspectives || []) {
+      if (runtime.data.routeById[p.route_id]?.reading_role !== 'compatibility') add(p);
+    }
+    const perspectives = [...listed.values()];
     const used = new Set([primary && primary.route_id].concat(perspectives.map(p => p.route_id)).filter(Boolean));
     return { primary, perspectives, extra: (routes || []).filter(r => !used.has(r.route_id)), rec };
   }
@@ -430,26 +446,27 @@ function mountStoryTab(container, ctx) {
     const choice = routeChoices(routes, storyId);
     const wrap = el('div', { class: 'ark-story-routeentry' });
     if (choice.primary) {
-      wrap.appendChild(el('button', { type: 'button', class: 'ark-primary', title: '查看全部' + choice.primary.node_count + '幕，确认后才进入', onclick: () => openPreview(choice.primary.route_id) },
-        [icon('menu_book'), '完整剧情｜' + choice.primary.label + ' · ' + choice.primary.node_count + '幕', materialBadge(choice.primary.route_id)]));
+      const r = choice.primary;
+      const gameOrder = runtime.data.routeById[r.route_id]?.line_code === 'game_order';
+      wrap.appendChild(el('button', { type: 'button', class: 'ark-primary ark-story-spine',
+        onclick: () => openPreview(r.route_id) }, [
+        el('strong', { text: gameOrder ? '游戏顺序总线' : '完整剧情总线' }),
+        el('span', { text: r.node_count + '幕' })]));
     }
     if (choice.perspectives.length) {
-      const box = el('details', { class: 'ark-story-source-details' });
-      box.appendChild(el('summary', { text: '选择角色视角（' + choice.perspectives.length + '，可选）' }));
-      for (const p of choice.perspectives) {
-        const row = el('div', { class: 'ark-story-act-summary' });
-        row.appendChild(el('div', { class: 'ark-story-preview-title', text: p.label + ' · ' + p.node_count + '幕' }));
-        if (p.note) row.appendChild(el('div', { class: 'ark-story-note', text: p.note }));
-        row.appendChild(el('button', { type: 'button', onclick: () => openPreview(p.route_id) }, [icon('visibility'), '预览这条视角']));
-        box.appendChild(row);
-      }
-      wrap.appendChild(box);
+      wrap.appendChild(el('h4', { text: '角色线' }));
+      const grid = el('div', { class: 'ark-story-perspectives' });
+      for (const p of choice.perspectives) grid.appendChild(el('button', { type: 'button',
+        title: p.note || p.label, onclick: () => openPreview(p.route_id) }, [
+        el('strong', { text: p.label }), el('span', { text: p.node_count + '幕' })]));
+      wrap.appendChild(grid);
     }
     if (choice.extra.length) {
-      const adv = el('details', { class: 'ark-story-source-details' });
-      adv.appendChild(el('summary', { text: '高级：旧入口／内部片段（' + choice.extra.length + '，仅用于定位）' }));
-      for (const r of choice.extra) adv.appendChild(el('button', { type: 'button', title: '查看全部' + r.node_count + '幕，确认后才进入', onclick: () => openPreview(r.route_id) }, [icon('visibility'), r.label + ' · ' + r.node_count + '幕']));
-      wrap.appendChild(adv);
+      const legacy = el('details', { class: 'ark-story-source-details ark-story-legacy' });
+      legacy.appendChild(el('summary', { text: '旧线路（' + choice.extra.length + '）' }));
+      for (const r of choice.extra) legacy.appendChild(el('button', { type: 'button',
+        onclick: () => openPreview(r.route_id) }, r.label + ' · ' + r.node_count + '幕'));
+      wrap.appendChild(legacy);
     }
     return wrap;
   }
@@ -544,46 +561,42 @@ function mountStoryTab(container, ctx) {
     sec.appendChild(el('div', { class: 'ark-story-note', text: preview.summary + '　共 ' + preview.refs + ' 章 · ' + preview.total_scenes + ' 幕。以下内容仅供预览，不提前生成、不改变进度。' }));
     if (preview.related_note) sec.appendChild(el('div', { class: 'ark-story-note', text: preview.related_note }));
 
-    const summaryTab = el('details', { class: 'ark-story-section', open: 'open' });
-    summaryTab.appendChild(el('summary', { text: '完整摘要（' + preview.chapters.length + ' 章）' }));
+    const chapters = el('section', { class: 'ark-story-routeentry' });
+    chapters.appendChild(el('h4', { text: '游戏顺序总线 · 按章游玩' }));
+    const extras = new Map(), roles = new Map();
     for (const c of preview.chapters) {
-      const row = el('div', { class: 'ark-story-act-summary' });
-      row.appendChild(el('div', { class: 'ark-story-preview-title', text: (c.chapter_number != null ? '第' + c.chapter_number + '章｜' : '') + c.title + '｜' + c.scene_count + ' 幕' }));
-      row.appendChild(el('div', { class: 'ark-story-note', text: '时间：' + c.date_display + '｜摘要 ' + c.act_count + ' 条' + (c.header ? '｜' + c.header : '') }));
-      summaryTab.appendChild(row);
+      chapters.appendChild(el('button', { type: 'button', class: 'ark-story-spine', onclick: () => openPreview(c.route_id) },
+        [el('strong', { text: c.title }), el('span', { text: c.scene_count + '幕 · ' + c.date_display })]));
+      const routes = runtime.data.routes.filter(r => r.story_id === c.story_id).map(r => ({
+        route_id: r.route_id, label: VM.routeLabel(r, runtime.data), node_count: r.ordered_scene_ids.length }));
+      const choice = routeChoices(routes, c.story_id);
+      for (const p of choice.perspectives) roles.set(p.route_id, { ...p, chapter: c.title });
+      for (const r of choice.extra) {
+        if (r.route_id !== c.route_id) extras.set(r.route_id, c.title + ' · ' + r.label);
+      }
     }
-    sec.appendChild(summaryTab);
-
-    const axisTab = el('details', { class: 'ark-story-section' });
-    axisTab.appendChild(el('summary', { text: '篇章主轴（按现有顺序，一章一个入口）' }));
-    for (const c of preview.chapters) {
-      const row = el('div', { class: 'ark-story-act-summary' });
-      row.appendChild(el('div', { class: 'ark-story-preview-title', text: (c.chapter_number != null ? '第' + c.chapter_number + '章｜' : '') + c.title }));
-      row.appendChild(el('div', { class: 'ark-story-note', text: '首幕：' + (c.first_title || '暂无') + '｜末幕：' + (c.last_title || '暂无') }));
-      const jumpBtn = el('button', { type: 'button', onclick: () => { previewArcId = null; jump(c.route_id, c.first_scene); } }, [icon('my_location'), '从本章第一幕进入']);
-      row.appendChild(jumpBtn);
-      axisTab.appendChild(row);
+    sec.appendChild(chapters);
+    if (roles.size) {
+      sec.appendChild(el('h4', { text: '角色线' }));
+      const grid = el('div', { class: 'ark-story-perspectives' });
+      for (const p of roles.values()) grid.appendChild(el('button', { type: 'button',
+        onclick: () => openPreview(p.route_id) }, [el('strong', {text: p.label}), el('span', {text: p.chapter})]));
+      sec.appendChild(grid);
     }
-    sec.appendChild(axisTab);
-
-    const viewTab = el('details', { class: 'ark-story-section' });
-    viewTab.appendChild(el('summary', { text: '已有角色线（可选，' + preview.perspectives.length + '）' }));
-    if (!preview.perspectives.length) viewTab.appendChild(el('div', { class: 'ark-story-note', text: '本篇暂无独立整理的核心视角；主轴已覆盖全部可用原文。' }));
-    for (const p of preview.perspectives) {
-      const row = el('div', { class: 'ark-story-act-summary' });
-      row.appendChild(el('div', { class: 'ark-story-preview-title', text: p.chapter + '｜' + p.label }));
-      row.appendChild(el('div', { class: 'ark-story-note', text: p.note || '' }));
-      row.appendChild(el('button', { type: 'button', onclick: () => { previewArcId = null; openPreview(p.route_id); } }, [icon('visibility'), '预览这条角色线']));
-      viewTab.appendChild(row);
-    }
-    sec.appendChild(viewTab);
-
+    const summary = el('details', { class: 'ark-story-source-details' });
+    summary.appendChild(el('summary', { text: '篇章摘要' }));
+    for (const c of preview.chapters) summary.appendChild(el('p', { text: c.title + ' · ' + (c.header || c.first_title || '暂无摘要') }));
+    sec.appendChild(summary);
+    const legacy = el('details', { class: 'ark-story-source-details ark-story-legacy' });
+    legacy.appendChild(el('summary', { text: '旧线路（' + extras.size + '）' }));
+    for (const [id, label] of extras) legacy.appendChild(el('button', { type: 'button', onclick: () => openPreview(id) }, label));
     const actions = el('div', { class: 'ark-story-actions' });
     actions.appendChild(el('button', { type: 'button', class: 'ark-primary', onclick: () => changeRoute(() => adapter.enterArc(preview.arc_id)) }, [icon('login'), preview.progress && preview.progress.inside ? '继续当前篇章' : '确认进入「' + preview.title + '」']));
     if (preview.first_chapter) actions.appendChild(el('button', { type: 'button', onclick: () => { previewArcId = null; jump(preview.first_chapter.route_id, preview.first_chapter.first_scene); } }, [icon('my_location'), '从第一幕进入（不自动生成）']));
     if (preview.can_continue) actions.appendChild(el('button', { type: 'button', onclick: () => { const r = adapter.advanceArc(preview.arc_id); if (!r.ok) errorMessage = '继续下一章节失败：' + (r.error || 'unknown'); refresh(); } }, [icon('fast_forward'), '继续下一章节']));
     actions.appendChild(el('button', { type: 'button', onclick: () => { previewArcId = null; refresh(); } }, [icon('close'), '取消']));
     sec.appendChild(actions);
+    if (extras.size) sec.appendChild(legacy);
     return sec;
   }
 

@@ -117,7 +117,7 @@ const relPath = path.join(ROOT, 'release.json');
 const meta = JSON.parse(fs.readFileSync(relPath, 'utf8'));
 Object.assign(meta, {
   version: VERSION, tag: 'v' + VERSION, branch: 'release/' + VERSION, released: true, unreleased: false,
-  published_date: '2026-11-29', build_id: build, card_script_sha256: sha(Buffer.from(runtime)),
+  published_date: '2026-11-30', build_id: build, card_script_sha256: sha(Buffer.from(runtime)),
   runtime: 'runtime-v' + VERSION + '.mjs', installer: 'maintenance/install_1_9_7.py'
 });
 Object.assign(meta.card, {
@@ -127,7 +127,7 @@ Object.assign(meta.card, {
 });
 meta.extensions['arknights-copy-worldbook'].manifest_version = '1.0.5';
 meta.changes = (meta.changes || []).filter(s => !/^1\.9\.7/.test(s));
-meta.changes.unshift('1.9.7：修复开局切换后控制台全部按钮无响应（卸载旧控制台实例/不再清空消息0正文/切换串行）；主线整合为雪原独立+三大连续篇章；全库路线收敛为一篇一个完整主轴；角色管理两排立绘+操纵页；八篇支线归入国家。');
+meta.changes.unshift('1.9.7：新增按存档暂停自动推进、常驻跳转、并列角色线与专属条目页。修复开局切换后控制台全部按钮无响应（卸载旧控制台实例/不再清空消息0正文/切换串行）；主线整合为雪原独立+三大连续篇章；全库路线收敛为一篇一个完整主轴；角色管理两排立绘+操纵页；八篇支线归入国家。');
 meta.verification = Object.assign({}, meta.verification, {
   model_calls: 0,
   console_lifecycle_browser: 'headless Edge 768x1024 + 390x844 (mock host)',

@@ -97,7 +97,7 @@ async function clickTab(page, label) {
     const root = [...document.querySelectorAll('#ark-ui-root')].pop();
     const nav = root.querySelector('.ark-console-footer nav');
     const buttons = [...nav.querySelectorAll('button')];
-    const active = buttons.filter(b => /border-primary|text-primary-text/.test(b.className)).map(b => b.textContent.trim());
+    const active = buttons.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent.trim());
     const content = (root.querySelector('.ark-console-content') || {}).textContent || '';
     return { active, hasLabel: content.includes(l) || content.length > 0, len: content.length, activeText: active.join('|') };
   }, label);
@@ -141,7 +141,7 @@ try {
     });
     assert('A19 console is fixed and disables pinch or horizontal dragging',
       fixed.top === 0 && fixed.left === 0 && fixed.resize === 'none' && fixed.touch === 'pan-y' && fixed.bodyOverflow === 'hidden', fixed);
-    await clickTab(page, '世界书');
+    await clickTab(page, '角色');
     const closed = await toggle(page);
     assert('A5 toggle closes console', closed === 'none', { display: closed });
 
@@ -152,8 +152,29 @@ try {
     assert('A8 message text preserved', after.mesText.length > 0, { mesText: after.mesText });
     const reopened = await toggle(page);
     assert('A9 console reopens after switch', reopened !== 'none', { display: reopened });
-    const tab = await clickTab(page, '设置');
+    const tab = await clickTab(page, '存档条目');
     assert('A10 tab switch reacts', Array.isArray(tab.active) && tab.active.length === 1, tab);
+    await page.evaluate(() => {
+      window.__archiveChat = 'A';
+      window.__ARK_COPY_WORLDBOOK__ = {
+        host: {
+          identity: () => ({chat:window.__archiveChat,key:window.__archiveChat}),
+          prepare: async chat => ({book:'Book'+chat}),
+          readBook: () => [{character_id:'olga',content:'奥尔佳专属记忆正文',enabled:true}]
+        },
+        archiveProtection:{hasIndependentEntry: () => false},
+        loadSidecar: chat => ({characters: chat==='A'
+          ? {olga:{canonical_name:'奥尔佳',memory_enabled:true},normal:{canonical_name:'普通角色'}} : {}})
+      };
+    });
+    await page.getByRole('button',{name:'刷新',exact:true}).click();
+    const entry = page.locator('.ark-save-page details');
+    await entry.locator('summary').click();
+    assert('archive shows the independent character and compiled entry', await entry.count()===1 && await entry.locator('p').innerText()==='奥尔佳专属记忆正文');
+    await page.evaluate(() => { window.__archiveChat='B'; window.__ARK_STORY_GET__().adapter.reload(); });
+    await page.waitForFunction(() => document.querySelector('.ark-save-page')?.textContent.includes('还没有专属角色'));
+    assert('switching chats clears the previous entry', await entry.count()===0);
+    await page.evaluate(() => { delete window.__ARK_COPY_WORLDBOOK__; });
     const closed2 = await toggle(page);
     assert('A11 console closes after switch', closed2 === 'none', { display: closed2 });
     assert('A12 no vue render errors', after.vueErrors === 0, { errors: await page.evaluate(() => (window.__vueErrors || []).slice(0, 3)) });
@@ -271,7 +292,7 @@ try {
     assert('D1 failure is reported', errToast || s.mesText.length > 0, { toasts: s.toasts });
     const shown = await toggle(page);
     assert('D2 console still opens after save failure', shown !== 'none', { display: shown });
-    const tab = await clickTab(page, '设置');
+    const tab = await clickTab(page, '存档条目');
     assert('D3 tab still reacts after failure', Array.isArray(tab.active) && tab.active.length === 1, tab);
     await context.close();
   }

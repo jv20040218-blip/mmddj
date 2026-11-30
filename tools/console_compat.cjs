@@ -9,6 +9,14 @@ const CONSOLE_LAYOUT_CSS = `
 #ark-ui-root.ark-console-fullscreen>.ark-console-footer{min-height:0;border-top:1px solid var(--color-outline-variant,#526873);padding-bottom:env(safe-area-inset-bottom);background:var(--color-surface,#17232b)}
 #ark-ui-root.ark-console-fullscreen .ark-console-subnav{position:static;display:flex;justify-content:center;padding:4px 8px}
 #ark-ui-root.ark-console-fullscreen .ark-console-footer>nav{position:static!important;width:100%;max-width:none}
+#ark-ui-root .ark-play-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 8px}
+#ark-ui-root .ark-play-nav button,#ark-ui-root .ark-save-page button,#ark-ui-root .ark-home-link{min-height:44px;font:inherit;font-weight:600;color:inherit;padding:5px 12px;border-radius:6px}
+#ark-ui-root .ark-play-nav button[aria-pressed=true]{background:var(--color-surface-container-high,#324751);border-bottom:3px solid var(--color-primary,#6ad5df)}
+#ark-ui-root .ark-save-page{overflow:auto;padding:16px;min-height:0}
+#ark-ui-root .ark-save-page details{padding:12px 4px;border-bottom:1px solid var(--color-outline-variant,#526873)}
+#ark-ui-root .ark-save-page summary{cursor:pointer;padding:6px 0}
+#ark-ui-root .ark-save-page details p{white-space:pre-wrap;overflow-wrap:anywhere}
+#ark-ui-root .ark-save-heading{display:flex;align-items:center;justify-content:space-between}
 #ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}
 #ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}
 #ark-ui-root.ark-console-fullscreen{max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-y!important;overscroll-behavior:none!important}
@@ -117,24 +125,67 @@ function createConsoleRenderer(v, ui, panes) {
   }, { flush: 'post' });
   v.onMounted(()=>{if(ui.visible.value)fit();});
   v.onUnmounted(unlock);
+  const archivePage = {
+    setup() {
+      const rows = v.shallowRef([]), message = v.ref('正在读取本存档…');
+      let request = 0, unsubscribe;
+      async function refreshEntries() {
+        const ticket = ++request;
+        if (!ui.visible.value) return;
+        rows.value = [];
+        message.value = '正在读取本存档…';
+        try {
+          await (globalThis.__ARK_COPY_WORLDBOOK_READY__ || scope.__ARK_COPY_WORLDBOOK_READY__);
+          const plugin = globalThis.__ARK_COPY_WORLDBOOK__ || scope.__ARK_COPY_WORLDBOOK__;
+          const host = plugin?.host;
+          if (!host) throw Error('专属条目扩展尚未就绪');
+          const identity = host.identity();
+          if (!identity.chat) throw Error('请先打开聊天');
+          const pointer = await host.prepare(identity.chat);
+          if (ticket !== request || host.identity().key !== identity.key) return;
+          const records = pointer.book ? plugin.loadSidecar(identity.chat).characters || {} : {};
+          const entries = pointer.book ? host.readBook(pointer.book) || [] : [];
+          rows.value = Object.entries(records).filter(([,rec]) =>
+            rec.memory_enabled || plugin.archiveProtection.hasIndependentEntry(rec)).map(([id,rec]) => {
+            const entry = entries.find(e => e.character_id === id && !e.memory_shadow) ||
+              entries.find(e => rec.clone_uid != null && String(e.uid) === String(rec.clone_uid));
+            return { id, name: rec.canonical_name || id, text: entry?.content || '当前副本中尚无正文。',
+              enabled: !!entry && entry.enabled !== false && !entry.disable };
+          });
+          message.value = rows.value.length ? '' : '本存档还没有专属角色。可在「角色」中建立独立记忆。';
+        } catch (error) {
+          if (ticket === request) message.value = error.message;
+        }
+      }
+      v.watch(ui.visible, open => { if (open) refreshEntries(); else request++; });
+      v.onMounted(() => {
+        unsubscribe = globalThis.__ARK_STORY_GET__?.()?.adapter.subscribe(event => { if (['reload','commit','worldbook_synced'].includes(event.reason)) refreshEntries(); });
+        refreshEntries();
+      });
+      v.onUnmounted(() => { request++; unsubscribe?.(); });
+      return () => h('section', {class:'ark-save-page'}, [
+        h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新')]),
+        message.value ? h('p',{role:'status'},message.value) : null,
+        ...rows.value.map(r => h('details',{key:r.id},[h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),h('p',null,r.text)]))
+      ]);
+    }
+  };
   return function renderConsole() {
-    const tab = ui.tab.value, sub = ui.subTab.value;
+    const tab = ({ dashboard: 'misc', settings: 'archive', worldbook: 'characters' })[ui.tab.value] || ui.tab.value;
     let content;
-    if (tab === 'dashboard') content = component(panes.Dashboard, { onNavigate: (id, child) => { ui.tab.value = id; ui.subTab.value = child || ''; } });
-    else if (tab === 'settings') content = component(panes.Settings);
-    else if (tab === 'worldbook') {
-      const pane = { interceptor: panes.Interceptor, lore: panes.Lore, history: panes.History }[sub] || panes.Lore;
-      content = component(pane, { onClosePanel: ui.closePanel });
-    } else content = component(panes.Tools);
-    const footer = [];
-    if (tab === 'worldbook') footer.push(h('div', { class: 'ark-console-subnav' }, [component(panes.SubNav, { activeSubTab: sub, tabs: ui.subTabs, onChangeSubTab: id => { ui.subTab.value = id; } })]));
-    footer.push(component(panes.BottomNav, { activeTab: tab, onChangeTab: id => { ui.tab.value = id; } }));
+    if (tab === 'archive') content = component(archivePage);
+    else if (tab === 'characters') content = component(panes.Lore, { onClosePanel: ui.closePanel });
+    else if (tab === 'home') content = component(panes.Dashboard, { onNavigate: id => { ui.tab.value = id; } });
+    else content = component(panes.Tools);
+    const footer = [h('nav', {class:'ark-play-nav','aria-label':'控制台页面'},
+      [['misc','剧情'],['characters','角色'],['archive','存档条目']].map(([id,label]) =>
+        h('button',{type:'button','aria-pressed':String(tab===id),onClick:()=>{ui.tab.value=id;}},label)))];
     const root = h('div', {
       id: 'ark-ui-root', class: 'ark-console-fullscreen ark-global-statusbar-mount-point ' + (ui.theme.value?.theme === 'light' ? 'light-theme' : 'dark-theme'),
       role: 'dialog', 'aria-modal': 'true', 'aria-label': '方舟世界书控制台', ref: ui.root,
       style: { display: 'grid', position: 'fixed', inset: '0', width: '100vw', height: '100dvh', maxHeight: 'none', transform: 'none' }
     }, [
-      h('header', { class: 'ark-console-toolbar' }, [h('h2', { class: 'ark-console-heading' }, '方舟世界书控制台'), h('button', { type: 'button', class: 'ark-console-close', 'aria-label': '关闭控制台', onClick: ui.close }, '关闭 ×')]),
+      h('header', { class: 'ark-console-toolbar' }, [h('h2', { class: 'ark-console-heading' }, '方舟控制台'), h('button', { type:'button', class:'ark-home-link', onClick:()=>{ui.tab.value='home';} }, '主页'), h('button', { type: 'button', class: 'ark-console-close', 'aria-label': '关闭控制台', onClick: ui.close }, '关闭 ×')]),
       h('main', { class: 'ark-console-main ark-console-content' }, [content]),
       h('footer', { class: 'ark-console-footer' }, footer)
     ]);

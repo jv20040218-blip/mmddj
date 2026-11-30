@@ -437,6 +437,31 @@ async function run() {
     adapter.destroy();
   });
 
+  await test('paused chat rejects model completion across reload and resumes on the next reply', async () => {
+    const data = buildFixture(), host = createFakeHost(data.__baseline.map(clone)), adapter = createAdapter(host, data);
+    await adapter.enterRoute('route:TEST', 'live');
+    const scene = adapter.getState().active_route.scene_id;
+    const reply = () => {
+      host._pushUser('我还想问一件事。');
+      const inj = adapter.buildInjection(), packet = {v:2, base_revision:inj.base_revision, route_id:inj.route_id,
+        scene_id:scene, completed_scene_ids:[scene], segment_ack:inj.corpus_boundary.segment_index,
+        segment_node_id:inj.corpus_boundary.node_id, elapsed_minutes:0};
+      const text = '她点了点头。<ark_turn>' + JSON.stringify(packet) + '</ark_turn>';
+      return adapter.processMessage(text, host._pushAssistant(text));
+    };
+    adapter.setUiSettings({progression_paused:true});
+    adapter.reload();
+    assert.equal(adapter.buildInjection().progression_paused, true);
+    assert.equal(reply().ok, true);
+    assert.equal(adapter.getState().active_route.scene_id, scene);
+    assert(!adapter.getState().route_progress['route:TEST'].completed_scene_ids.includes(scene));
+    adapter.setUiSettings({progression_paused:false});
+    assert.equal(adapter.getState().active_route.scene_id, scene);
+    assert.equal(reply().ok, true);
+    assert.notEqual(adapter.getState().active_route.scene_id, scene);
+    adapter.destroy();
+  });
+
   await test('old hidden list restores real dialogue and hides only explicit free reading', async () => {
     const data=buildFixture(),host=createFakeHost(data.__baseline.map(clone)),adapter=createAdapter(host,data);
     await adapter.enterRoute('route:TEST','live');

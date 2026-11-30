@@ -62,15 +62,15 @@ try {
   await page.waitForTimeout(300);
   const preview = await page.evaluate(() => {
     const sec = document.querySelector('.ark-story-preview');
-    const tabs = [...(sec ? sec.querySelectorAll('summary') : [])].map(s => s.textContent);
+    const tabs = [...(sec ? sec.querySelectorAll('summary,h4') : [])].map(s => s.textContent);
     return {
       title: (sec && sec.querySelector('h3') || {}).textContent,
       tabs,
-      chapters: (sec ? sec.querySelectorAll('.ark-story-act-summary') : []).length,
+      chapters: (sec ? sec.querySelectorAll('.ark-story-spine') : []).length,
       buttons: [...(sec ? sec.querySelectorAll('button') : [])].map(b => b.textContent.trim())
     };
   });
-  assert('S4 arc preview opens with three sections', preview.tabs.some(t => /完整摘要/.test(t)) && preview.tabs.some(t => /篇章主轴/.test(t)) && preview.tabs.some(t => /已有角色线/.test(t)), preview.tabs);
+  assert('S4 arc preview shows spine and summary', preview.tabs.some(t => /篇章摘要/.test(t)) && preview.tabs.some(t => /游戏顺序总线/.test(t)), preview.tabs);
   assert('S5 preview lists chapters of the arc', preview.chapters >= 9, { chapters: preview.chapters });
   assert('S6 preview offers enter and continue actions', preview.buttons.some(t => /进入/.test(t)), preview.buttons);
 
@@ -91,7 +91,7 @@ try {
   assert('S9 continue advances to the next chapter inside the arc', flow.adv === true && flow.ref1 === 1, flow);
   await page.getByRole('button', { name: '当前剧情', exact: true }).click();
   const simple = await page.evaluate(() => ({
-    jump: document.querySelector('.ark-story-scene-picker summary')?.textContent,
+    jump: document.querySelector('.ark-story-scene-picker h3')?.textContent,
     segment: !!document.querySelector('select[aria-label="当前段"]'),
     read: [...document.querySelectorAll('button')].some(b => b.textContent.includes('自由阅读本幕')),
     skip: [...document.querySelectorAll('button')].some(b => /跳过本段|跳过本幕/.test(b.textContent)),
@@ -99,7 +99,8 @@ try {
   }));
   assert('S16 unified jump, whole-scene reading and no event news are shown',
     simple.jump === '跳转剧情' && !simple.segment && simple.read && !simple.skip && !simple.news, simple);
-  await page.locator('.ark-story-scene-picker summary').click();
+  await page.getByRole('button',{name:'暂停自动推进'}).click();
+  assert('paused control allows resume', await page.getByRole('button',{name:'恢复自动推进'}).isVisible());
   const target = await page.locator('select[aria-label="跳转目标幕"]').inputValue();
   await page.getByRole('button', { name: '确认跳转', exact: true }).click();
   const actual = await page.evaluate(() => window.__getState().active_route.scene_id);
@@ -123,15 +124,15 @@ try {
         setTimeout(() => {
           const routes = [...document.querySelectorAll('.ark-story-routeentry > button')].map(b => b.textContent.trim());
           const folds = [...document.querySelectorAll('.ark-story-routeentry > details > summary')].map(s => s.textContent);
-          const foldText = [...document.querySelectorAll('.ark-story-routeentry > details')].map(d => d.textContent).join(' ');
+          const foldText = [...document.querySelectorAll('.ark-story-perspectives')].map(d => d.textContent).join(' ');
           resolve({ groups: groups.slice(0, 6), hasKazdel: !!kaz, hasBabel: !!entry, routes, folds, foldText });
         }, 200);
       }, 200);
     }, 200));
   });
   assert('S10 side catalog reaches 卡兹戴尔 → 巴别塔', babel.hasKazdel && babel.hasBabel, { hasKazdel: babel.hasKazdel, hasBabel: babel.hasBabel });
-  assert('S11 Babel shows one primary entry', babel.routes.filter(t => /完整剧情/.test(t)).length === 1, { routes: babel.routes });
-  assert('S12 Babel perspectives are folded under 角色视角', babel.folds.some(t => /角色视角/.test(t)) && /特蕾西娅/.test(babel.foldText || '') && /凯尔希/.test(babel.foldText || ''), { folds: babel.folds });
+  assert('S11 Babel shows one primary entry', babel.routes.filter(t => /游戏顺序总线/.test(t)).length === 1, { routes: babel.routes });
+  assert('S12 Babel perspectives are shown together', /特蕾西娅/.test(babel.foldText || '') && /凯尔希/.test(babel.foldText || ''), { folds: babel.folds });
 
   // route display: a many-route story shows one primary + folded extras
   const others = await page.evaluate(() => {
@@ -150,15 +151,17 @@ try {
         setTimeout(() => {
           const routes = [...document.querySelectorAll('.ark-story-routeentry > button')].map(b => b.textContent.trim());
           const folds = [...document.querySelectorAll('.ark-story-routeentry > details > summary')].map(s => s.textContent);
-          const foldText = [...document.querySelectorAll('.ark-story-routeentry > details')].map(d => d.textContent).join(' ');
-          resolve({ hasUrsus: !!ursus, hasEntry: !!entry, routes, folds });
+          const foldText = [...document.querySelectorAll('.ark-story-perspectives')].map(d => d.textContent).join(' ');
+          const grid = document.querySelector('.ark-story-perspectives')?.textContent || '';
+          const old = document.querySelector('.ark-story-routeentry details');
+          resolve({ hasUrsus: !!ursus, hasEntry: !!entry, routes, folds, grid, folded: old && !old.open });
         }, 200);
       }, 200);
     }, 200));
   });
   assert('S13 时间啊向前 reachable from its country', others.hasUrsus && others.hasEntry, { hasUrsus: others.hasUrsus, hasEntry: others.hasEntry });
-  assert('S14 one primary spine instead of dozens of flat routes', others.routes.filter(t => /完整剧情/.test(t)).length === 1 && others.routes.length === 1, { routes: others.routes });
-  assert('S15 old/compat routes stay reachable in the advanced fold', others.folds.some(t => /高级/.test(t)) || others.folds.some(t => /角色视角/.test(t)), { folds: others.folds });
+  assert('S14 one primary spine instead of dozens of flat routes', others.routes.filter(t => /游戏顺序总线/.test(t)).length === 1 && others.routes.length === 1 && others.routes[0].includes('136幕'), { routes: others.routes });
+  assert('S15 old/compat routes stay reachable in the advanced fold', others.folded && others.folds.some(t => /旧线路/.test(t)) && ['塔露拉','赫拉格'].every(n => others.grid.includes(n)), { folds: others.folds });
 } catch (e) {
   assert('gate completed', false, String(e && e.message).slice(0, 400));
 } finally {

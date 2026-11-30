@@ -112,7 +112,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
       return null;
     }
   };
-})({books:()=>getCharWorldbookNames('current'),characterName:()=>typeof getCurrentCharacterName==='function'?getCurrentCharacterName():'',readBook:name=>getWorldbook(name)},"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)");{const s=document.createElement('style');s.id='ark-console-fullscreen-css';s.textContent="\n#ark-ui-root.ark-console-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-height:0;transform:none!important;z-index:9999!important;overflow:hidden!important;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto;gap:0;background:var(--color-surface,#17232b);color:var(--color-on-surface,#e8f0f4)}\n#ark-ui-root.ark-console-fullscreen>.ark-console-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));min-height:48px;border-bottom:1px solid var(--color-outline-variant,#526873);box-sizing:border-box}\n#ark-ui-root.ark-console-fullscreen .ark-console-heading{margin:0;font:600 16px/1.4 var(--font-body,system-ui);min-width:0;overflow-wrap:anywhere}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main>div{flex:1 1 0%;min-height:0;min-width:0;width:100%;max-height:none}\n#ark-ui-root.ark-console-fullscreen>.ark-console-footer{min-height:0;border-top:1px solid var(--color-outline-variant,#526873);padding-bottom:env(safe-area-inset-bottom);background:var(--color-surface,#17232b)}\n#ark-ui-root.ark-console-fullscreen .ark-console-subnav{position:static;display:flex;justify-content:center;padding:4px 8px}\n#ark-ui-root.ark-console-fullscreen .ark-console-footer>nav{position:static!important;width:100%;max-width:none}\n#ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}\n#ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}\n#ark-ui-root.ark-console-fullscreen{max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-y!important;overscroll-behavior:none!important}\n#ark-ui-root.ark-console-fullscreen .ark-console-main{overflow:hidden!important;touch-action:pan-y}\n#ark-ui-root.ark-console-fullscreen .ark-console-content *{resize:none}\n#ark-ui-root.ark-console-fullscreen .ark-story-tab{max-width:100%;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}\n";document.head.appendChild(s);}const __ARK_CONSOLE_RENDER__=(function createConsoleRenderer(v, ui, panes) {
+})({books:()=>getCharWorldbookNames('current'),characterName:()=>typeof getCurrentCharacterName==='function'?getCurrentCharacterName():'',readBook:name=>getWorldbook(name)},"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)");{const s=document.createElement('style');s.id='ark-console-fullscreen-css';s.textContent="\n#ark-ui-root.ark-console-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-height:0;transform:none!important;z-index:9999!important;overflow:hidden!important;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto;gap:0;background:var(--color-surface,#17232b);color:var(--color-on-surface,#e8f0f4)}\n#ark-ui-root.ark-console-fullscreen>.ark-console-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));min-height:48px;border-bottom:1px solid var(--color-outline-variant,#526873);box-sizing:border-box}\n#ark-ui-root.ark-console-fullscreen .ark-console-heading{margin:0;font:600 16px/1.4 var(--font-body,system-ui);min-width:0;overflow-wrap:anywhere}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main>div{flex:1 1 0%;min-height:0;min-width:0;width:100%;max-height:none}\n#ark-ui-root.ark-console-fullscreen>.ark-console-footer{min-height:0;border-top:1px solid var(--color-outline-variant,#526873);padding-bottom:env(safe-area-inset-bottom);background:var(--color-surface,#17232b)}\n#ark-ui-root.ark-console-fullscreen .ark-console-subnav{position:static;display:flex;justify-content:center;padding:4px 8px}\n#ark-ui-root.ark-console-fullscreen .ark-console-footer>nav{position:static!important;width:100%;max-width:none}\n#ark-ui-root .ark-play-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 8px}\n#ark-ui-root .ark-play-nav button,#ark-ui-root .ark-save-page button,#ark-ui-root .ark-home-link{min-height:44px;font:inherit;font-weight:600;color:inherit;padding:5px 12px;border-radius:6px}\n#ark-ui-root .ark-play-nav button[aria-pressed=true]{background:var(--color-surface-container-high,#324751);border-bottom:3px solid var(--color-primary,#6ad5df)}\n#ark-ui-root .ark-save-page{overflow:auto;padding:16px;min-height:0}\n#ark-ui-root .ark-save-page details{padding:12px 4px;border-bottom:1px solid var(--color-outline-variant,#526873)}\n#ark-ui-root .ark-save-page summary{cursor:pointer;padding:6px 0}\n#ark-ui-root .ark-save-page details p{white-space:pre-wrap;overflow-wrap:anywhere}\n#ark-ui-root .ark-save-heading{display:flex;align-items:center;justify-content:space-between}\n#ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}\n#ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}\n#ark-ui-root.ark-console-fullscreen{max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-y!important;overscroll-behavior:none!important}\n#ark-ui-root.ark-console-fullscreen .ark-console-main{overflow:hidden!important;touch-action:pan-y}\n#ark-ui-root.ark-console-fullscreen .ark-console-content *{resize:none}\n#ark-ui-root.ark-console-fullscreen .ark-story-tab{max-width:100%;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}\n";document.head.appendChild(s);}const __ARK_CONSOLE_RENDER__=(function createConsoleRenderer(v, ui, panes) {
   const h = v.createElementVNode, component = v.createVNode;
   const doc=window.parent?.document||document,scope=doc.defaultView||globalThis;
   const previous=scope.__ARK_CONSOLE_CONTROL__;
@@ -210,24 +210,67 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
   }, { flush: 'post' });
   v.onMounted(()=>{if(ui.visible.value)fit();});
   v.onUnmounted(unlock);
+  const archivePage = {
+    setup() {
+      const rows = v.shallowRef([]), message = v.ref('正在读取本存档…');
+      let request = 0, unsubscribe;
+      async function refreshEntries() {
+        const ticket = ++request;
+        if (!ui.visible.value) return;
+        rows.value = [];
+        message.value = '正在读取本存档…';
+        try {
+          await (globalThis.__ARK_COPY_WORLDBOOK_READY__ || scope.__ARK_COPY_WORLDBOOK_READY__);
+          const plugin = globalThis.__ARK_COPY_WORLDBOOK__ || scope.__ARK_COPY_WORLDBOOK__;
+          const host = plugin?.host;
+          if (!host) throw Error('专属条目扩展尚未就绪');
+          const identity = host.identity();
+          if (!identity.chat) throw Error('请先打开聊天');
+          const pointer = await host.prepare(identity.chat);
+          if (ticket !== request || host.identity().key !== identity.key) return;
+          const records = pointer.book ? plugin.loadSidecar(identity.chat).characters || {} : {};
+          const entries = pointer.book ? host.readBook(pointer.book) || [] : [];
+          rows.value = Object.entries(records).filter(([,rec]) =>
+            rec.memory_enabled || plugin.archiveProtection.hasIndependentEntry(rec)).map(([id,rec]) => {
+            const entry = entries.find(e => e.character_id === id && !e.memory_shadow) ||
+              entries.find(e => rec.clone_uid != null && String(e.uid) === String(rec.clone_uid));
+            return { id, name: rec.canonical_name || id, text: entry?.content || '当前副本中尚无正文。',
+              enabled: !!entry && entry.enabled !== false && !entry.disable };
+          });
+          message.value = rows.value.length ? '' : '本存档还没有专属角色。可在「角色」中建立独立记忆。';
+        } catch (error) {
+          if (ticket === request) message.value = error.message;
+        }
+      }
+      v.watch(ui.visible, open => { if (open) refreshEntries(); else request++; });
+      v.onMounted(() => {
+        unsubscribe = globalThis.__ARK_STORY_GET__?.()?.adapter.subscribe(event => { if (['reload','commit','worldbook_synced'].includes(event.reason)) refreshEntries(); });
+        refreshEntries();
+      });
+      v.onUnmounted(() => { request++; unsubscribe?.(); });
+      return () => h('section', {class:'ark-save-page'}, [
+        h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新')]),
+        message.value ? h('p',{role:'status'},message.value) : null,
+        ...rows.value.map(r => h('details',{key:r.id},[h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),h('p',null,r.text)]))
+      ]);
+    }
+  };
   return function renderConsole() {
-    const tab = ui.tab.value, sub = ui.subTab.value;
+    const tab = ({ dashboard: 'misc', settings: 'archive', worldbook: 'characters' })[ui.tab.value] || ui.tab.value;
     let content;
-    if (tab === 'dashboard') content = component(panes.Dashboard, { onNavigate: (id, child) => { ui.tab.value = id; ui.subTab.value = child || ''; } });
-    else if (tab === 'settings') content = component(panes.Settings);
-    else if (tab === 'worldbook') {
-      const pane = { interceptor: panes.Interceptor, lore: panes.Lore, history: panes.History }[sub] || panes.Lore;
-      content = component(pane, { onClosePanel: ui.closePanel });
-    } else content = component(panes.Tools);
-    const footer = [];
-    if (tab === 'worldbook') footer.push(h('div', { class: 'ark-console-subnav' }, [component(panes.SubNav, { activeSubTab: sub, tabs: ui.subTabs, onChangeSubTab: id => { ui.subTab.value = id; } })]));
-    footer.push(component(panes.BottomNav, { activeTab: tab, onChangeTab: id => { ui.tab.value = id; } }));
+    if (tab === 'archive') content = component(archivePage);
+    else if (tab === 'characters') content = component(panes.Lore, { onClosePanel: ui.closePanel });
+    else if (tab === 'home') content = component(panes.Dashboard, { onNavigate: id => { ui.tab.value = id; } });
+    else content = component(panes.Tools);
+    const footer = [h('nav', {class:'ark-play-nav','aria-label':'控制台页面'},
+      [['misc','剧情'],['characters','角色'],['archive','存档条目']].map(([id,label]) =>
+        h('button',{type:'button','aria-pressed':String(tab===id),onClick:()=>{ui.tab.value=id;}},label)))];
     const root = h('div', {
       id: 'ark-ui-root', class: 'ark-console-fullscreen ark-global-statusbar-mount-point ' + (ui.theme.value?.theme === 'light' ? 'light-theme' : 'dark-theme'),
       role: 'dialog', 'aria-modal': 'true', 'aria-label': '方舟世界书控制台', ref: ui.root,
       style: { display: 'grid', position: 'fixed', inset: '0', width: '100vw', height: '100dvh', maxHeight: 'none', transform: 'none' }
     }, [
-      h('header', { class: 'ark-console-toolbar' }, [h('h2', { class: 'ark-console-heading' }, '方舟世界书控制台'), h('button', { type: 'button', class: 'ark-console-close', 'aria-label': '关闭控制台', onClick: ui.close }, '关闭 ×')]),
+      h('header', { class: 'ark-console-toolbar' }, [h('h2', { class: 'ark-console-heading' }, '方舟控制台'), h('button', { type:'button', class:'ark-home-link', onClick:()=>{ui.tab.value='home';} }, '主页'), h('button', { type: 'button', class: 'ark-console-close', 'aria-label': '关闭控制台', onClick: ui.close }, '关闭 ×')]),
       h('main', { class: 'ark-console-main ark-console-content' }, [content]),
       h('footer', { class: 'ark-console-footer' }, footer)
     ]);
@@ -325,7 +368,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="63d1fd4a8dd7";
+globalThis.__ARK_STORY_BUILD__="de3c31b3aa13";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -3648,6 +3691,7 @@ function revertToSnapshot(state, snapshotId) {
   const snap = S.getSnapshot(state, snapshotId);
   if (!snap || !snap.state_before) return { ok: false, error: 'no_pre_state' };
   const restored = S.cloneState(snap.state_before);
+  restored.ui_settings = { ...restored.ui_settings, progression_paused: !!state.ui_settings?.progression_paused };
   // 保留快照库以便历史回看，但运行状态回到生成前。
   restored.snapshots = state.snapshots; restored.snapshot_order = state.snapshot_order;
   return { ok: true, state: restored };
@@ -5144,7 +5188,7 @@ function createStoryAdapter(opts) {
     const s = st || state, inj = runtime.buildPromptInjection(s);
     if (!inj) return null;
     const ended = s.last_ending && s.active_route && s.last_ending.route_id === s.active_route.route_id;
-    return { ...inj, base_revision: s.revision, rules_entry: RULES_ENTRY_NAME, line_phase: ended ? 'finished' : 'playing',
+    return { ...inj, progression_paused: !!s.ui_settings?.progression_paused, base_revision: s.revision, rules_entry: RULES_ENTRY_NAME, line_phase: ended ? 'finished' : 'playing',
       ...(ended ? { scene_material: '', corpus_segment: null, corpus_boundary: null, possible_events: [], allowed_completed_scene_ids: [],
         ending_receipt: { label: s.last_ending.label, summary: s.last_ending.summary },
         current_goal: '本线已结算，按玩家输入进行尾声对话；不重演结尾、不自动进入下一篇。' } : {}) };
@@ -5175,7 +5219,7 @@ function createStoryAdapter(opts) {
       '可见状态摘要后必须在同一条回复的结尾附上且仅附上一个控制块——无论正文长短，控制块都不可省略。控制块内是合法 JSON（双引号、无注释、无代码围栏），格式如下：',
       '<ark_turn>' + JSON.stringify(example) + '</ark_turn>',
       '上面仅为控制包的最小字段格式，不是正文模板；base_revision 必须是 ' + inj.base_revision + '，route_id 必须是 ' + inj.route_id + '，scene_id 必须是 ' + inj.scene_id + '。elapsed_minutes 按本轮实际经过填写（正常对话可为 0）；事件只在候选内结算。',
-      b ? '本轮以【当前幕剧情原文】为事实参考，按实际上下文改写演出，不得提前使用下一幕的台词或动作。只有本幕实际完成条件已经达成，才把 segment_ack 填为 ' + b.segment_index + ' 且 segment_node_id 填为 ' + JSON.stringify(b.node_id) + '；不要求复述原句。玩家插话、观察、提问或模型空回时不要填，游标不推进。交汇节点的关键事实只结算一次。' : '本幕暂无内嵌原文，按已有梗概结合上下文演出，不编造官方原文。',
+      inj.progression_paused ? '玩家已暂停自动推进。只回应当前幕内的互动，留出玩家接话的位置。保持当前幕，不演出下一幕，不填写 segment_ack，completed_scene_ids 与 event_results 留空。下一步剧情显示“暂停中，等待玩家继续”。' : b ? '本轮以【当前幕剧情原文】为事实参考，按实际上下文改写演出，不得提前使用下一幕的台词或动作。只有本幕实际完成条件已经达成，才把 segment_ack 填为 ' + b.segment_index + ' 且 segment_node_id 填为 ' + JSON.stringify(b.node_id) + '；不要求复述原句。玩家插话、观察、提问或模型空回时不要填，游标不推进。交汇节点的关键事实只结算一次。' : '本幕暂无内嵌原文，按已有梗概结合上下文演出，不编造官方原文。',
       '漏掉控制块，本轮状态无效（脚本不会提交任何状态）。该块会被脚本隐藏，不要向玩家解释。',
       '接续玩家真实发言：先输出现场演出正文，再输出可见状态摘要，最后紧接隐藏控制块。资料不是玩家本轮输入；不要把原文直接当作答案。'
     ].join('\n');
@@ -5272,7 +5316,7 @@ function createStoryAdapter(opts) {
       narrative_seed: material, scene_title: seed.scene_title || null,
       corpus_node_id: b ? b.node_id : null, corpus_segment_index: b ? b.segment_index : null,
       goal: plan.goal || null, cast_ids: plan.cast_ids || [], base_revision: s.revision,
-      instruction: '请你帮助我续写当前互动剧情，生成一次当前场景开场。请结合此前聊天上下文和玩家最新行动；【当前幕剧情原文】仅是事实与因果参考，不要求逐字复读，不重播已发生内容。使用自然台词及动作，台词引号成对闭合，不代替玩家作决定。镜头锁定本线，正常对话允许0分钟，不提前使用下一幕原文。末尾保留可见状态摘要，再输出一个<ark_turn>结果包(v2)，base_revision使用本次注入值。',
+      instruction: '请你帮助我续写当前互动剧情，生成一次当前场景开场。请结合此前聊天上下文和玩家最新行动；【当前幕剧情原文】仅是事实与因果参考，不要求逐字复读，不重播已发生内容。使用自然台词及动作，台词引号成对闭合，不代替玩家作决定。镜头锁定本线，正常对话允许0分钟，不提前使用下一幕原文。末尾保留可见状态摘要，再输出一个<ark_turn>结果包(v2)，base_revision使用本次注入值。' + (s.ui_settings?.progression_paused ? '自动推进已暂停，只演当前互动，不提交完成。' : ''),
       injection };
   }
   function readMessage(id) {
@@ -5846,8 +5890,8 @@ function createStoryAdapter(opts) {
     if (messageId != null) tr.message_id = messageId;
     // 明确暂停指令以玩家输入为准，防止模型照抄示例误确认演出完成。
     const userMessage = messageId != null && Number(messageId) > 0 ? readMessage(Number(messageId) - 1) : null;
-    if (userMessage && userMessage.role === 'user' &&
-        /不推进(?:剧情)?|保留当前幕|停留当前幕/.test(messageText(userMessage) || '')) {
+    if (state.ui_settings?.progression_paused || (userMessage && userMessage.role === 'user' &&
+        /不推进(?:剧情)?|保留当前幕|停留当前幕/.test(messageText(userMessage) || ''))) {
       delete tr.segment_ack;
       tr.completed_scene_ids = [];
       tr.event_results = [];
@@ -5954,6 +5998,7 @@ function createStoryAdapter(opts) {
       let restored = false;
       if (tx && tx.chatId === loadedChatId && tx.epoch === epoch && messageVersions[tx.messageId]?.pending && state.active_route?.route_id === tx.routeId) {
         // 没有新的合法版本提交：保留仍在显示的原回复所对应的完整状态。
+        tx.state.ui_settings = { ...tx.state.ui_settings, progression_paused: !!state.ui_settings?.progression_paused };
         state = tx.state; messageIndex = tx.messageIndex; messageVersions = tx.messageVersions;
         restored = true;
         committed('regenerate_uncommitted_restored');
@@ -6232,6 +6277,20 @@ const STORY_CSS = `
 .ark-story-tab .ark-story-scene-buttons{display:flex;gap:8px}
 .ark-story-tab .material-symbols-outlined{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
 @media(max-width:560px){.ark-story-tab{padding:12px;gap:12px}.ark-story-tab .ark-story-preview{padding:12px}.ark-story-tab .ark-story-storycard{margin-left:0}.ark-story-tab .ark-story-scene-buttons{width:100%}.ark-story-tab .ark-story-scene-buttons button{flex:1}.ark-story-tab .ark-story-reference-head{align-items:flex-start}.ark-story-tab .ark-story-reference-head button{width:100%}}
+.ark-story-tab .ark-story-spine{background:var(--color-surface-container-high,#293e4b);color:var(--color-on-surface,#edf4f6);border-radius:8px}
+.ark-story-tab .ark-story-perspectives button{background:var(--color-surface-container,#20343e);color:var(--color-on-surface,#edf4f6);border:1px solid var(--color-outline-variant,#526873);border-radius:8px}
+.ark-story-tab .ark-story-spine span,.ark-story-tab .ark-story-perspectives span{color:var(--color-on-surface-variant,#c0d1da)}
+.ark-story-tab .ark-story-scene-picker{display:grid;gap:6px;border-inline-start:3px solid var(--color-primary,#6ad5df)}
+.ark-story-tab .ark-story-routeentry{display:grid;gap:10px;min-width:0}
+.ark-story-tab .ark-story-routeentry h4,.ark-story-tab .ark-story-control-head h3{margin:0}
+.ark-story-tab .ark-story-spine,.ark-story-tab .ark-story-perspectives button{display:grid;align-content:center;justify-items:start;text-align:start;gap:4px;min-height:48px;padding:10px 14px}
+.ark-story-tab .ark-story-spine{width:100%;border-inline-start:4px solid var(--color-primary,#54bdc8)}
+.ark-story-tab .ark-story-perspectives{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px}
+.ark-story-tab .ark-story-control-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ark-story-tab .ark-story-scene-controls select{min-width:0;max-width:100%;min-height:44px}
+.ark-story-tab .ark-story-control-head button[aria-pressed=true]{border:2px solid currentColor}
+.ark-story-tab .ark-story-legacy{border-top:1px solid var(--color-outline-variant,#526873);padding-block:8px}
+.ark-story-tab .ark-story-legacy button{margin:4px}
 `;
 
 function el(tag, props, children) {
@@ -7060,8 +7119,14 @@ function mountStoryTab(container, ctx) {
     const route = runtime.data.routeById[active.route_id];
     const at = route.ordered_scene_ids.indexOf(active.scene_id);
     const target = route.ordered_scene_ids[at + 1] || active.scene_id;
-    const box = el('details', { class: 'ark-story-section ark-story-scene-picker' });
-    box.appendChild(el('summary', { text: '跳转剧情' }));
+    const box = el('section', { class: 'ark-story-section ark-story-scene-picker' });
+    const top = el('div', { class: 'ark-story-control-head' });
+    top.appendChild(el('h3', { text: '跳转剧情' }));
+    const paused = !!state().ui_settings?.progression_paused;
+    top.appendChild(el('button', { type: 'button', 'aria-pressed': String(paused),
+      onclick: () => adapter.setUiSettings({ progression_paused: !paused }) },
+      paused ? '恢复自动推进' : '暂停自动推进'));
+    box.appendChild(top);
     const controls = el('div', { class: 'ark-story-scene-controls' });
     const choose = el('select', { 'aria-label': '跳转目标幕' });
     for (const [index, id] of route.ordered_scene_ids.entries()) {
@@ -7076,7 +7141,7 @@ function mountStoryTab(container, ctx) {
       onclick: () => jump(active.route_id, choose.value) }, '确认跳转'));
     box.appendChild(controls);
     box.appendChild(el('p', { class: 'ark-story-note',
-      text: '默认选择下一幕，也可指定任意幕。确认后切换位置；略过的内容不补记为完成。仅自由阅读生成的原文不发送给模型，你的发言和正常回复始终保留。' }));
+      text: '可直接选择任意幕。跳过的幕不会记为已完成。' }));
     return box;
   }
 
@@ -7106,7 +7171,7 @@ function mountStoryTab(container, ctx) {
     }
     const guide = el('div', { class: 'ark-story-playguide', role: 'note' });
     guide.appendChild(el('strong', { text: '如何推进：' }));
-    guide.appendChild(document.createTextNode('在酒馆聊天框正常行动或对话。AI 每次只续一轮；当“' + c.goal + '”确实达成后，系统自动进入下一幕，无需手动切换。'));
+    guide.appendChild(document.createTextNode(state().ui_settings?.progression_paused ? '自动推进已暂停。可继续和角色对话，恢复后从当前幕继续判定。' : '在酒馆聊天框正常行动或对话。AI 每次只续一轮；当“' + c.goal + '”确实达成后，系统自动进入下一幕，无需手动切换。'));
     if (!readonly) stack.appendChild(guide);
     if (c.path) stack.appendChild(el('div', { class: 'ark-story-path', text: c.path }));
     if (c.narrative) stack.appendChild(el('p', { class: 'ark-story-narrative', text: c.narrative }));
@@ -7234,12 +7299,22 @@ function mountStoryTab(container, ctx) {
     const display = (runtime.data.navigation && runtime.data.navigation.route_display && runtime.data.navigation.route_display.stories) || {};
     const rec = display[storyId] || null;
     const byId = new Map((routes || []).map(r => [r.route_id, r]));
-    if (!rec) return { primary: (routes || [])[0] || null, perspectives: [], extra: (routes || []).slice(1), rec: null };
-    const primary = byId.get(rec.primary_route_ref) || (routes || [])[0] || null;
-    const perspectives = (rec.curated_perspectives || []).map(p => {
-      const r = byId.get(p.route_id);
-      return r ? { route_id: r.route_id, label: p.label || r.label, node_count: r.node_count, note: p.note || '' } : null;
-    }).filter(Boolean);
+    const prior = byId.get(rec?.primary_route_ref);
+    const primary = (routes || []).find(r => runtime.data.routeById[r.route_id]?.line_code === 'game_order') || prior || routes?.[0];
+    const listed = new Map();
+    const add = (ref) => {
+      const r = byId.get(ref?.route_id);
+      if (r && r !== primary) listed.set(r.route_id, { ...r, label: ref.label || r.label, note: ref.note });
+    };
+    if (prior && prior !== primary && /线$/.test(prior.label) && !/完整|年表|游戏顺序/.test(prior.label)) add(prior);
+    for (const r of routes || []) {
+      const route = runtime.data.routeById[r.route_id];
+      if (['main_core','main_side'].includes(route?.reading_role)) add(r);
+    }
+    for (const p of rec?.curated_perspectives || []) {
+      if (runtime.data.routeById[p.route_id]?.reading_role !== 'compatibility') add(p);
+    }
+    const perspectives = [...listed.values()];
     const used = new Set([primary && primary.route_id].concat(perspectives.map(p => p.route_id)).filter(Boolean));
     return { primary, perspectives, extra: (routes || []).filter(r => !used.has(r.route_id)), rec };
   }
@@ -7248,26 +7323,27 @@ function mountStoryTab(container, ctx) {
     const choice = routeChoices(routes, storyId);
     const wrap = el('div', { class: 'ark-story-routeentry' });
     if (choice.primary) {
-      wrap.appendChild(el('button', { type: 'button', class: 'ark-primary', title: '查看全部' + choice.primary.node_count + '幕，确认后才进入', onclick: () => openPreview(choice.primary.route_id) },
-        [icon('menu_book'), '完整剧情｜' + choice.primary.label + ' · ' + choice.primary.node_count + '幕', materialBadge(choice.primary.route_id)]));
+      const r = choice.primary;
+      const gameOrder = runtime.data.routeById[r.route_id]?.line_code === 'game_order';
+      wrap.appendChild(el('button', { type: 'button', class: 'ark-primary ark-story-spine',
+        onclick: () => openPreview(r.route_id) }, [
+        el('strong', { text: gameOrder ? '游戏顺序总线' : '完整剧情总线' }),
+        el('span', { text: r.node_count + '幕' })]));
     }
     if (choice.perspectives.length) {
-      const box = el('details', { class: 'ark-story-source-details' });
-      box.appendChild(el('summary', { text: '选择角色视角（' + choice.perspectives.length + '，可选）' }));
-      for (const p of choice.perspectives) {
-        const row = el('div', { class: 'ark-story-act-summary' });
-        row.appendChild(el('div', { class: 'ark-story-preview-title', text: p.label + ' · ' + p.node_count + '幕' }));
-        if (p.note) row.appendChild(el('div', { class: 'ark-story-note', text: p.note }));
-        row.appendChild(el('button', { type: 'button', onclick: () => openPreview(p.route_id) }, [icon('visibility'), '预览这条视角']));
-        box.appendChild(row);
-      }
-      wrap.appendChild(box);
+      wrap.appendChild(el('h4', { text: '角色线' }));
+      const grid = el('div', { class: 'ark-story-perspectives' });
+      for (const p of choice.perspectives) grid.appendChild(el('button', { type: 'button',
+        title: p.note || p.label, onclick: () => openPreview(p.route_id) }, [
+        el('strong', { text: p.label }), el('span', { text: p.node_count + '幕' })]));
+      wrap.appendChild(grid);
     }
     if (choice.extra.length) {
-      const adv = el('details', { class: 'ark-story-source-details' });
-      adv.appendChild(el('summary', { text: '高级：旧入口／内部片段（' + choice.extra.length + '，仅用于定位）' }));
-      for (const r of choice.extra) adv.appendChild(el('button', { type: 'button', title: '查看全部' + r.node_count + '幕，确认后才进入', onclick: () => openPreview(r.route_id) }, [icon('visibility'), r.label + ' · ' + r.node_count + '幕']));
-      wrap.appendChild(adv);
+      const legacy = el('details', { class: 'ark-story-source-details ark-story-legacy' });
+      legacy.appendChild(el('summary', { text: '旧线路（' + choice.extra.length + '）' }));
+      for (const r of choice.extra) legacy.appendChild(el('button', { type: 'button',
+        onclick: () => openPreview(r.route_id) }, r.label + ' · ' + r.node_count + '幕'));
+      wrap.appendChild(legacy);
     }
     return wrap;
   }
@@ -7362,46 +7438,42 @@ function mountStoryTab(container, ctx) {
     sec.appendChild(el('div', { class: 'ark-story-note', text: preview.summary + '　共 ' + preview.refs + ' 章 · ' + preview.total_scenes + ' 幕。以下内容仅供预览，不提前生成、不改变进度。' }));
     if (preview.related_note) sec.appendChild(el('div', { class: 'ark-story-note', text: preview.related_note }));
 
-    const summaryTab = el('details', { class: 'ark-story-section', open: 'open' });
-    summaryTab.appendChild(el('summary', { text: '完整摘要（' + preview.chapters.length + ' 章）' }));
+    const chapters = el('section', { class: 'ark-story-routeentry' });
+    chapters.appendChild(el('h4', { text: '游戏顺序总线 · 按章游玩' }));
+    const extras = new Map(), roles = new Map();
     for (const c of preview.chapters) {
-      const row = el('div', { class: 'ark-story-act-summary' });
-      row.appendChild(el('div', { class: 'ark-story-preview-title', text: (c.chapter_number != null ? '第' + c.chapter_number + '章｜' : '') + c.title + '｜' + c.scene_count + ' 幕' }));
-      row.appendChild(el('div', { class: 'ark-story-note', text: '时间：' + c.date_display + '｜摘要 ' + c.act_count + ' 条' + (c.header ? '｜' + c.header : '') }));
-      summaryTab.appendChild(row);
+      chapters.appendChild(el('button', { type: 'button', class: 'ark-story-spine', onclick: () => openPreview(c.route_id) },
+        [el('strong', { text: c.title }), el('span', { text: c.scene_count + '幕 · ' + c.date_display })]));
+      const routes = runtime.data.routes.filter(r => r.story_id === c.story_id).map(r => ({
+        route_id: r.route_id, label: VM.routeLabel(r, runtime.data), node_count: r.ordered_scene_ids.length }));
+      const choice = routeChoices(routes, c.story_id);
+      for (const p of choice.perspectives) roles.set(p.route_id, { ...p, chapter: c.title });
+      for (const r of choice.extra) {
+        if (r.route_id !== c.route_id) extras.set(r.route_id, c.title + ' · ' + r.label);
+      }
     }
-    sec.appendChild(summaryTab);
-
-    const axisTab = el('details', { class: 'ark-story-section' });
-    axisTab.appendChild(el('summary', { text: '篇章主轴（按现有顺序，一章一个入口）' }));
-    for (const c of preview.chapters) {
-      const row = el('div', { class: 'ark-story-act-summary' });
-      row.appendChild(el('div', { class: 'ark-story-preview-title', text: (c.chapter_number != null ? '第' + c.chapter_number + '章｜' : '') + c.title }));
-      row.appendChild(el('div', { class: 'ark-story-note', text: '首幕：' + (c.first_title || '暂无') + '｜末幕：' + (c.last_title || '暂无') }));
-      const jumpBtn = el('button', { type: 'button', onclick: () => { previewArcId = null; jump(c.route_id, c.first_scene); } }, [icon('my_location'), '从本章第一幕进入']);
-      row.appendChild(jumpBtn);
-      axisTab.appendChild(row);
+    sec.appendChild(chapters);
+    if (roles.size) {
+      sec.appendChild(el('h4', { text: '角色线' }));
+      const grid = el('div', { class: 'ark-story-perspectives' });
+      for (const p of roles.values()) grid.appendChild(el('button', { type: 'button',
+        onclick: () => openPreview(p.route_id) }, [el('strong', {text: p.label}), el('span', {text: p.chapter})]));
+      sec.appendChild(grid);
     }
-    sec.appendChild(axisTab);
-
-    const viewTab = el('details', { class: 'ark-story-section' });
-    viewTab.appendChild(el('summary', { text: '已有角色线（可选，' + preview.perspectives.length + '）' }));
-    if (!preview.perspectives.length) viewTab.appendChild(el('div', { class: 'ark-story-note', text: '本篇暂无独立整理的核心视角；主轴已覆盖全部可用原文。' }));
-    for (const p of preview.perspectives) {
-      const row = el('div', { class: 'ark-story-act-summary' });
-      row.appendChild(el('div', { class: 'ark-story-preview-title', text: p.chapter + '｜' + p.label }));
-      row.appendChild(el('div', { class: 'ark-story-note', text: p.note || '' }));
-      row.appendChild(el('button', { type: 'button', onclick: () => { previewArcId = null; openPreview(p.route_id); } }, [icon('visibility'), '预览这条角色线']));
-      viewTab.appendChild(row);
-    }
-    sec.appendChild(viewTab);
-
+    const summary = el('details', { class: 'ark-story-source-details' });
+    summary.appendChild(el('summary', { text: '篇章摘要' }));
+    for (const c of preview.chapters) summary.appendChild(el('p', { text: c.title + ' · ' + (c.header || c.first_title || '暂无摘要') }));
+    sec.appendChild(summary);
+    const legacy = el('details', { class: 'ark-story-source-details ark-story-legacy' });
+    legacy.appendChild(el('summary', { text: '旧线路（' + extras.size + '）' }));
+    for (const [id, label] of extras) legacy.appendChild(el('button', { type: 'button', onclick: () => openPreview(id) }, label));
     const actions = el('div', { class: 'ark-story-actions' });
     actions.appendChild(el('button', { type: 'button', class: 'ark-primary', onclick: () => changeRoute(() => adapter.enterArc(preview.arc_id)) }, [icon('login'), preview.progress && preview.progress.inside ? '继续当前篇章' : '确认进入「' + preview.title + '」']));
     if (preview.first_chapter) actions.appendChild(el('button', { type: 'button', onclick: () => { previewArcId = null; jump(preview.first_chapter.route_id, preview.first_chapter.first_scene); } }, [icon('my_location'), '从第一幕进入（不自动生成）']));
     if (preview.can_continue) actions.appendChild(el('button', { type: 'button', onclick: () => { const r = adapter.advanceArc(preview.arc_id); if (!r.ok) errorMessage = '继续下一章节失败：' + (r.error || 'unknown'); refresh(); } }, [icon('fast_forward'), '继续下一章节']));
     actions.appendChild(el('button', { type: 'button', onclick: () => { previewArcId = null; refresh(); } }, [icon('close'), '取消']));
     sec.appendChild(actions);
+    if (extras.size) sec.appendChild(legacy);
     return sec;
   }
 

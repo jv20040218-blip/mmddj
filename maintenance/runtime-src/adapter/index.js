@@ -328,7 +328,7 @@ function createStoryAdapter(opts) {
     const s = st || state, inj = runtime.buildPromptInjection(s);
     if (!inj) return null;
     const ended = s.last_ending && s.active_route && s.last_ending.route_id === s.active_route.route_id;
-    return { ...inj, base_revision: s.revision, rules_entry: RULES_ENTRY_NAME, line_phase: ended ? 'finished' : 'playing',
+    return { ...inj, progression_paused: !!s.ui_settings?.progression_paused, base_revision: s.revision, rules_entry: RULES_ENTRY_NAME, line_phase: ended ? 'finished' : 'playing',
       ...(ended ? { scene_material: '', corpus_segment: null, corpus_boundary: null, possible_events: [], allowed_completed_scene_ids: [],
         ending_receipt: { label: s.last_ending.label, summary: s.last_ending.summary },
         current_goal: '本线已结算，按玩家输入进行尾声对话；不重演结尾、不自动进入下一篇。' } : {}) };
@@ -359,7 +359,7 @@ function createStoryAdapter(opts) {
       '可见状态摘要后必须在同一条回复的结尾附上且仅附上一个控制块——无论正文长短，控制块都不可省略。控制块内是合法 JSON（双引号、无注释、无代码围栏），格式如下：',
       '<ark_turn>' + JSON.stringify(example) + '</ark_turn>',
       '上面仅为控制包的最小字段格式，不是正文模板；base_revision 必须是 ' + inj.base_revision + '，route_id 必须是 ' + inj.route_id + '，scene_id 必须是 ' + inj.scene_id + '。elapsed_minutes 按本轮实际经过填写（正常对话可为 0）；事件只在候选内结算。',
-      b ? '本轮以【当前幕剧情原文】为事实参考，按实际上下文改写演出，不得提前使用下一幕的台词或动作。只有本幕实际完成条件已经达成，才把 segment_ack 填为 ' + b.segment_index + ' 且 segment_node_id 填为 ' + JSON.stringify(b.node_id) + '；不要求复述原句。玩家插话、观察、提问或模型空回时不要填，游标不推进。交汇节点的关键事实只结算一次。' : '本幕暂无内嵌原文，按已有梗概结合上下文演出，不编造官方原文。',
+      inj.progression_paused ? '玩家已暂停自动推进。只回应当前幕内的互动，留出玩家接话的位置。保持当前幕，不演出下一幕，不填写 segment_ack，completed_scene_ids 与 event_results 留空。下一步剧情显示“暂停中，等待玩家继续”。' : b ? '本轮以【当前幕剧情原文】为事实参考，按实际上下文改写演出，不得提前使用下一幕的台词或动作。只有本幕实际完成条件已经达成，才把 segment_ack 填为 ' + b.segment_index + ' 且 segment_node_id 填为 ' + JSON.stringify(b.node_id) + '；不要求复述原句。玩家插话、观察、提问或模型空回时不要填，游标不推进。交汇节点的关键事实只结算一次。' : '本幕暂无内嵌原文，按已有梗概结合上下文演出，不编造官方原文。',
       '漏掉控制块，本轮状态无效（脚本不会提交任何状态）。该块会被脚本隐藏，不要向玩家解释。',
       '接续玩家真实发言：先输出现场演出正文，再输出可见状态摘要，最后紧接隐藏控制块。资料不是玩家本轮输入；不要把原文直接当作答案。'
     ].join('\n');
@@ -456,7 +456,7 @@ function createStoryAdapter(opts) {
       narrative_seed: material, scene_title: seed.scene_title || null,
       corpus_node_id: b ? b.node_id : null, corpus_segment_index: b ? b.segment_index : null,
       goal: plan.goal || null, cast_ids: plan.cast_ids || [], base_revision: s.revision,
-      instruction: '请你帮助我续写当前互动剧情，生成一次当前场景开场。请结合此前聊天上下文和玩家最新行动；【当前幕剧情原文】仅是事实与因果参考，不要求逐字复读，不重播已发生内容。使用自然台词及动作，台词引号成对闭合，不代替玩家作决定。镜头锁定本线，正常对话允许0分钟，不提前使用下一幕原文。末尾保留可见状态摘要，再输出一个<ark_turn>结果包(v2)，base_revision使用本次注入值。',
+      instruction: '请你帮助我续写当前互动剧情，生成一次当前场景开场。请结合此前聊天上下文和玩家最新行动；【当前幕剧情原文】仅是事实与因果参考，不要求逐字复读，不重播已发生内容。使用自然台词及动作，台词引号成对闭合，不代替玩家作决定。镜头锁定本线，正常对话允许0分钟，不提前使用下一幕原文。末尾保留可见状态摘要，再输出一个<ark_turn>结果包(v2)，base_revision使用本次注入值。' + (s.ui_settings?.progression_paused ? '自动推进已暂停，只演当前互动，不提交完成。' : ''),
       injection };
   }
   function readMessage(id) {
@@ -1030,8 +1030,8 @@ function createStoryAdapter(opts) {
     if (messageId != null) tr.message_id = messageId;
     // 明确暂停指令以玩家输入为准，防止模型照抄示例误确认演出完成。
     const userMessage = messageId != null && Number(messageId) > 0 ? readMessage(Number(messageId) - 1) : null;
-    if (userMessage && userMessage.role === 'user' &&
-        /不推进(?:剧情)?|保留当前幕|停留当前幕/.test(messageText(userMessage) || '')) {
+    if (state.ui_settings?.progression_paused || (userMessage && userMessage.role === 'user' &&
+        /不推进(?:剧情)?|保留当前幕|停留当前幕/.test(messageText(userMessage) || ''))) {
       delete tr.segment_ack;
       tr.completed_scene_ids = [];
       tr.event_results = [];
@@ -1138,6 +1138,7 @@ function createStoryAdapter(opts) {
       let restored = false;
       if (tx && tx.chatId === loadedChatId && tx.epoch === epoch && messageVersions[tx.messageId]?.pending && state.active_route?.route_id === tx.routeId) {
         // 没有新的合法版本提交：保留仍在显示的原回复所对应的完整状态。
+        tx.state.ui_settings = { ...tx.state.ui_settings, progression_paused: !!state.ui_settings?.progression_paused };
         state = tx.state; messageIndex = tx.messageIndex; messageVersions = tx.messageVersions;
         restored = true;
         committed('regenerate_uncommitted_restored');

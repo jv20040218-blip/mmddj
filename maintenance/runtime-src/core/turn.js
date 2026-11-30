@@ -225,6 +225,7 @@ function revertToSnapshot(state, snapshotId) {
   const snap = S.getSnapshot(state, snapshotId);
   if (!snap || !snap.state_before) return { ok: false, error: 'no_pre_state' };
   const restored = S.cloneState(snap.state_before);
+  restored.ui_settings = { ...restored.ui_settings, progression_paused: !!state.ui_settings?.progression_paused };
   // 保留快照库以便历史回看，但运行状态回到生成前。
   restored.snapshots = state.snapshots; restored.snapshot_order = state.snapshot_order;
   return { ok: true, state: restored };

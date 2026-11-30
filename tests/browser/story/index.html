@@ -103,7 +103,7 @@ window.__boot = (async () => {
     advanceCurrentSegment() { return { ok: false, error: 'stub' }; },
     directReadCurrentSegment() { return { ok: false, error: 'stub' }; },
     skipCurrentSegment() { return { ok: false, error: 'stub' }; },
-    setUiSettings() {},
+    setUiSettings(patch) { Object.assign(state.ui_settings, patch); notify('ui_settings'); },
     inspectHiddenFloors() {},
     unhideFloors() {},
     generateOpeningOnce() { return { ok: false, error: 'stub' }; },

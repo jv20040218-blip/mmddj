@@ -68,6 +68,20 @@ const STORY_CSS = `
 .ark-story-tab .ark-story-scene-buttons{display:flex;gap:8px}
 .ark-story-tab .material-symbols-outlined{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
 @media(max-width:560px){.ark-story-tab{padding:12px;gap:12px}.ark-story-tab .ark-story-preview{padding:12px}.ark-story-tab .ark-story-storycard{margin-left:0}.ark-story-tab .ark-story-scene-buttons{width:100%}.ark-story-tab .ark-story-scene-buttons button{flex:1}.ark-story-tab .ark-story-reference-head{align-items:flex-start}.ark-story-tab .ark-story-reference-head button{width:100%}}
+.ark-story-tab .ark-story-spine{background:var(--color-surface-container-high,#293e4b);color:var(--color-on-surface,#edf4f6);border-radius:8px}
+.ark-story-tab .ark-story-perspectives button{background:var(--color-surface-container,#20343e);color:var(--color-on-surface,#edf4f6);border:1px solid var(--color-outline-variant,#526873);border-radius:8px}
+.ark-story-tab .ark-story-spine span,.ark-story-tab .ark-story-perspectives span{color:var(--color-on-surface-variant,#c0d1da)}
+.ark-story-tab .ark-story-scene-picker{display:grid;gap:6px;border-inline-start:3px solid var(--color-primary,#6ad5df)}
+.ark-story-tab .ark-story-routeentry{display:grid;gap:10px;min-width:0}
+.ark-story-tab .ark-story-routeentry h4,.ark-story-tab .ark-story-control-head h3{margin:0}
+.ark-story-tab .ark-story-spine,.ark-story-tab .ark-story-perspectives button{display:grid;align-content:center;justify-items:start;text-align:start;gap:4px;min-height:48px;padding:10px 14px}
+.ark-story-tab .ark-story-spine{width:100%;border-inline-start:4px solid var(--color-primary,#54bdc8)}
+.ark-story-tab .ark-story-perspectives{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px}
+.ark-story-tab .ark-story-control-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ark-story-tab .ark-story-scene-controls select{min-width:0;max-width:100%;min-height:44px}
+.ark-story-tab .ark-story-control-head button[aria-pressed=true]{border:2px solid currentColor}
+.ark-story-tab .ark-story-legacy{border-top:1px solid var(--color-outline-variant,#526873);padding-block:8px}
+.ark-story-tab .ark-story-legacy button{margin:4px}
 `;
 
 function el(tag, props, children) {
