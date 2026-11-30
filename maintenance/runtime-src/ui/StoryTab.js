@@ -495,6 +495,15 @@ function mountStoryTab(container, ctx) {
     sec.appendChild(tabs);
     sec.appendChild(extra);
     const navigation = view.navigation;
+    if (selectedEntryId && navigation) {
+      const entries=[...(navigation.main||[]),...(navigation.side||[])].flatMap(g=>g.entries||[]).concat(navigation.supplementary||[]);
+      const selected=entries.find(e=>e.entry_id===selectedEntryId);
+      if(selected){
+        sec.appendChild(el('button',{type:'button',onclick:()=>{selectedEntryId=null;refresh();}},'返回篇章列表'));
+        sec.appendChild(entryCard(selected));
+        return sec;
+      }
+    }
     if (catalogMode === 'main' || catalogMode === 'side') {
       if (!navigation || !navigation.available) {
         sec.appendChild(el('div', { class: 'ark-story-empty', text: '导航数据缺失，请检查构建。' }));

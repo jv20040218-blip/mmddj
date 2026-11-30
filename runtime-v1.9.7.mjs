@@ -370,7 +370,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="dd0f9e3544d6";
+globalThis.__ARK_STORY_BUILD__="908735180949";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -7383,6 +7383,15 @@ function mountStoryTab(container, ctx) {
     sec.appendChild(tabs);
     sec.appendChild(extra);
     const navigation = view.navigation;
+    if (selectedEntryId && navigation) {
+      const entries=[...(navigation.main||[]),...(navigation.side||[])].flatMap(g=>g.entries||[]).concat(navigation.supplementary||[]);
+      const selected=entries.find(e=>e.entry_id===selectedEntryId);
+      if(selected){
+        sec.appendChild(el('button',{type:'button',onclick:()=>{selectedEntryId=null;refresh();}},'返回篇章列表'));
+        sec.appendChild(entryCard(selected));
+        return sec;
+      }
+    }
     if (catalogMode === 'main' || catalogMode === 'side') {
       if (!navigation || !navigation.available) {
         sec.appendChild(el('div', { class: 'ark-story-empty', text: '导航数据缺失，请检查构建。' }));
