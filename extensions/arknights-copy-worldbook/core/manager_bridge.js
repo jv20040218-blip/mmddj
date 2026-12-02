@@ -189,8 +189,40 @@ function createManager(plugin, host) {
     },
     async editMemory(id,change,stamp) {
       const {chat}=context();const result=plugin.editIndependent(chat,id,change,stamp);
-      if(change.kind==='undo')plugin.reconcileMemory(chat);
+      if(change.kind==='undo'||change.kind==='shorten')plugin.reconcileMemory(chat);
       await host.flush();if(host.chatId()!==chat)throw Error('聊天已切换，修改保存在原聊天');return result;
+    },
+    async refineShortMemories(){
+      if(manager.shortening)return;
+      manager.shortening=true;
+      const {chat}=context();
+      try{
+        for(const rec of plugin.independentTargets(chat)){
+          if(host.chatId()!==chat)return;
+          plugin.reconcileMemory(chat);
+          const details=manager.memoryDetails(rec.character_id);
+          const rows=[...details.rows.filter(row=>[...String(row.sections?.['经历']||'')].length>30),...(details.pending||[])];
+          if(!rows.length)continue;
+          const result=await plugin.compressIndependent({content:details.content,rows,short_memory_limit:30},{backend:true});
+          plugin.reconcileMemory(chat);
+          if(host.chatId()!==chat||plugin.memoryDetails(chat,rec.character_id).stamp!==details.stamp)throw Error('聊天或记忆来源已变化，精简未覆盖原内容');
+          const expected=new Set(rows.map(row=>row.key));
+          if(result.groups.length!==expected.size||result.groups.some(g=>g.sources.length!==1||!expected.delete(g.sources[0]))||expected.size)throw Error('逐条精简来源不完整，原记忆保留');
+          await manager.editMemory(rec.character_id,{kind:'shorten',updates:result.groups.map(g=>({key:g.sources[0],text:g.text}))},details.stamp);
+        }
+      }finally{manager.shortening=false;}
+    },
+    async compressRange(id, keys) {
+      const api=plugin.memoryCompressionApi||{backend:true};
+      if(!api.backend&&(!api.url||!api.model||!api.key))throw Error('后台压缩配置尚未就绪');
+      const {chat}=context();plugin.reconcileMemory(chat);
+      const details=plugin.memoryDetails(chat,id);
+      const wanted=Array.isArray(keys)?keys:[];
+      const byKey=new Map(details.rows.map(row=>[row.key,row]));
+      if(!wanted.length||wanted.some(key=>!byKey.has(key)))throw Error('请选择有效的记忆区间');
+      const result=await plugin.compressIndependent({content:details.content,rows:wanted.map(key=>byKey.get(key))},api);
+      if(host.chatId()!==chat||plugin.memoryDetails(chat,id).stamp!==details.stamp)throw Error('聊天或资料已变化，压缩结果已作废');
+      return manager.editMemory(id,{kind:'compress-range',keys:wanted,groups:result.groups},details.stamp);
     },
     async previewCompression(id,api) {
       const {chat}=context();plugin.reconcileMemory(chat);

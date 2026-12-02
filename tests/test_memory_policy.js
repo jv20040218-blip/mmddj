@@ -44,7 +44,7 @@ test('list prompt, visible-turn memory, native persistence and next-turn recall 
  const f=fixture();await f.host.prepare('A');await f.manager.createIndependent('奥尔佳');
  const prompt={chat:[]};f.plugin.attachArchiveSummaryPrompt('A',prompt);f.plugin.attachArchiveSummaryPrompt('A',prompt);
  assert.equal(prompt.chat.length,1);assert.match(prompt.chat[0].content,/公爵委托/);assert.match(prompt.chat[0].content,/角色记忆｜姓名/);
- const opts={rawText:turn('olga','诺亚受公爵委托担任奥尔佳私人护卫，并递给她蜂蜜热茶。'),messageId:4,swipeId:0,branchId:0};
+ const opts={rawText:turn('olga','诺亚受公爵委托担任奥尔佳私人护卫。'),messageId:4,swipeId:0,branchId:0};
  assert(f.plugin.onVisibleGenerationComplete('A',opts).ok);await f.host.flush();
  assert.equal(f.plugin.onVisibleGenerationComplete('A',opts).changed,0);
  assert.equal(f.plugin.loadSidecar('A').characters.olga.dynamic.main.non_canon_events.length,1);

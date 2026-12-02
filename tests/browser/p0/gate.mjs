@@ -163,8 +163,9 @@ try {
           readBook: () => [{character_id:'olga',content:'奥尔佳专属记忆正文',enabled:true}]
         },
         manager:{
-          memoryDetails:()=>({stamp:'fixture',content:'奥尔佳专属记忆正文',rows:[{key:'first',message_id:2,sections:{'经历':'收到一封信'}}]}),
-          editMemory:async(id,change)=>{window.__memoryEdit={id,change};return{stamp:'updated',content:change.content||'奥尔佳专属记忆正文',rows:[]};}
+          memoryDetails:()=>({stamp:'fixture',content:'奥尔佳专属记忆正文',profile_locked:true,rows:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':'收到一封信'}}]}),
+          editMemory:async(id,change)=>{window.__memoryEdit={id,change};return{stamp:'updated',content:change.content||'奥尔佳专属记忆正文',profile_locked:change.locked!==false,compression:null,rows:change.deleted?.length?[]:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':change.rows?.[0]?.text||'收到一封信'}}]};},
+          compressRange:async(id,keys)=>{window.__memoryRange={id,keys};return{stamp:'compressed',content:'奥尔佳专属记忆正文',profile_locked:true,compression:{groups:[{text:'合并后的经历',sources:keys}]},rows:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':'收到一封信'}}]};}
         },
         archiveProtection:{hasIndependentEntry: () => false},
         loadSidecar: chat => ({characters: chat==='A'
@@ -174,18 +175,29 @@ try {
     await page.getByRole('button',{name:'刷新',exact:true}).click();
     const entry = page.locator('.ark-save-page details');
     await entry.locator('summary').click();
-    assert('archive shows the independent character and compiled entry', await entry.count()===1 && await entry.locator('p').innerText()==='奥尔佳专属记忆正文');
-    await page.getByRole('button',{name:'编辑资料与记忆',exact:true}).click();
-    const profile=page.locator('.ark-memory-editor textarea').first();
-    assert('worldbook editor opens directly with editable character text',await profile.inputValue()==='奥尔佳专属记忆正文');
+    const profile=entry.locator('textarea[data-role=profile]');
+    await profile.waitFor();
+    const controls=await page.evaluate(()=>({
+      duplicate:document.querySelectorAll('.ark-memory-editor').length,
+      auto:[...document.querySelectorAll('button')].some(button=>button.textContent.includes('自动压缩')),
+      separate:document.body.innerText.includes('编辑资料与记忆')||document.body.innerText.includes('保存这条记忆')||document.body.innerText.includes('保存资料'),
+      saveDisabled:document.querySelector('.ark-save-all')?.hasAttribute('disabled')
+    }));
+    assert('opening a character edits it in place with one save button',await entry.count()===1 && await profile.inputValue()==='奥尔佳专属记忆正文' && controls.duplicate===0 && !controls.auto && !controls.separate && controls.saveDisabled===false, controls);
     await profile.fill('玩家手动修改后的角色资料');
-    await page.getByRole('button',{name:'保存资料',exact:true}).click();
+    await entry.locator('textarea[data-key=first]').fill('改过的信');
+    await page.getByRole('button',{name:'保存全部',exact:true}).click();
     await page.waitForFunction(()=>window.__memoryEdit?.change?.content==='玩家手动修改后的角色资料');
-    assert('profile edit calls the save operation with its independent character ID',await page.evaluate(()=>__memoryEdit.id==='olga'&&__memoryEdit.change.kind==='profile'));
+    assert('one save sends the profile and every visible memory',await page.evaluate(()=>__memoryEdit.id==='olga'&&__memoryEdit.change.kind==='save'&&__memoryEdit.change.rows[0].text==='改过的信'&&__memoryEdit.change.locked===true));
+    await entry.locator('[data-role=from]').fill('1');
+    await entry.locator('[data-role=to]').fill('1');
+    await page.getByRole('button',{name:'合并压缩',exact:true}).click();
+    await page.waitForFunction(()=>window.__memoryRange?.keys?.[0]==='first');
+    assert('manual range compression sends the numbered memories',await page.evaluate(()=>__memoryRange.id==='olga'&&__memoryRange.keys.length===1));
     await page.evaluate(() => { window.__archiveChat='B'; window.__ARK_STORY_GET__().adapter.reload(); });
     await page.waitForFunction(() => document.querySelector('.ark-save-page')?.textContent.includes('还没有专属角色'));
     assert('switching chats clears the previous entry', await entry.count()===0);
-    assert('switching chats clears an open character editor',await page.locator('.ark-memory-editor').count()===0);
+    assert('switching chats clears an open character editor',await page.locator('.ark-entry-editor').count()===0);
     await page.evaluate(() => { delete window.__ARK_COPY_WORLDBOOK__; });
     const themed=await page.evaluate(async()=>{
       document.body.style.setProperty('--SmartThemeBodyColor','#112233');

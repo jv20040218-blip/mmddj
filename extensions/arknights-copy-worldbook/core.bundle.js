@@ -237,8 +237,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_SCHEMA__ = api;
 
-__cwb_modules["core/schema"]=module.exports;
-__cwb_modules["schema"]=module.exports;
+__cwb_modules['core/schema']=module.exports;
+__cwb_modules['schema']=module.exports;
 })();
 // ---- core/hash ----
 (function(){
@@ -346,8 +346,8 @@ const api = { sha256, stableStringify, hashContent, hashEntries, canonicalizeEnt
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_HASH__ = api;
 
-__cwb_modules["core/hash"]=module.exports;
-__cwb_modules["hash"]=module.exports;
+__cwb_modules['core/hash']=module.exports;
+__cwb_modules['hash']=module.exports;
 })();
 // ---- core/keys ----
 (function(){
@@ -457,8 +457,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_KEYS__ = api;
 
-__cwb_modules["core/keys"]=module.exports;
-__cwb_modules["keys"]=module.exports;
+__cwb_modules['core/keys']=module.exports;
+__cwb_modules['keys']=module.exports;
 })();
 // ---- core/compiler ----
 (function(){
@@ -675,8 +675,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_COMPILER__ = api;
 
-__cwb_modules["core/compiler"]=module.exports;
-__cwb_modules["compiler"]=module.exports;
+__cwb_modules['core/compiler']=module.exports;
+__cwb_modules['compiler']=module.exports;
 })();
 // ---- core/sidecar ----
 (function(){
@@ -1091,8 +1091,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_SIDECAR__ = api;
 
-__cwb_modules["core/sidecar"]=module.exports;
-__cwb_modules["sidecar"]=module.exports;
+__cwb_modules['core/sidecar']=module.exports;
+__cwb_modules['sidecar']=module.exports;
 })();
 // ---- core/lore_bind ----
 (function(){
@@ -1233,8 +1233,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_LORE_BIND__ = api;
 
-__cwb_modules["core/lore_bind"]=module.exports;
-__cwb_modules["lore_bind"]=module.exports;
+__cwb_modules['core/lore_bind']=module.exports;
+__cwb_modules['lore_bind']=module.exports;
 })();
 // ---- core/prompt_filter ----
 (function(){
@@ -1537,8 +1537,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_PROMPT_FILTER__ = api;
 
-__cwb_modules["core/prompt_filter"]=module.exports;
-__cwb_modules["prompt_filter"]=module.exports;
+__cwb_modules['core/prompt_filter']=module.exports;
+__cwb_modules['prompt_filter']=module.exports;
 })();
 // ---- core/chapter_adapt ----
 (function(){
@@ -1905,8 +1905,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_CHAPTER_ADAPT__ = api;
 
-__cwb_modules["core/chapter_adapt"]=module.exports;
-__cwb_modules["chapter_adapt"]=module.exports;
+__cwb_modules['core/chapter_adapt']=module.exports;
+__cwb_modules['chapter_adapt']=module.exports;
 })();
 // ---- core/influence ----
 (function(){
@@ -2126,8 +2126,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_INFLUENCE__ = api;
 
-__cwb_modules["core/influence"]=module.exports;
-__cwb_modules["influence"]=module.exports;
+__cwb_modules['core/influence']=module.exports;
+__cwb_modules['influence']=module.exports;
 })();
 // ---- core/archive_protection ----
 (function(){
@@ -2404,8 +2404,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_ARCHIVE_PROTECTION__ = api;
 
-__cwb_modules["core/archive_protection"]=module.exports;
-__cwb_modules["archive_protection"]=module.exports;
+__cwb_modules['core/archive_protection']=module.exports;
+__cwb_modules['archive_protection']=module.exports;
 })();
 // ---- core/archive_scope ----
 (function(){
@@ -2568,8 +2568,8 @@ module.exports = {
   createArchiveScope
 };
 
-__cwb_modules["core/archive_scope"]=module.exports;
-__cwb_modules["archive_scope"]=module.exports;
+__cwb_modules['core/archive_scope']=module.exports;
+__cwb_modules['archive_scope']=module.exports;
 })();
 // ---- core/auto_toggle ----
 (function(){
@@ -2800,8 +2800,8 @@ const api = { AUTO_TOGGLE_CAP, planAutoToggle, evaluateCopyPriority, applyAutoTo
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_AUTO_TOGGLE__ = api;
 
-__cwb_modules["core/auto_toggle"]=module.exports;
-__cwb_modules["auto_toggle"]=module.exports;
+__cwb_modules['core/auto_toggle']=module.exports;
+__cwb_modules['auto_toggle']=module.exports;
 })();
 // ---- core/auto_switch ----
 (function(){
@@ -3012,8 +3012,8 @@ module.exports = {
   applyAutoSwitch
 };
 
-__cwb_modules["core/auto_switch"]=module.exports;
-__cwb_modules["auto_switch"]=module.exports;
+__cwb_modules['core/auto_switch']=module.exports;
+__cwb_modules['auto_switch']=module.exports;
 })();
 // ---- core/character_actions ----
 (function(){
@@ -3094,8 +3094,8 @@ module.exports = {
   listEffective
 };
 
-__cwb_modules["core/character_actions"]=module.exports;
-__cwb_modules["character_actions"]=module.exports;
+__cwb_modules['core/character_actions']=module.exports;
+__cwb_modules['character_actions']=module.exports;
 })();
 // ---- core/summary_ingest ----
 (function(){
@@ -3306,8 +3306,8 @@ module.exports = {
   parseArchiveSummary
 };
 
-__cwb_modules["core/summary_ingest"]=module.exports;
-__cwb_modules["summary_ingest"]=module.exports;
+__cwb_modules['core/summary_ingest']=module.exports;
+__cwb_modules['summary_ingest']=module.exports;
 })();
 // ---- core/character_book_state ----
 (function(){
@@ -3598,8 +3598,8 @@ function createCharacterBookState(options) {
 
 module.exports = { createCharacterBookState };
 
-__cwb_modules["core/character_book_state"]=module.exports;
-__cwb_modules["character_book_state"]=module.exports;
+__cwb_modules['core/character_book_state']=module.exports;
+__cwb_modules['character_book_state']=module.exports;
 })();
 // ---- core/tavern_api ----
 (function(){
@@ -3691,8 +3691,8 @@ const api = { pluginOverride, tavernGenerateApi, resolveGenerateApi, isUsable, s
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_TAVERN_API__ = api;
 
-__cwb_modules["core/tavern_api"]=module.exports;
-__cwb_modules["tavern_api"]=module.exports;
+__cwb_modules['core/tavern_api']=module.exports;
+__cwb_modules['tavern_api']=module.exports;
 })();
 // ---- core/llm_client ----
 (function(){
@@ -3938,8 +3938,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_LLM__ = api;
 
-__cwb_modules["core/llm_client"]=module.exports;
-__cwb_modules["llm_client"]=module.exports;
+__cwb_modules['core/llm_client']=module.exports;
+__cwb_modules['llm_client']=module.exports;
 })();
 // ---- core/plot_direction ----
 (function(){
@@ -4167,8 +4167,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_PLOT__ = api;
 
-__cwb_modules["core/plot_direction"]=module.exports;
-__cwb_modules["plot_direction"]=module.exports;
+__cwb_modules['core/plot_direction']=module.exports;
+__cwb_modules['plot_direction']=module.exports;
 })();
 // ---- core/plugin ----
 (function(){
@@ -4382,23 +4382,34 @@ function createCopyWorldbookPlugin(host, options) {
     store.manual||={};store.manual[character.canonical_name]={locked:true};
     return {...recompileAndWrite(chatId,store),character_id:character.character_id};
   }
+  function requireShortMemory(text){
+    const value=String(text??'').trim();
+    if(!value)throw Error('记忆不能为空');
+    if([...value].length>30)throw Error('每条独立记忆最多30字（含标点）');
+    return value;
+  }
   async function compressIndependent(details,api) {
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+    // Compact wire IDs reduce generated tokens while preserving exact persisted source keys.
+    const sourceKeys=new Map(details.rows.map((row,index)=>['m'+(index+1),row.key]));
+    const wireRows=details.rows.map((row,index)=>({key:'m'+(index+1),sections:row.sections}));
     try{
       const headers=api.backend?(globalThis.SillyTavern?.getContext?.().getRequestHeaders?.()||{'Content-Type':'application/json'}):{'Content-Type':'application/json','Authorization':'Bearer '+api.key};
-      const response=await fetch(api.backend?'/api/plugins/ark-memory-compression/compress':api.url,{method:'POST',signal:controller.signal,
+      const response=await fetch(api.backend?'/api/plugins/ark-memory-compression/compress':api.url,{method:'POST',
         headers,
         body:JSON.stringify({model:api.model,temperature:0.2,messages:[
-          {role:'system',content:'将本存档人物经历压缩为与角色原资料经历相似的简练中文。按事件归并，每条主体、行为、结果清楚，单独可读。保留否定、条件、承诺、知情边界和先后因果。不得把计划写成完成，不得新增事实。原资料仅供格式和矛盾检查。有新旧状态变化须保留曾经与现在的区别。所有来源必须覆盖，不能因短而丢弃重要事实。先整理事实关系再定稿回查，避免复述对白与景物。仅输出JSON {"groups":[{"text":"一句精简经历","sources":["原来源key"]}]}，通常每条不超过90字，总体400至800字，重要事实多时可适当超出。'},
-          {role:'user',content:JSON.stringify({profile:details.content,facts:details.rows.map(r=>({key:r.key,sections:r.sections}))})}
+          {role:'system',content:(details.short_memory_limit===30?'逐条精简人物记忆。每个来源单独输出一条，不得合并或漏掉来源。每条text最多30个字符，标点计数。保留最重要的已发生事实、否定、条件和主体，不得编造。只输出JSON {"groups":[{"text":"30字内短记忆","sources":["m1"]}]}。以下资料仅供理解人物，不可把资料当成本轮新增事实。':'将本存档人物经历压缩为与角色原资料经历相似的简练中文。按事件归并，每条主体、行为、结果清楚，单独可读。保留否定、条件、承诺、知情边界和先后因果。不得把计划写成完成，不得新增事实。原资料仅供格式和矛盾检查。有新旧状态变化须保留曾经与现在的区别。所有来源必须覆盖，不能因短而丢弃重要事实。先整理事实关系再定稿回查，避免复述对白与景物。仅输出JSON {"groups":[{"text":"一句精简经历","sources":["原来源key"]}]}，合并总结不设字数上限。合并后的经历按事实密度决定篇幅，不设字数上限，优先保留条件、因果和重要细节。')},
+          {role:'user',content:JSON.stringify({profile:details.content,facts:wireRows})}
         ]})});
       if(!response.ok)throw Error('压缩接口返回 '+response.status);
       const data=await response.json(),text=String(data.choices?.[0]?.message?.content||'').trim();
       const parsed=JSON.parse(text.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));
       if(!Array.isArray(parsed.groups))throw Error('压缩结果格式不正确');
-      return {groups:parsed.groups};
-    }catch(e){throw Error(e.name==='AbortError'?'压缩超时，原记忆已保留':e.message);}
-    finally{clearTimeout(timer);}
+      const groups=parsed.groups.map(group=>{
+        if(!Array.isArray(group.sources)||group.sources.some(key=>!sourceKeys.has(key)))throw Error('压缩结果包含未知来源，原记忆保留');
+        return {...group,text:details.short_memory_limit===30?requireShortMemory(group.text):String(group.text||'').trim(),sources:group.sources.map(key=>sourceKeys.get(key))};
+      });
+      return {groups};
+    }catch(e){throw Error(e.name==='AbortError'?'压缩连接已取消，原记忆已保留':e.message);}
   }
   const memorySourceCache=new WeakMap();
   function memorySourceHash(message){
@@ -4419,7 +4430,7 @@ function createCopyWorldbookPlugin(host, options) {
     const rec=loadSidecar(host,chatId).characters[id];
     if(!rec?.memory_enabled)throw Error('该角色未建立独立记忆');
     return {stamp:memoryStamp(rec),content:rec.memory_profile_content??rec.forms[rec.selection.primary].content,
-      rows:memoryRows(rec).map(([key,item])=>({key,...item})),compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked};
+      rows:memoryRows(rec).map(([key,item])=>({key,...item})),pending:Object.entries(rec.memory_contributions||{}).filter(([,item])=>item.pending_refinement).map(([key,item])=>({key,...item})),compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked};
   }
   function editIndependent(chatId,id,change,expected) {
     const store=loadSidecar(host,chatId),rec=store.characters[id];
@@ -4438,22 +4449,86 @@ function createCopyWorldbookPlugin(host, options) {
         rec.forms[rec.selection.primary].content=String(c.content).trim();
         rec.profile_locked=true;
       } else if(c.kind==='lock') {rec.profile_locked=!!c.locked;
+      } else if(c.kind==='shorten') {
+        if(!Array.isArray(c.updates)||!c.updates.length)throw Error('没有可更新的记忆');
+        const seen=new Set();
+        for(const row of c.updates){
+          if(seen.has(row.key))throw Error('重复的记忆来源');seen.add(row.key);
+          const item=rec.memory_contributions?.[row.key];
+          if(!item||(!item.pending_refinement&&item.active===false)||rec.memory_deleted?.[row.key])throw Error('记忆来源已变化');
+          const text=requireShortMemory(row.text);
+          item.original_sections||=JSON.parse(JSON.stringify(item.sections));
+          item.sections={...item.sections,'经历':text};item.pending_refinement=false;item.active=!item.pending_commit;
+        }
+        rec.memory_compression=null;
       } else if(c.kind==='delete'||c.kind==='edit') {
         const item=rec.memory_contributions?.[c.key];if(!item)throw Error('记忆已不存在');
         if(c.kind==='delete'){rec.memory_deleted||={};rec.memory_deleted[c.key]=JSON.stringify(item.sections);}
-        else {if(!String(c.text||'').trim())throw Error('记忆不能为空');item.sections={...item.sections,'经历':String(c.text).trim()};}
+        else {if(!String(c.text||'').trim())throw Error('记忆不能为空');item.sections={...item.sections,'经历':requireShortMemory(c.text)};}
       } else if(c.kind==='add') {
         if(!String(c.text||'').trim())throw Error('记忆不能为空');
         rec.memory_contributions||={};
         const key='manual:'+Date.now()+':'+Hash.sha256(String(c.text)).slice(0,12);
-        rec.memory_contributions[key]={manual:true,message_id:null,active:true,sections:{'经历':String(c.text).trim()}};
+        rec.memory_contributions[key]={manual:true,message_id:null,active:true,sections:{'经历':requireShortMemory(c.text)}};
+      } else if(c.kind==='save') {
+        if(c.content!=null){
+          if(!String(c.content).trim())throw Error('角色资料不能为空');
+          rec.forms[rec.selection.primary].content=String(c.content).trim();
+        }
+        if(c.locked!=null)rec.profile_locked=!!c.locked;
+        const deleted=Array.isArray(c.deleted)?c.deleted:[];
+        for(const key of deleted){
+          const item=rec.memory_contributions?.[key];if(!item)throw Error('记忆已不存在');
+          rec.memory_deleted||={};rec.memory_deleted[key]=JSON.stringify(item.sections);
+        }
+        for(const row of c.rows||[]){
+          if(deleted.includes(row.key))continue;
+          const item=rec.memory_contributions?.[row.key];if(!item)throw Error('记忆已不存在');
+          if(!String(row.text??'').trim())throw Error('记忆不能为空');
+          item.sections={...item.sections,'经历':requireShortMemory(row.text)};
+        }
+        if(String(c.add||'').trim()){
+          rec.memory_contributions||={};
+          const text=requireShortMemory(c.add);
+          const key='manual:'+Date.now()+':'+Hash.sha256(text).slice(0,12);
+          rec.memory_contributions[key]={manual:true,message_id:null,active:true,sections:{'经历':text}};
+        }
+        for(const merge of c.merges||[]){
+          const wanted=JSON.stringify(merge.sources||[]);
+          const group=(rec.memory_compression?.groups||[]).find(g=>JSON.stringify(g.sources)===wanted);
+          if(!group)throw Error('合并结果已变化，请刷新后再保存');
+          if(!String(merge.text||'').trim())throw Error('合并后的经历不能为空');
+          group.text=String(merge.text).trim();
+        }
+      } else if(c.kind==='compress-range') {
+        const rows=memoryRows(rec),valid=new Set(rows.map(([key])=>key)),selected=new Set();
+        const keys=c.keys;
+        if(!Array.isArray(keys)||!keys.length||keys.length>40)throw Error('请选择要合并的记忆');
+        for(const key of keys){
+          if(!valid.has(key)||selected.has(key))throw Error('选择的记忆无效或重复');
+          selected.add(key);
+        }
+        const groups=c.groups;
+        if(!Array.isArray(groups)||!groups.length||groups.length>40)throw Error('压缩结果为空或条数过多');
+        const covered=new Set();
+        for(const g of groups){
+          if(typeof g.text!=='string'||!g.text.trim()||!Array.isArray(g.sources)||!g.sources.length)throw Error('压缩条目格式错误');
+          for(const key of g.sources){
+            if(!selected.has(key)||covered.has(key))throw Error('压缩结果和所选记忆对不上');
+            covered.add(key);
+          }
+        }
+        if(covered.size!==selected.size)throw Error('这段记忆没有全部进入合并结果');
+        const kept=(rec.memory_compression?.groups||[]).filter(g=>(g.sources||[]).every(key=>!selected.has(key)));
+        const version=key=>Hash.sha256(JSON.stringify(rec.memory_contributions[key]));
+        rec.memory_compression={groups:[...kept,...groups.map(g=>({text:String(g.text).trim(),sources:g.sources.slice(),source_versions:Object.fromEntries(g.sources.map(key=>[key,version(key)]))}))],at:Date.now()};
       } else if(c.kind==='compress') {
         const rows=memoryRows(rec),valid=new Set(rows.map(([key])=>key));
         const groups=c.groups;
         if(!Array.isArray(groups)||!groups.length||groups.length>40)throw Error('压缩结果为空或条数过多');
         const covered=new Set();
         for(const g of groups){
-          if(typeof g.text!=='string'||!g.text.trim()||g.text.length>500||!Array.isArray(g.sources)||!g.sources.length)throw Error('压缩条目格式错误');
+          if(typeof g.text!=='string'||!g.text.trim()||!Array.isArray(g.sources)||!g.sources.length)throw Error('压缩条目格式错误');
           for(const key of g.sources){if(!valid.has(key))throw Error('压缩引用了失效来源');covered.add(key);}
         }
         if(covered.size!==valid.size)throw Error('压缩遗漏来源，请重试或手工整理');
@@ -4471,21 +4546,24 @@ function createCopyWorldbookPlugin(host, options) {
     if(host.isReady&&!host.isReady(chatId))return {ok:true,changed:0};
     if(!host.identity)return {ok:true,changed:0};
     const identity=host.identity();if(identity.chat!==chatId||!Array.isArray(identity.context?.chat))return {ok:true,changed:0};
-    const messages=identity.context.chat,store=loadSidecar(host,chatId);let changed=0;
-    const positions=new Map();
-    messages.forEach((msg,index)=>{if(msg.extra?.ark_memory_message_id)positions.set(msg.extra.ark_memory_message_id,index);});
+    const messages=identity.context.chat,store=loadSidecar(host,chatId),positions=new Map();let changed=0,lastCompleted=-1;
+    messages.forEach((msg,index)=>{
+      if(msg.extra?.ark_memory_message_id)positions.set(msg.extra.ark_memory_message_id,index);
+      if(msg.is_user!==true&&msg.is_system!==true&&msg.extra?.ark_memory_reply_complete&&msg.extra.ark_memory_reply_complete===memorySourceHash(msg))lastCompleted=index;
+    });
     for(const [id,rec] of Object.entries(store.characters||{})){
       let dirty=false;
       for(const item of Object.values(rec.memory_contributions||{})){
-        if(item.manual||item.active===false||item.message_id==null)continue;
+        if(item.manual||item.invalidated||(item.active===false&&!item.pending_refinement&&!item.deferred_memory)||item.message_id==null)continue;
         const index=item.source_id?(positions.get(item.source_id)??-1):Number(item.message_id),msg=messages[index];
-        if(item.source_id&&index<0){item.active=false;dirty=true;changed++;continue;}
-        if(msg&&index!==Number(item.message_id)){item.message_id=index;dirty=true;}
-        // Old records without fingerprints retain their readable evidence until a delete/edit event.
-        if(!Number.isInteger(index)||index<0)continue;
-        if((!msg&&(item.source_hash||explicitDelete))||(msg&&item.source_hash&&item.source_hash!==memorySourceHash(msg))||
-          (item.swipe_id!=null&&msg?.swipe_id!=null&&String(item.swipe_id)!==String(msg.swipe_id))){
-          item.active=false;dirty=true;changed++;
+        const missing=item.source_id&&index<0;
+        const invalid=missing||(!msg&&(item.source_hash||explicitDelete))||(msg&&item.source_hash&&item.source_hash!==memorySourceHash(msg))||
+          (item.swipe_id!=null&&msg?.swipe_id!=null&&String(item.swipe_id)!==String(msg.swipe_id));
+        if(invalid){item.active=false;item.pending_refinement=false;item.pending_commit=false;item.invalidated=true;dirty=true;changed++;continue;}
+        if(msg&&index!==Number(item.message_id)){item.message_id=index;dirty=true;changed++;}
+        if(item.deferred_memory&&msg){
+          const waiting=lastCompleted<=index,active=!waiting&&!item.pending_refinement;
+          if(item.pending_commit!==waiting||item.active!==active){item.pending_commit=waiting;item.active=active;dirty=true;changed++;}
         }
       }
       if(dirty)rebuildMemory(store,id);
@@ -5196,7 +5274,8 @@ function createCopyWorldbookPlugin(host, options) {
       '有新记忆时，在回复结尾的“当前情况”中附带“角色记忆｜姓名：应记入的内容”，每位角色单独一行。没有新事实则不添加这一栏，也不反复复述同一记忆。',
       '同一条回复的 ark_turn 控制块中加入 memory_updates:[{character_id:"名单中的ID",memory:"对应的新增记忆"}]。无更新时使用空数组。若当前没有剧情控制块，则在回复最后附 <!--ARK_ARCHIVE_SUMMARY {"characters":[{"character_id":"名单中的ID","sections":{"经历":"新增记忆"}}]} -->。',
       '若本轮已明确改变基础条目中的当前状态，可在该角色 memory_updates 中附 profile_changes:[{from:"基础资料中需要更新的完整原句",to:"保留历史并反映当前状态的新句",evidence:"本轮可见正文中的原句证据"}]。仅限确实完成且没有歧义的变化。传闻、猜测、计划不能改成完成。手工锁定的资料只由玩家编辑。',
-      '每位角色通常一句15至45字，只写本轮持久变化，主体、条件和结果明确。客套、重复描述、计划未完成、没有新变化时记零条。不得为缩短而丢失否定、传闻和知情边界。不要复述对白或场景描写。',
+      '本轮提取的独立记忆先暂存，下一次AI回复成功完成后才入账。本轮不得描述为已写入世界书。',
+      '每位角色每条记忆严格不超过30字（标点也计入），通常一句，只写本轮持久变化，主体、条件和结果明确。客套、重复描述、计划未完成、没有新变化时记零条。不得为缩短而丢失否定、传闻和知情边界。不要复述对白或场景描写。',
       '已保存的早期事实继续有效；没有被明确改变的雇佣关系、身份、承诺与认识经过不可因切幕而消失。'
     ];
     if(targets.some(rec=>!Object.keys(rec.memory_contributions||{}).length)) {
@@ -5222,6 +5301,13 @@ function createCopyWorldbookPlugin(host, options) {
     const messageId = opts.messageId;
     const swipeId = opts.swipeId;
     const branchId = opts.branchId;
+    if(source==='visible'&&rawText.trim()){
+      const message=host.identity?.().context?.chat?.[Number(messageId)];
+      if(message&&message.is_user!==true&&message.is_system!==true){
+        message.extra||={};message.extra.ark_memory_reply_complete=memorySourceHash(message);
+        reconcileMemory(chatId);
+      }
+    }
     const store = loadSidecar(host, chatId);
     const idemKey = Sidecar.actionKey(chatId, messageId, branchId, swipeId);
 
@@ -5282,7 +5368,7 @@ function createCopyWorldbookPlugin(host, options) {
         if(sourceMessage){sourceMessage.extra||={};sourceMessage.extra.ark_memory_message_id||=globalThis.crypto?.randomUUID?.()||('m-'+Date.now()+'-'+Math.random().toString(36).slice(2));}
         const sourceId=sourceMessage?.extra?.ark_memory_message_id;
         const key=sourceId?chatId+'|source:'+sourceId+'|'+branchId+'|'+swipeId:Sidecar.actionKey(chatId,messageId,branchId,swipeId);
-        if(ch.memory_contributions[key]?.active!==false &&
+        if((ch.memory_contributions[key]?.active!==false||ch.memory_contributions[key]?.pending_refinement||ch.memory_contributions[key]?.pending_commit) &&
           JSON.stringify(ch.memory_contributions[key]?.sections)===JSON.stringify(patch))continue;
         if(ch.memory_deleted?.[key]===true||ch.memory_deleted?.[key]===JSON.stringify(patch))continue;
         if(ch.memory_deleted)delete ch.memory_deleted[key];
@@ -5296,7 +5382,8 @@ function createCopyWorldbookPlugin(host, options) {
               typeof change.evidence==='string'&&change.evidence.length>=4&&visible.includes(change.evidence))profileChanges.push({from:change.from,to:change.to,evidence:change.evidence});
           }
         }catch(_){}
-        ch.memory_contributions[key]={message_id:messageId,branch_id:branchId,swipe_id:swipeId,sections:patch,profile_changes:profileChanges,active:true,
+        ch.memory_contributions[key]={message_id:messageId,branch_id:branchId,swipe_id:swipeId,sections:patch,profile_changes:profileChanges,active:source!=='visible'&&[...String(patch['经历']||'')].length<=30,pending_refinement:[...String(patch['经历']||'')].length>30,
+          deferred_memory:source==='visible',pending_commit:source==='visible',
           ...(sourceMessage?{source_id:sourceId,source_hash:memorySourceHash(sourceMessage)}:{})};
         // Existing groups remain valid for unchanged sources.
         rebuildMemory(store,id);
@@ -5435,8 +5522,8 @@ const api = {
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_COPY_WORLDBOOK_FACTORY__ = api;
 
-__cwb_modules["core/plugin"]=module.exports;
-__cwb_modules["plugin"]=module.exports;
+__cwb_modules['core/plugin']=module.exports;
+__cwb_modules['plugin']=module.exports;
 })();
 // ---- ui/panel ----
 (function(){
@@ -5502,8 +5589,8 @@ const api = { escapeHtml, renderPanelHtml };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_PANEL__ = api;
 
-__cwb_modules["ui/panel"]=module.exports;
-__cwb_modules["panel"]=module.exports;
+__cwb_modules['ui/panel']=module.exports;
+__cwb_modules['panel']=module.exports;
 })();
 // ---- core/native_host ----
 (function(){
@@ -5644,8 +5731,8 @@ const api = { createNativeHost, META_UID, META_COMMENT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_NATIVE_HOST__ = api;
 
-__cwb_modules["core/native_host"]=module.exports;
-__cwb_modules["native_host"]=module.exports;
+__cwb_modules['core/native_host']=module.exports;
+__cwb_modules['native_host']=module.exports;
 })();
 // ---- core/manager_bridge ----
 (function(){
@@ -5841,8 +5928,40 @@ function createManager(plugin, host) {
     },
     async editMemory(id,change,stamp) {
       const {chat}=context();const result=plugin.editIndependent(chat,id,change,stamp);
-      if(change.kind==='undo')plugin.reconcileMemory(chat);
+      if(change.kind==='undo'||change.kind==='shorten')plugin.reconcileMemory(chat);
       await host.flush();if(host.chatId()!==chat)throw Error('聊天已切换，修改保存在原聊天');return result;
+    },
+    async refineShortMemories(){
+      if(manager.shortening)return;
+      manager.shortening=true;
+      const {chat}=context();
+      try{
+        for(const rec of plugin.independentTargets(chat)){
+          if(host.chatId()!==chat)return;
+          plugin.reconcileMemory(chat);
+          const details=manager.memoryDetails(rec.character_id);
+          const rows=[...details.rows.filter(row=>[...String(row.sections?.['经历']||'')].length>30),...(details.pending||[])];
+          if(!rows.length)continue;
+          const result=await plugin.compressIndependent({content:details.content,rows,short_memory_limit:30},{backend:true});
+          plugin.reconcileMemory(chat);
+          if(host.chatId()!==chat||plugin.memoryDetails(chat,rec.character_id).stamp!==details.stamp)throw Error('聊天或记忆来源已变化，精简未覆盖原内容');
+          const expected=new Set(rows.map(row=>row.key));
+          if(result.groups.length!==expected.size||result.groups.some(g=>g.sources.length!==1||!expected.delete(g.sources[0]))||expected.size)throw Error('逐条精简来源不完整，原记忆保留');
+          await manager.editMemory(rec.character_id,{kind:'shorten',updates:result.groups.map(g=>({key:g.sources[0],text:g.text}))},details.stamp);
+        }
+      }finally{manager.shortening=false;}
+    },
+    async compressRange(id, keys) {
+      const api=plugin.memoryCompressionApi||{backend:true};
+      if(!api.backend&&(!api.url||!api.model||!api.key))throw Error('后台压缩配置尚未就绪');
+      const {chat}=context();plugin.reconcileMemory(chat);
+      const details=plugin.memoryDetails(chat,id);
+      const wanted=Array.isArray(keys)?keys:[];
+      const byKey=new Map(details.rows.map(row=>[row.key,row]));
+      if(!wanted.length||wanted.some(key=>!byKey.has(key)))throw Error('请选择有效的记忆区间');
+      const result=await plugin.compressIndependent({content:details.content,rows:wanted.map(key=>byKey.get(key))},api);
+      if(host.chatId()!==chat||plugin.memoryDetails(chat,id).stamp!==details.stamp)throw Error('聊天或资料已变化，压缩结果已作废');
+      return manager.editMemory(id,{kind:'compress-range',keys:wanted,groups:result.groups},details.stamp);
     },
     async previewCompression(id,api) {
       const {chat}=context();plugin.reconcileMemory(chat);
@@ -5915,7 +6034,7 @@ const api={createManager,buildCatalog};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof globalThis!=='undefined')globalThis.__ARK_CWB_MANAGER__=api;
 
-__cwb_modules["core/manager_bridge"]=module.exports;
-__cwb_modules["manager_bridge"]=module.exports;
+__cwb_modules['core/manager_bridge']=module.exports;
+__cwb_modules['manager_bridge']=module.exports;
 })();
 })(typeof globalThis!=="undefined"?globalThis:this);

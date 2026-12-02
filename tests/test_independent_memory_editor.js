@@ -70,6 +70,39 @@ test('compression timeout/HTTP failure keeps original record and exposes no impl
  finally{global.fetch=previous;}
  assert.equal(calls,1);assert.equal(f.content(),before);
 });
+test('one save writes the profile, edited memories and deletions together',()=>{
+ const f=fixture();f.turn('第一件事');f.turn('第二件事');f.turn('第三件事');
+ const rows=f.get().rows;
+ f.edit({kind:'save',content:'玩家改过的当前资料',locked:true,rows:[{key:rows[0].key,text:'改后的第一件'}],deleted:[rows[2].key]});
+ assert.match(f.content(),/玩家改过的当前资料/);
+ assert.match(f.content(),/改后的第一件/);
+ assert.match(f.content(),/第二件事/);
+ assert.doesNotMatch(f.content(),/第三件事/);
+ assert.equal(f.get().profile_locked,true);
+});
+test('range compression merges only the chosen memories',()=>{
+ const f=fixture();f.turn('第一条');f.turn('第二条');f.turn('第三条');f.turn('第四条');
+ const keys=f.get().rows.map(r=>r.key);
+ f.edit({kind:'compress-range',keys:keys.slice(1,3),groups:[{text:'第二和第三合并。',sources:keys.slice(1,3)}]});
+ const text=f.content();
+ assert.match(text,/第一条/);
+ assert.match(text,/第二和第三合并/);
+ assert.match(text,/第四条/);
+ assert.doesNotMatch(text,/第二条/);
+ assert.doesNotMatch(text,/第三条/);
+ const group=f.get().compression.groups[0];
+ f.edit({kind:'save',merges:[{text:'改过的合并句。',sources:group.sources}]});
+ assert.match(f.content(),/改过的合并句/);
+ assert.doesNotMatch(f.content(),/第二和第三合并/);
+ assert.match(f.content(),/第一条/);
+});
+test('a range result that skips a selected memory or cites one outside it is rejected',()=>{
+ const f=fixture();f.turn('第一条');f.turn('第二条');f.turn('第三条');
+ const keys=f.get().rows.map(r=>r.key),before=f.content();
+ assert.throws(()=>f.edit({kind:'compress-range',keys:keys.slice(0,2),groups:[{text:'只写了第一条',sources:[keys[0]]}]}),/没有全部进入/);
+ assert.throws(()=>f.edit({kind:'compress-range',keys:[keys[0]],groups:[{text:'带上第三条',sources:[keys[0],keys[2]]}]}),/对不上/);
+ assert.equal(f.content(),before);
+});
 test('editing a selected response withdraws its old memory before the next prompt',()=>{
  const f=fixture();f.turn('交出秘密信件');f.chat[0].mes='改成没有交出信件';
  f.p.independentMemoryPrompt('A');assert.equal(f.get().rows.length,0);
