@@ -74,3 +74,9 @@ test('editing a selected response withdraws its old memory before the next promp
  const f=fixture();f.turn('交出秘密信件');f.chat[0].mes='改成没有交出信件';
  f.p.independentMemoryPrompt('A');assert.equal(f.get().rows.length,0);
 });
+
+test('deleting a middle message keeps surviving facts attached to their source IDs',()=>{
+ const f=fixture();f.turn('第一封信');f.turn('已经离开的错误分支');f.turn('第二封信');
+ f.chat.splice(1,1);f.p.reconcileMemory('A',true);
+ assert.equal(f.get().rows.length,2);assert.match(f.content(),/第二封信/);assert(!f.content().includes('错误分支'));
+});

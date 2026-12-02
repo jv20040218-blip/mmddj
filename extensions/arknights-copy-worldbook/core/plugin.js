@@ -296,11 +296,15 @@ function createCopyWorldbookPlugin(host, options) {
     if(!host.identity)return {ok:true,changed:0};
     const identity=host.identity();if(identity.chat!==chatId||!Array.isArray(identity.context?.chat))return {ok:true,changed:0};
     const messages=identity.context.chat,store=loadSidecar(host,chatId);let changed=0;
+    const positions=new Map();
+    messages.forEach((msg,index)=>{if(msg.extra?.ark_memory_message_id)positions.set(msg.extra.ark_memory_message_id,index);});
     for(const [id,rec] of Object.entries(store.characters||{})){
       let dirty=false;
       for(const item of Object.values(rec.memory_contributions||{})){
         if(item.manual||item.active===false||item.message_id==null)continue;
-        const index=Number(item.message_id),msg=messages[index];
+        const index=item.source_id?(positions.get(item.source_id)??-1):Number(item.message_id),msg=messages[index];
+        if(item.source_id&&index<0){item.active=false;dirty=true;changed++;continue;}
+        if(msg&&index!==Number(item.message_id)){item.message_id=index;dirty=true;}
         // Old records without fingerprints retain their readable evidence until a delete/edit event.
         if(!Number.isInteger(index)||index<0)continue;
         if((!msg&&(item.source_hash||explicitDelete))||(msg&&item.source_hash&&item.source_hash!==memorySourceHash(msg))||
@@ -1098,12 +1102,14 @@ function createCopyWorldbookPlugin(host, options) {
       if (touched) {
         ch.memory_base ||= JSON.parse(JSON.stringify(ch.dynamic||{}));
         ch.memory_contributions ||= {};
-        const key=Sidecar.actionKey(chatId,messageId,branchId,swipeId);
+        const sourceMessage=host.identity?.().context?.chat?.[Number(messageId)];
+        if(sourceMessage){sourceMessage.extra||={};sourceMessage.extra.ark_memory_message_id||=globalThis.crypto?.randomUUID?.()||('m-'+Date.now()+'-'+Math.random().toString(36).slice(2));}
+        const sourceId=sourceMessage?.extra?.ark_memory_message_id;
+        const key=sourceId?chatId+'|source:'+sourceId+'|'+branchId+'|'+swipeId:Sidecar.actionKey(chatId,messageId,branchId,swipeId);
         if(ch.memory_contributions[key]?.active!==false &&
           JSON.stringify(ch.memory_contributions[key]?.sections)===JSON.stringify(patch))continue;
         if(ch.memory_deleted?.[key]===true||ch.memory_deleted?.[key]===JSON.stringify(patch))continue;
         if(ch.memory_deleted)delete ch.memory_deleted[key];
-        const sourceMessage=host.identity?.().context?.chat?.[Number(messageId)];
         const profileChanges=[];
         try{
           const control=rawText.match(/<ark_turn>([\s\S]*?)<\/ark_turn>/);
@@ -1115,7 +1121,7 @@ function createCopyWorldbookPlugin(host, options) {
           }
         }catch(_){}
         ch.memory_contributions[key]={message_id:messageId,branch_id:branchId,swipe_id:swipeId,sections:patch,profile_changes:profileChanges,active:true,
-          ...(sourceMessage?{source_hash:memorySourceHash(sourceMessage)}:{})};
+          ...(sourceMessage?{source_id:sourceId,source_hash:memorySourceHash(sourceMessage)}:{})};
         // Existing groups remain valid for unchanged sources.
         rebuildMemory(store,id);
         changed++;
