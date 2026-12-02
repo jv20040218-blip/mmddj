@@ -337,7 +337,6 @@ export function installPerformanceMonitor(root = window, options = {}) {
     }
   }
   hookTavernEvents();
-  let attempts = 0;
   const uiTimer = root.setInterval(() => {
     hookTavernEvents();
     const target = doc.querySelector('#extensions_settings2') || doc.querySelector('#extensions_settings');
@@ -362,15 +361,14 @@ export function installPerformanceMonitor(root = window, options = {}) {
         } catch (_) { status.textContent = '导出失败，请重试。'; }
         finally { download.disabled = false; }
       };
+      const recovery=doc.createElement('a');recovery.href='/scripts/extensions/third-party/ark-performance-monitor/export.html';recovery.textContent='独立导出页面';recovery.target='_blank';recovery.rel='noopener';controls.appendChild(recovery);
       controls.append(toggle, download); panel.append(status, controls); target.appendChild(panel);
       listen(panel, 'toggle', update); update();
       cleanups.push(() => panel.remove());
-      root.clearInterval(uiTimer);
     }
-    if (++attempts > 60) root.clearInterval(uiTimer);
   }, 1000);
   const api = {
-    version: '1.0.0',
+    version: '1.0.1',
     status: () => ({ enabled, session, queued: queue.length, dropped, storageError, lastLag, capabilities: supported }),
     setEnabled(on) {
       if (on) enabled = true;

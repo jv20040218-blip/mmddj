@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>酒馆监测记录导出</title><style>body{font:600 17px/1.7 system-ui;margin:24px auto;padding:0 18px;max-width:760px;background:#15232d;color:#edf4f7}section{padding:18px;border:1px solid #7c9aa9;border-radius:12px}button{font:inherit;background:#ecf5f8;color:#15232d;min-height:48px;border-radius:8px;padding:8px 18px}p{overflow-wrap:anywhere}a{color:#8de3ed}</style></head>
+<body><h1>酒馆监测记录</h1><section><p>请在之前玩酒馆的同一台设备、同一个浏览器中打开本页。此页读取已有记录，不启动新采样。</p><p id="status" role="status">正在查找本地记录…</p><button id="export" disabled>导出已有记录</button></section>
+<script type="module">
+const status=document.getElementById('status'),button=document.getElementById('export');
+let database;
+try {
+  if (!window.indexedDB) throw Error('该浏览器没有提供本地数据库接口。');
+  const names=await indexedDB.databases?.();
+  if (names && !names.some(d=>d.name==='ark-performance-monitor-v1')) throw Error('当前浏览器、当前网址没有监测数据库。请确认使用的是之前游玩的浏览器和原酒馆网址。');
+  database=await new Promise((resolve,reject)=>{
+    const request=indexedDB.open('ark-performance-monitor-v1');
+    request.onupgradeneeded=()=>{request.transaction.abort();reject(Error('没有发现已有的监测数据库。'));};
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+    request.onblocked=()=>reject(Error('本地数据库被其他页面占用，请关闭其他酒馆页面再试。'));
+  });
+  if(!database.objectStoreNames.contains('records'))throw Error('没有发现监测记录表。');
+  const info=await new Promise((resolve,reject)=>{
+    const tx=database.transaction('records','readonly'),store=tx.objectStore('records');let count=0,first,last;
+    const c=store.count();c.onsuccess=()=>count=c.result;
+    const i=store.index('time'),a=i.openCursor(),b=i.openCursor(null,'prev');
+    a.onsuccess=()=>first=a.result?.value.time;b.onsuccess=()=>last=b.result?.value.time;
+    tx.oncomplete=()=>resolve({count,first,last});tx.onerror=()=>reject(tx.error);
+  });
+  status.textContent=info.count ? '找到 '+info.count+' 条记录。时间范围 '+new Date(info.first).toLocaleString()+' 至 '+new Date(info.last).toLocaleString()+'。' : '监测数据库存在，但当前没有记录。';
+  button.disabled=!info.count;
+  button.onclick=async()=>{
+    button.disabled=true;
+    try {
+      const records=await new Promise((resolve,reject)=>{
+        const tx=database.transaction('records','readonly'),request=tx.objectStore('records').index('time').getAll();let rows;
+        request.onsuccess=()=>rows=request.result;tx.oncomplete=()=>resolve(rows);tx.onerror=()=>reject(tx.error);
+      });
+      const report={format:'ark-performance-v1',exported_at:new Date().toISOString(),recovery_export:true,records};
+      const url=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}));
+      const a=document.createElement('a');a.href=url;a.download='酒馆耗时记录-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      status.textContent='已导出 '+records.length+' 条记录。请将下载的 JSON 文件交回分析。';
+    }catch(e){status.textContent='导出失败：'+e.message;}finally{button.disabled=false;}
+  };
+} catch(e) {status.textContent=e.message;}
+addEventListener('pagehide',()=>database?.close(),{once:true});
+</script></body></html>

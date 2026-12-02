@@ -1,7 +1,7 @@
 {
   "display_name": "酒馆后台操作耗时监测",
-  "version": "1.0.0",
-  "loading_order": 1,
+  "version": "1.0.1",
+  "loading_order": -100,
   "requires": [],
   "optional": [],
   "js": "index.js",

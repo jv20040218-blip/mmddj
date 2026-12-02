@@ -125,6 +125,7 @@ PLUGIN_FILES = [
     'extensions/ark-performance-monitor/index.js',
     'extensions/ark-performance-monitor/monitor.js',
     'extensions/ark-performance-monitor/manifest.json',
+    'extensions/ark-performance-monitor/export.html',
     'data/story_runtime.json', meta['packed_data']['path'],
     'data/data_manifest.json', 'data/base_worldbook.json',
 ]
@@ -133,6 +134,7 @@ for rel in PLUGIN_FILES:
     assert src.is_file(), 'Missing packaged plugin file: ' + rel
     pending[plugin_dest / rel] = src.read_bytes()
 copy_tree_pending(repo / 'extensions' / 'arknights-copy-worldbook', copy_dest, pending)
+copy_tree_pending(repo / 'extensions' / 'ark-performance-monitor', user / 'extensions' / 'ark-performance-monitor', pending)
 
 # Final guard: pending destinations must not be a protected older card.
 for dest in pending:
