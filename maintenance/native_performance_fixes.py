@@ -12,30 +12,33 @@ def plan_updates(root, manifest_path=None):
     for patch in manifest['files']:
         target=(root/patch['path']).resolve()
         assert target.is_relative_to(root), 'Invalid native patch path'
-        body=target.read_bytes();sha=digest(body)
+        body=target.read_bytes() if target.exists() else b'';sha=digest(body) if target.exists() else None
         if sha==patch['after_sha256']: continue
-        assert sha==patch['before_sha256'], 'Native source changed; review before updating: '+patch['path']
+        variant=next((v for v in [patch,*patch.get('additional_inputs',[])] if v['before_sha256']==sha),None)
+        assert variant is not None, 'Native source changed; review before updating: '+patch['path']
         text=body.decode('utf8').replace('\r\n','\n')
-        for chunk in patch['chunks']:
+        for chunk in variant['chunks']:
             assert text.count(chunk['old'])==1,'Ambiguous patch: '+patch['path']
             text=text.replace(chunk['old'],chunk['new'],1)
         result=text.encode('utf8')
         assert digest(result)==patch['after_sha256'],'Native output mismatch: '+patch['path']
         pending[target]=result
-    return pending
+    return dict(sorted(pending.items(),key=lambda item:(item[0].name!='ark-settings-save.js',item[0].name=='script.js')))
 
 def apply_updates(root):
     pending=plan_updates(root)
-    before={p:p.read_bytes() for p in pending}
+    before={p:p.read_bytes() if p.exists() else None for p in pending}
     applied=[]
     try:
         for p,b in pending.items():
             tmp=p.with_name(p.name+'.ark-performance.tmp')
             try:
-                tmp.write_bytes(b);os.chmod(tmp,p.stat().st_mode);os.replace(tmp,p);applied.append(p)
+                tmp.write_bytes(b);os.chmod(tmp,p.stat().st_mode if p.exists() else 0o644);os.replace(tmp,p);applied.append(p)
             finally:tmp.unlink(missing_ok=True)
     except BaseException:
-        for p in reversed(applied):p.write_bytes(before[p])
+        for p in reversed(applied):
+            if before[p] is None:p.unlink(missing_ok=True)
+            else:p.write_bytes(before[p])
         raise
     return {'changed':[str(p) for p in applied]}
 

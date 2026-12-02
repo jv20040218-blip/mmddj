@@ -120,6 +120,9 @@
     "manifest": "maintenance/native-performance-fixes/patches.json",
     "save_queue": true,
     "async_token_count_coalescing": true,
-    "preserves_external_conflict_guard": true
+    "preserves_external_conflict_guard": true,
+    "settings_latest_pending_save": true,
+    "chat_scroll_checks_per_frame": 1,
+    "drawer_textarea_batch_layout": true
   }
 }

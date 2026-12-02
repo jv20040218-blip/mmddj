@@ -23,20 +23,22 @@ def install(root):
         assert dest.is_file(),'Standalone monitor must already be installed'
         body=src.read_bytes()
         if body!=dest.read_bytes():pending[dest]=body
-    old={p:p.read_bytes() for p in pending}
+    old={p:p.read_bytes() if p.exists() else None for p in pending}
     protected=protected_files(user)
     applied=[]
     try:
         for p,body in pending.items():
-            assert p.read_bytes()==old[p],'File changed during deployment: '+str(p)
+            assert (p.read_bytes() if p.exists() else None)==old[p],'File changed during deployment: '+str(p)
             tmp=p.with_name(p.name+'.ark-performance.tmp')
             try:
-                tmp.write_bytes(body);os.chmod(tmp,p.stat().st_mode);os.replace(tmp,p);applied.append(p)
+                tmp.write_bytes(body);os.chmod(tmp,p.stat().st_mode if p.exists() else 0o644);os.replace(tmp,p);applied.append(p)
             finally:tmp.unlink(missing_ok=True)
         assert all(p.read_bytes()==body for p,body in pending.items()),'Write verification failed'
         assert protected_files(user)==protected,'Player data changed during deployment; code rolled back'
     except BaseException:
-        for p in reversed(applied):p.write_bytes(old[p])
+        for p in reversed(applied):
+            if old[p] is None:p.unlink(missing_ok=True)
+            else:p.write_bytes(old[p])
         raise
     return {'monitor':'1.0.2','changed_files':{str(p.relative_to(root)):sha(p) for p in pending},
             'protected_unchanged':len(protected),'cards_chats_worlds_settings_unchanged':True,
