@@ -106,7 +106,7 @@ function compileCharacter(record, options) {
   if (overlayId && overlayId === String(primary.form_id || primary.entry_id || primary.source_uid)) {
     return { ok: false, reason: 'overlay_same_as_primary', character_id: characterId };
   }
-  let content = String(primary.content);
+  let content = String(record.memory_enabled && record.memory_profile_content != null ? record.memory_profile_content : primary.content);
   let overlay = null;
   let diff = { text: '', truncated: false, chars: 0, limit: DIFF_LIMIT };
   if (overlayId) {

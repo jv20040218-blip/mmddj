@@ -16,6 +16,8 @@ const CONSOLE_LAYOUT_CSS = `
 #ark-ui-root .ark-save-page details{padding:12px 4px;border-bottom:1px solid var(--color-outline-variant,#526873)}
 #ark-ui-root .ark-save-page summary{cursor:pointer;padding:6px 0}
 #ark-ui-root .ark-save-page details p{white-space:pre-wrap;overflow-wrap:anywhere}
+#ark-ui-root .ark-save-page textarea,#ark-ui-root .ark-save-page input{box-sizing:border-box;width:100%;font:inherit;color:inherit;background:var(--color-surface-container,#20343f);border:1px solid var(--color-outline-variant,#697d87);padding:10px;border-radius:6px}
+#ark-ui-root .ark-memory-editor{border:1px solid var(--color-outline-variant,#697d87);padding:12px;margin-top:12px}
 #ark-ui-root .ark-save-heading{display:flex;align-items:center;justify-content:space-between}
 #ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}
 #ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}
@@ -130,6 +132,43 @@ function createConsoleRenderer(v, ui, panes) {
       const rows = v.shallowRef([]), message = v.ref('正在读取本存档…');
       let request = 0, unsubscribe, saveKey = null;
       const expanded = new Set();
+      const editor=v.ref(null),busy=v.ref(false),notice=v.ref(''),preview=v.ref(null);
+      const endpoint=v.ref(scope.localStorage?.getItem('ark-memory-compress-url')||'');
+      const model=v.ref(scope.localStorage?.getItem('ark-memory-compress-model')||'');
+      const activeCompression=(globalThis.__ARK_COPY_WORLDBOOK__||scope.__ARK_COPY_WORLDBOOK__)?.memoryCompressionApi;
+      const secret=v.ref(activeCompression?.key||''); // Session memory only. Never serialize a key into chat/card/worldbook.
+      const settingsOpen=v.ref(false),automatic=v.ref(!!activeCompression?.automatic);
+      function manager(){return (globalThis.__ARK_COPY_WORLDBOOK__||scope.__ARK_COPY_WORLDBOOK__)?.manager;}
+      function openEditor(row){
+        try{editor.value={id:row.id,...manager().memoryDetails(row.id),draft:'',selected:null};preview.value=null;notice.value='';}
+        catch(e){notice.value=e.message;}
+      }
+      async function changeMemory(change){
+        if(busy.value||!editor.value)return;
+        busy.value=true;const current=editor.value;
+        try{const next=await manager().editMemory(current.id,change,current.stamp);
+          if(editor.value===current){editor.value={id:current.id,...next,draft:'',selected:null};preview.value=null;notice.value='已保存并回读';}
+          await refreshEntries();
+        }catch(e){notice.value=e.message;}finally{busy.value=false;}
+      }
+      function configureCompression(){
+        const url=new URL(endpoint.value);if(!/^https?:$/.test(url.protocol)||url.username||url.password)throw Error('请填写完整接口地址');
+        if(!model.value.trim()||!secret.value.trim())throw Error('请填写模型ID和密钥');
+        scope.localStorage.setItem('ark-memory-compress-url',url.href);
+        scope.localStorage.setItem('ark-memory-compress-model',model.value.trim());
+        const api={url:url.href,model:model.value.trim(),key:secret.value.trim(),automatic:automatic.value};
+        const target=globalThis.__ARK_COPY_WORLDBOOK__||scope.__ARK_COPY_WORLDBOOK__;
+        target.memoryCompressionApi=api;
+        return api;
+      }
+      async function compress(){
+        if(busy.value||!editor.value)return;
+        busy.value=true;const current=editor.value;
+        try{
+          const result=await manager().previewCompression(current.id,configureCompression());
+          if(editor.value===current)preview.value=result;
+        }catch(e){notice.value=e.message;}finally{busy.value=false;}
+      }
       async function refreshEntries() {
         const ticket = ++request;
         if (!ui.visible.value) return;
@@ -141,7 +180,7 @@ function createConsoleRenderer(v, ui, panes) {
           const host = plugin?.host;
           if (!host) throw Error('专属条目扩展尚未就绪');
           const identity = host.identity();
-          if(saveKey!==identity.key){saveKey=identity.key;expanded.clear();}
+          if(saveKey!==identity.key){saveKey=identity.key;expanded.clear();editor.value=null;preview.value=null;}
           if (!identity.chat) throw Error('请先打开聊天');
           const pointer = await host.prepare(identity.chat);
           if (ticket !== request || host.identity().key !== identity.key) return;
@@ -168,7 +207,42 @@ function createConsoleRenderer(v, ui, panes) {
       return () => h('section', {class:'ark-save-page'}, [
         h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新')]),
         message.value ? h('p',{role:'status'},message.value) : null,
-        ...rows.value.map(r => h('details',{key:r.id,open:expanded.has(r.id),onToggle:e=>{if(e.target.open)expanded.add(r.id);else expanded.delete(r.id);}},[h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),h('p',null,r.text)]))
+        h('button',{type:'button',onClick:()=>{settingsOpen.value=!settingsOpen.value;}},'压缩设置'),
+        settingsOpen.value?h('div',{class:'ark-memory-settings'},[
+          h('label',null,['轨迹流动完整接口地址',h('input',{value:endpoint.value,placeholder:'https://服务地址/v1/chat/completions',onInput:e=>{endpoint.value=e.target.value;}})]),
+          h('label',null,['准确模型 ID（desk flash）',h('input',{value:model.value,onInput:e=>{model.value=e.target.value;}})]),
+          h('label',null,['密钥（仅本次页面会话使用）',h('input',{type:'password',autocomplete:'off',value:secret.value,onInput:e=>{secret.value=e.target.value;}})]),
+          h('label',null,[h('input',{type:'checkbox',checked:automatic.value,onChange:e=>{automatic.value=e.target.checked;}}),'回复保存后自动压缩（12条新增记忆或900字，自动应用）']),
+          h('button',{onClick:()=>{try{configureCompression();notice.value='本次页面会话配置已生效';}catch(e){notice.value=e.message;}}},'启用本次会话配置')
+        ]):null,
+        notice.value?h('p',{role:'status'},notice.value):null,
+        ...rows.value.map(r => h('details',{key:r.id,open:expanded.has(r.id),onToggle:e=>{if(e.target.open)expanded.add(r.id);else expanded.delete(r.id);}},[
+          h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),h('p',null,r.text),
+          h('button',{type:'button',onClick:()=>openEditor(r)},'编辑资料与记忆')
+        ])),
+        editor.value?h('section',{class:'ark-memory-editor'},[
+          h('h3',null,'专属资料与记忆'),
+          h('label',null,['当前基础资料（保存后替换本存档条目正文）',h('textarea',{rows:12,value:editor.value.content,onInput:e=>{editor.value.content=e.target.value;}})]),
+          h('button',{disabled:busy.value,onClick:()=>changeMemory({kind:'profile',content:editor.value.content})},'保存资料'),
+          h('button',{disabled:busy.value,onClick:()=>changeMemory({kind:'lock',locked:!editor.value.profile_locked})},editor.value.profile_locked?'已锁定资料 · 点击允许剧情更新':'允许剧情更新 · 点击锁定资料'),
+          h('h3',null,'逐条记忆'),
+          ...editor.value.rows.map(r=>h('div',{key:r.key},[
+            h('p',null,r.manual?'手工补记':'来源楼层 '+r.message_id+(r.source_hash?'':' · 旧记录，来源正文待核对')),
+            h('textarea',{rows:3,value:r.sections?.['经历']||'',onInput:e=>{r.draft=e.target.value;}}),
+            h('button',{disabled:busy.value,onClick:()=>changeMemory({kind:'edit',key:r.key,text:r.draft??r.sections?.['经历']??''})},'保存这条记忆'),
+            h('button',{disabled:busy.value,onClick:()=>{editor.value.selected=r.key;editor.value.draft=r.sections?.['经历']||'';}},'编辑'),
+            h('button',{disabled:busy.value,onClick:()=>changeMemory({kind:'delete',key:r.key})},'删除')
+          ])),
+          h('textarea',{rows:3,value:editor.value.draft,placeholder:'编辑选中记忆，或手工补记',onInput:e=>{editor.value.draft=e.target.value;}}),
+          h('button',{disabled:busy.value,onClick:()=>changeMemory({kind:editor.value.selected?'edit':'add',key:editor.value.selected,text:editor.value.draft})},editor.value.selected?'保存记忆':'新增手工记忆'),
+          h('button',{disabled:busy.value,onClick:()=>changeMemory({kind:'undo'})},'撤销上次手工操作'),
+          h('button',{disabled:busy.value,onClick:compress},busy.value?'处理中…':'压缩本角色'),
+          preview.value?h('div',null,[h('h3',null,'压缩预览（应用前请检查事实）'),
+            ...preview.value.groups.map(g=>h('p',null,'- '+g.text)),
+            h('button',{disabled:busy.value,onClick:()=>changeMemory({kind:'compress',groups:preview.value.groups})},'应用压缩'),
+            h('button',{onClick:()=>{preview.value=null;}},'取消压缩')]):null,
+          h('button',{onClick:()=>{editor.value=null;preview.value=null;}},'关闭编辑')
+        ]):null
       ]);
     }
   };

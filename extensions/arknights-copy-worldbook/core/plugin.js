@@ -207,12 +207,133 @@ function createCopyWorldbookPlugin(host, options) {
     store.manual||={};store.manual[character.canonical_name]={locked:true};
     return {...recompileAndWrite(chatId,store),character_id:character.character_id};
   }
+  async function compressIndependent(details,api) {
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+    try{
+      const response=await fetch(api.url,{method:'POST',signal:controller.signal,
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+api.key},
+        body:JSON.stringify({model:api.model,temperature:0.2,messages:[
+          {role:'system',content:'将本存档人物经历压缩为与角色原资料经历相似的简练中文。按事件归并，每条主体、行为、结果清楚，单独可读。保留否定、条件、承诺、知情边界和先后因果。不得把计划写成完成，不得新增事实。原资料仅供格式和矛盾检查。有新旧状态变化须保留曾经与现在的区别。所有来源必须覆盖，不能因短而丢弃重要事实。先整理事实关系再定稿回查，避免复述对白与景物。仅输出JSON {"groups":[{"text":"一句精简经历","sources":["原来源key"]}]}，通常每条不超过90字，总体400至800字，重要事实多时可适当超出。'},
+          {role:'user',content:JSON.stringify({profile:details.content,facts:details.rows.map(r=>({key:r.key,sections:r.sections}))})}
+        ]})});
+      if(!response.ok)throw Error('压缩接口返回 '+response.status);
+      const data=await response.json(),text=String(data.choices?.[0]?.message?.content||'').trim();
+      const parsed=JSON.parse(text.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));
+      if(!Array.isArray(parsed.groups))throw Error('压缩结果格式不正确');
+      return {groups:parsed.groups};
+    }catch(e){throw Error(e.name==='AbortError'?'压缩超时，原记忆已保留':e.message);}
+    finally{clearTimeout(timer);}
+  }
+  const memorySourceCache=new WeakMap();
+  function memorySourceHash(message){
+    const text=String(message?.mes||'');
+    if(!message||typeof message!=='object')return Hash.sha256(text);
+    const cached=memorySourceCache.get(message);
+    if(cached?.text===text)return cached.hash;
+    const hash=Hash.sha256(text);memorySourceCache.set(message,{text,hash});return hash;
+  }
+  function memoryStamp(rec) {
+    return Hash.sha256(JSON.stringify([rec.selection,rec.forms,rec.profile_locked,rec.memory_base,rec.memory_contributions,rec.memory_deleted]));
+  }
+  function memoryRows(rec) {
+    return Object.entries(rec.memory_contributions||{}).filter(([key,item])=>item.active!==false&&rec.memory_deleted?.[key]!==true&&rec.memory_deleted?.[key]!==JSON.stringify(item.sections))
+      .sort((a,b)=>Number(a[1].message_id)-Number(b[1].message_id));
+  }
+  function memoryDetails(chatId,id) {
+    const rec=loadSidecar(host,chatId).characters[id];
+    if(!rec?.memory_enabled)throw Error('该角色未建立独立记忆');
+    return {stamp:memoryStamp(rec),content:rec.memory_profile_content??rec.forms[rec.selection.primary].content,
+      rows:memoryRows(rec).map(([key,item])=>({key,...item})),compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked};
+  }
+  function editIndependent(chatId,id,change,expected) {
+    const store=loadSidecar(host,chatId),rec=store.characters[id];
+    if(!rec?.memory_enabled)throw Error('该角色未建立独立记忆');
+    if(expected&&memoryStamp(rec)!==expected)throw Error('资料已变化，请刷新后重试');
+    const c=change||{};
+    if(c.kind==='undo') {
+      if(!rec.memory_undo)throw Error('没有可撤销的修改');
+      if(rec.memory_undo.expected!==memoryStamp(rec))throw Error('已有新的记忆或来源变化，请直接编辑需要恢复的内容');
+      const old={...rec.memory_undo};delete old.expected;delete rec.memory_undo;Object.assign(rec,old);
+    } else {
+      rec.memory_undo=JSON.parse(JSON.stringify({forms:rec.forms,memory_contributions:rec.memory_contributions||{},
+        memory_deleted:rec.memory_deleted||{},memory_compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked}));
+      if(c.kind==='profile') {
+        if(!String(c.content||'').trim())throw Error('角色资料不能为空');
+        rec.forms[rec.selection.primary].content=String(c.content).trim();
+        rec.profile_locked=true;
+      } else if(c.kind==='lock') {rec.profile_locked=!!c.locked;
+      } else if(c.kind==='delete'||c.kind==='edit') {
+        const item=rec.memory_contributions?.[c.key];if(!item)throw Error('记忆已不存在');
+        if(c.kind==='delete'){rec.memory_deleted||={};rec.memory_deleted[c.key]=JSON.stringify(item.sections);}
+        else {if(!String(c.text||'').trim())throw Error('记忆不能为空');item.sections={...item.sections,'经历':String(c.text).trim()};}
+      } else if(c.kind==='add') {
+        if(!String(c.text||'').trim())throw Error('记忆不能为空');
+        rec.memory_contributions||={};
+        const key='manual:'+Date.now()+':'+Hash.sha256(String(c.text)).slice(0,12);
+        rec.memory_contributions[key]={manual:true,message_id:null,active:true,sections:{'经历':String(c.text).trim()}};
+      } else if(c.kind==='compress') {
+        const rows=memoryRows(rec),valid=new Set(rows.map(([key])=>key));
+        const groups=c.groups;
+        if(!Array.isArray(groups)||!groups.length||groups.length>40)throw Error('压缩结果为空或条数过多');
+        const covered=new Set();
+        for(const g of groups){
+          if(typeof g.text!=='string'||!g.text.trim()||g.text.length>500||!Array.isArray(g.sources)||!g.sources.length)throw Error('压缩条目格式错误');
+          for(const key of g.sources){if(!valid.has(key))throw Error('压缩引用了失效来源');covered.add(key);}
+        }
+        if(covered.size!==valid.size)throw Error('压缩遗漏来源，请重试或手工整理');
+        rec.memory_compression={groups:groups.map(g=>({...g,source_versions:Object.fromEntries(g.sources.map(key=>[key,Hash.sha256(JSON.stringify(rec.memory_contributions[key]))]))})),at:Date.now()};
+      } else throw Error('未知操作');
+      // Compressed groups carry exact source versions and are checked during rebuild.
+    }
+    if(c.kind!=='undo'&&rec.memory_undo)rec.memory_undo.expected=memoryStamp(rec);
+    rebuildMemory(store,id);
+    const result=recompileAndWrite(chatId,store);
+    if(!result.ok)throw Error(result.reason||'记忆保存失败');
+    return memoryDetails(chatId,id);
+  }
+  function reconcileMemory(chatId, explicitDelete=false) {
+    if(host.isReady&&!host.isReady(chatId))return {ok:true,changed:0};
+    if(!host.identity)return {ok:true,changed:0};
+    const identity=host.identity();if(identity.chat!==chatId||!Array.isArray(identity.context?.chat))return {ok:true,changed:0};
+    const messages=identity.context.chat,store=loadSidecar(host,chatId);let changed=0;
+    for(const [id,rec] of Object.entries(store.characters||{})){
+      let dirty=false;
+      for(const item of Object.values(rec.memory_contributions||{})){
+        if(item.manual||item.active===false||item.message_id==null)continue;
+        const index=Number(item.message_id),msg=messages[index];
+        // Old records without fingerprints retain their readable evidence until a delete/edit event.
+        if(!Number.isInteger(index)||index<0)continue;
+        if((!msg&&(item.source_hash||explicitDelete))||(msg&&item.source_hash&&item.source_hash!==memorySourceHash(msg))||
+          (item.swipe_id!=null&&msg?.swipe_id!=null&&String(item.swipe_id)!==String(msg.swipe_id))){
+          item.active=false;dirty=true;changed++;
+        }
+      }
+      if(dirty)rebuildMemory(store,id);
+    }
+    if(changed)recompileAndWrite(chatId,store);
+    return {ok:true,changed};
+  }
   function rebuildMemory(store,id) {
     const rec=store.characters[id];
     if(!rec)return;
     rec.dynamic=JSON.parse(JSON.stringify(rec.memory_base||{}));
-    for(const item of Object.values(rec.memory_contributions||{}).filter(c=>c.active!==false)
-      .sort((a,b)=>Number(a.message_id)-Number(b.message_id))) Sidecar.setDynamic(store,id,item.sections);
+    for(const [,item] of memoryRows(rec)) Sidecar.setDynamic(store,id,item.sections);
+    const rows=memoryRows(rec),live=new Map(rows),used=new Set(),events=[];
+    const tid=rec.active_timeline||'main';
+    const base=rec.memory_base?.[tid]?.non_canon_events||[];
+    events.push(...(Array.isArray(base)?base:[base]));
+    for(const g of rec.memory_compression?.groups||[]){
+      if(g.sources.every(key=>live.has(key)&&g.source_versions?.[key]===Hash.sha256(JSON.stringify(live.get(key))))){
+        events.push(g.text);for(const key of g.sources)used.add(key);
+      }
+    }
+    for(const [key,item] of rows)if(!used.has(key)&&item.sections?.['经历'])events.push(item.sections['经历']);
+    rec.dynamic[tid]||={};rec.dynamic[tid].non_canon_events=[...new Set(events)];delete rec.dynamic[tid]['经历'];
+    let profile=rec.forms?.[rec.selection?.primary]?.content||'';
+    if(!rec.profile_locked)for(const [,item] of rows)for(const change of item.profile_changes||[]){
+      if(profile.includes(change.from))profile=profile.split(change.from).join(change.to);
+    }
+    rec.memory_profile_content=profile;
   }
   function applyStoryCharacters(chatId, selections, context) {
     const store = loadSidecar(host, chatId);
@@ -879,12 +1000,13 @@ function createCopyWorldbookPlugin(host, options) {
     return payload;
   }
   function independentMemoryPrompt(chatId) {
+    reconcileMemory(chatId);
     const targets=independentTargets(chatId);
     if(!targets.length)return '';
     const records=targets.map(rec=>{
       const active=rec.dynamic?.[rec.active_timeline||'main']||{};
       const events=Array.isArray(active.non_canon_events)?active.non_canon_events:[].concat(active.non_canon_events||[]);
-      const remembered=[...new Set([...events.slice(0,6),...events.slice(-20)])];
+      const remembered=[...new Set(events)];
       return {character_id:rec.character_id,name:rec.canonical_name,remembered,
         relationship:active.relationship||'',notes:active.notes||''};
     });
@@ -893,6 +1015,8 @@ function createCopyWorldbookPlugin(host, options) {
       '只检查名单中的角色是否在当前对话中出现或受到本轮行动影响。只记录聊天中实际发生的事实、称呼、关系、约定和持续影响。剧情参考资料、未来安排和未发生的台词不能当作记忆。',
       '有新记忆时，在回复结尾的“当前情况”中附带“角色记忆｜姓名：应记入的内容”，每位角色单独一行。没有新事实则不添加这一栏，也不反复复述同一记忆。',
       '同一条回复的 ark_turn 控制块中加入 memory_updates:[{character_id:"名单中的ID",memory:"对应的新增记忆"}]。无更新时使用空数组。若当前没有剧情控制块，则在回复最后附 <!--ARK_ARCHIVE_SUMMARY {"characters":[{"character_id":"名单中的ID","sections":{"经历":"新增记忆"}}]} -->。',
+      '若本轮已明确改变基础条目中的当前状态，可在该角色 memory_updates 中附 profile_changes:[{from:"基础资料中需要更新的完整原句",to:"保留历史并反映当前状态的新句",evidence:"本轮可见正文中的原句证据"}]。仅限确实完成且没有歧义的变化。传闻、猜测、计划不能改成完成。手工锁定的资料只由玩家编辑。',
+      '每位角色通常一句15至45字，只写本轮持久变化，主体、条件和结果明确。客套、重复描述、计划未完成、没有新变化时记零条。不得为缩短而丢失否定、传闻和知情边界。不要复述对白或场景描写。',
       '已保存的早期事实继续有效；没有被明确改变的雇佣关系、身份、承诺与认识经过不可因切幕而消失。'
     ];
     if(targets.some(rec=>!Object.keys(rec.memory_contributions||{}).length)) {
@@ -977,7 +1101,22 @@ function createCopyWorldbookPlugin(host, options) {
         const key=Sidecar.actionKey(chatId,messageId,branchId,swipeId);
         if(ch.memory_contributions[key]?.active!==false &&
           JSON.stringify(ch.memory_contributions[key]?.sections)===JSON.stringify(patch))continue;
-        ch.memory_contributions[key]={message_id:messageId,branch_id:branchId,swipe_id:swipeId,sections:patch,active:true};
+        if(ch.memory_deleted?.[key]===true||ch.memory_deleted?.[key]===JSON.stringify(patch))continue;
+        if(ch.memory_deleted)delete ch.memory_deleted[key];
+        const sourceMessage=host.identity?.().context?.chat?.[Number(messageId)];
+        const profileChanges=[];
+        try{
+          const control=rawText.match(/<ark_turn>([\s\S]*?)<\/ark_turn>/);
+          const updates=control?JSON.parse(control[1]).memory_updates:[];
+          const visible=rawText.replace(/<ark_turn>[\s\S]*?<\/ark_turn>/g,'').replace(/<!--[\s\S]*?-->/g,'');
+          for(const update of updates||[])if(String(update.character_id)===String(id))for(const change of update.profile_changes||[]){
+            if(typeof change.from==='string'&&change.from.length>=4&&typeof change.to==='string'&&change.to.trim()&&change.to.length<2000&&
+              typeof change.evidence==='string'&&change.evidence.length>=4&&visible.includes(change.evidence))profileChanges.push({from:change.from,to:change.to,evidence:change.evidence});
+          }
+        }catch(_){}
+        ch.memory_contributions[key]={message_id:messageId,branch_id:branchId,swipe_id:swipeId,sections:patch,profile_changes:profileChanges,active:true,
+          ...(sourceMessage?{source_hash:memorySourceHash(sourceMessage)}:{})};
+        // Existing groups remain valid for unchanged sources.
         rebuildMemory(store,id);
         changed++;
       }
@@ -1049,6 +1188,7 @@ function createCopyWorldbookPlugin(host, options) {
     onChatChanged, enableCloneMode, disableCloneMode, shouldNoopBaseFlush, getStatus,
     upsertCharacterForm, switchForm, setDynamicLayer, snapshot, rollback, applyStoryCharacters,
     createIndependentMemory, independentTargets, independentMemoryPrompt,
+    memoryDetails, editIndependent, reconcileMemory, compressIndependent,
     copyFormFromBase, filterOutboundPrompt, autoToggleForSegment,
     archiveProtection: ArchiveProtection,
     summarizeIntoProfile, mergeTimelines, revisePlotDirection, rollbackPlotRevisions,

@@ -1109,6 +1109,11 @@ function createStoryAdapter(opts) {
   }
   function reload() { stopOpeningGeneration(); epoch++; busy = false; regeneration = null; generationForFormatting = null; loadedChatId = host.chatId(); load(); refresh(); notify('reload'); return state; }
   function onHostEvent(name, args) {
+    if(name==='MESSAGE_DELETED' && plugin?.reconcileMemory && loadedChatId!=null){
+      // The delete notification is followed by the host's updated chat array.
+      const chat=loadedChatId;
+      return Promise.resolve().then(()=>{plugin.reconcileMemory(chat,true);return plugin.host?.flush?.();});
+    }
     const plugin = PhaseB && PhaseB.getPlugin ? PhaseB.getPlugin() : null;
     if (name === 'STREAM_TOKEN_RECEIVED') {
       if (replyTiming && replyTiming.first == null) replyTiming.first = Date.now();
@@ -1277,7 +1282,7 @@ function createStoryAdapter(opts) {
     if (initialized || destroyed) return diagnostics();
     initialized = true;
     try { if (WorldSync && WorldSync.installCommitGate) WorldSync.installCommitGate(globalThis); } catch (_) {}
-    for (const name of ['CHAT_CHANGED', 'GENERATION_AFTER_COMMANDS', 'GENERATION_ENDED', 'GENERATION_STOPPED', 'STREAM_TOKEN_RECEIVED', 'MESSAGE_RECEIVED', 'MESSAGE_UPDATED', 'MESSAGE_SWIPED', 'CHARACTER_MESSAGE_RENDERED', 'CHAT_COMPLETION_PROMPT_READY', 'GENERATE_BEFORE']) {
+    for (const name of ['CHAT_CHANGED', 'GENERATION_AFTER_COMMANDS', 'GENERATION_ENDED', 'GENERATION_STOPPED', 'STREAM_TOKEN_RECEIVED', 'MESSAGE_RECEIVED', 'MESSAGE_DELETED', 'MESSAGE_UPDATED', 'MESSAGE_SWIPED', 'CHARACTER_MESSAGE_RENDERED', 'CHAT_COMPLETION_PROMPT_READY', 'GENERATE_BEFORE']) {
       try {
         const off = host.on(name, (...args) => { try {
           const result = onHostEvent(name, args);

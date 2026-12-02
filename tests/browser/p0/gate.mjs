@@ -162,6 +162,10 @@ try {
           prepare: async chat => ({book:'Book'+chat}),
           readBook: () => [{character_id:'olga',content:'奥尔佳专属记忆正文',enabled:true}]
         },
+        manager:{
+          memoryDetails:()=>({stamp:'fixture',content:'奥尔佳专属记忆正文',rows:[{key:'first',message_id:2,sections:{'经历':'收到一封信'}}]}),
+          editMemory:async(id,change)=>{window.__memoryEdit={id,change};return{stamp:'updated',content:change.content||'奥尔佳专属记忆正文',rows:[]};}
+        },
         archiveProtection:{hasIndependentEntry: () => false},
         loadSidecar: chat => ({characters: chat==='A'
           ? {olga:{canonical_name:'奥尔佳',memory_enabled:true},normal:{canonical_name:'普通角色'}} : {}})
@@ -171,9 +175,17 @@ try {
     const entry = page.locator('.ark-save-page details');
     await entry.locator('summary').click();
     assert('archive shows the independent character and compiled entry', await entry.count()===1 && await entry.locator('p').innerText()==='奥尔佳专属记忆正文');
+    await page.getByRole('button',{name:'编辑资料与记忆',exact:true}).click();
+    const profile=page.locator('.ark-memory-editor textarea').first();
+    assert('worldbook editor opens directly with editable character text',await profile.inputValue()==='奥尔佳专属记忆正文');
+    await profile.fill('玩家手动修改后的角色资料');
+    await page.getByRole('button',{name:'保存资料',exact:true}).click();
+    await page.waitForFunction(()=>window.__memoryEdit?.change?.content==='玩家手动修改后的角色资料');
+    assert('profile edit calls the save operation with its independent character ID',await page.evaluate(()=>__memoryEdit.id==='olga'&&__memoryEdit.change.kind==='profile'));
     await page.evaluate(() => { window.__archiveChat='B'; window.__ARK_STORY_GET__().adapter.reload(); });
     await page.waitForFunction(() => document.querySelector('.ark-save-page')?.textContent.includes('还没有专属角色'));
     assert('switching chats clears the previous entry', await entry.count()===0);
+    assert('switching chats clears an open character editor',await page.locator('.ark-memory-editor').count()===0);
     await page.evaluate(() => { delete window.__ARK_COPY_WORLDBOOK__; });
     const themed=await page.evaluate(async()=>{
       document.body.style.setProperty('--SmartThemeBodyColor','#112233');

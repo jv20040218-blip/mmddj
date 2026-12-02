@@ -65,7 +65,7 @@ function runBrowser(script) {
 const nodeTests = [
   'tests/test_phase_a.js', 'tests/test_phase_b.js', 'tests/test_dynamic_archive_aster.js',
   'tests/test_plot_direction_layer.js', 'tests/test_tavern_api.js', 'tests/test_entrance_character_book.js',
-  'tests/test_native_integration.js', 'tests/test_arcs_route_display.js', 'tests/test_scene_experience.js', 'tests/test_memory_policy.js'
+  'tests/test_native_integration.js', 'tests/test_arcs_route_display.js', 'tests/test_scene_experience.js', 'tests/test_memory_policy.js', 'tests/test_independent_memory_editor.js'
 ];
 let ok = true;
 for (const t of nodeTests) ok = runNode(path.join(ROOT, t)) && ok;

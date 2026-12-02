@@ -36,7 +36,7 @@
 
   async function start() {
     if (!root.__ARK_COPY_WORLDBOOK_FACTORY__ || !root.__ARK_CWB_NATIVE_HOST__ || !root.__ARK_CWB_MANAGER__) {
-      try { await loadScript(extensionBase() + 'core.bundle.js?v=1.0.5'); } catch (e) { console.warn('[ARK_CWB] bundle load failed', e); return; }
+      try { await loadScript(extensionBase() + 'core.bundle.js?v=1.0.6'); } catch (e) { console.warn('[ARK_CWB] bundle load failed', e); return; }
     }
     if (root.__ARK_CWB_PANEL__ == null) {
       try { await loadScript(extensionBase() + 'ui/panel.js'); } catch (_) {}
@@ -49,7 +49,7 @@
     root.__ARK_COPY_WORLDBOOK__ = plugin;
     async function prepareCurrent() {
       const chat = host.chatId(); if (!chat) return;
-      await host.prepare(chat); plugin.onChatChanged(chat);
+      await host.prepare(chat); plugin.onChatChanged(chat); plugin.reconcileMemory(chat); await host.flush();
     }
     try {
       const ctx = getContext(), es = ctx.eventSource, types = ctx.eventTypes || ctx.event_types;
@@ -59,6 +59,17 @@
         });
       }
     } catch (_) {}
+    try {
+      const ctx=getContext(),types=ctx.eventTypes||ctx.event_types;
+      if(ctx.eventSource?.on&&types?.GENERATION_ENDED)ctx.eventSource.on(types.GENERATION_ENDED,()=>{
+        setTimeout(()=>{
+          plugin.manager.autoCompress(plugin.memoryCompressionApi).catch(e=>{
+            console.warn('[ARK_CWB] 自动压缩未应用:',e.message);
+            root.toastr?.warning?.('记忆压缩未应用，原内容保留：'+e.message);
+          });
+        },1000);
+      });
+    }catch(_){}
     try { await prepareCurrent(); } catch (e) { console.warn('[ARK_CWB] waiting for a supported chat', e.message); }
     console.info('[ARK_CWB] 稀疏克隆世界书插件已就绪');
     return plugin;

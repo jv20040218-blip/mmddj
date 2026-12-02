@@ -163,6 +163,44 @@ function createManager(plugin, host) {
         form_count:new Set(forms.map(f=>f.form_id)).size,pending:false};})}; }
       catch(e){return {ok:false,reason:e.message};}
     },
+    memoryDetails(id) {const {chat}=context();plugin.reconcileMemory(chat);return plugin.memoryDetails(chat,id);},
+    async autoCompress(api) {
+      if(!api?.automatic||!api.url||!api.model||!api.key)return;
+      if(manager.compressionRunning)return;
+      manager.compressionRunning=true;
+      const {chat}=context();
+      try{
+        for(const rec of plugin.independentTargets(chat)){
+          if(host.chatId()!==chat)break;
+          const details=manager.memoryDetails(rec.character_id);
+          const compressed=new Set((details.compression?.groups||[]).flatMap(g=>g.sources));
+          const pending=details.rows.filter(r=>!compressed.has(r.key));
+          const chars=pending.reduce((sum,r)=>sum+String(r.sections?.['经历']||'').length,0);
+          if(pending.length<12&&chars<900)continue;
+          manager.compressionAttempts||=new Map();
+          const attemptKey=chat+'|'+rec.character_id;
+          if(manager.compressionAttempts.get(attemptKey)===details.stamp)continue;
+          manager.compressionAttempts.set(attemptKey,details.stamp);
+          const result=await manager.previewCompression(rec.character_id,api);
+          if(host.chatId()!==chat)break;
+          await manager.editMemory(rec.character_id,{kind:'compress',groups:result.groups},result.stamp);
+        }
+      }finally{manager.compressionRunning=false;}
+    },
+    async editMemory(id,change,stamp) {
+      const {chat}=context();const result=plugin.editIndependent(chat,id,change,stamp);
+      if(change.kind==='undo')plugin.reconcileMemory(chat);
+      await host.flush();if(host.chatId()!==chat)throw Error('聊天已切换，修改保存在原聊天');return result;
+    },
+    async previewCompression(id,api) {
+      const {chat}=context();plugin.reconcileMemory(chat);
+      const details=plugin.memoryDetails(chat,id);
+      if(!details.rows.length)throw Error('暂无可压缩的独立记忆');
+      if(!api?.url||!api?.model||!api?.key)throw Error('请先配置压缩地址、准确模型ID和密钥');
+      const result=await plugin.compressIndependent(details,api);
+      if(host.chatId()!==chat||plugin.memoryDetails(chat,id).stamp!==details.stamp)throw Error('聊天或资料已变化，压缩结果已作废');
+      return {...result,stamp:details.stamp};
+    },
     async enable() { const chat=host.chatId();await host.prepare(chat);plugin.enableCloneMode(chat);await host.flush();return manager.currentSave(); },
     async createIndependent(name, content) {
       name=String(name||'').trim();
