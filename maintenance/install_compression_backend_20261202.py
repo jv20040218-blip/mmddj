@@ -1,13 +1,14 @@
 from pathlib import Path
 import json,os,re,shutil,subprocess
 r=Path(__file__).resolve().parents[1];st=Path('/root/SillyTavern')
-u=st/'data/default-user';s=json.loads((u/'settings.json').read_text())
-saved=s['extension_settings']['ST-Amily2-Chat-Optimisation']['hanlinyuan-rag-core']['retrieval']
-assert saved['customApiUrl'].rstrip('/')=='https://api.siliconflow.cn/v1' and saved['apiKey']
 dest=st/'data/ark-memory-compression.json'
-private={'url':saved['customApiUrl'].rstrip('/')+'/chat/completions','model':'deepseek-ai/DeepSeek-V4.1-Flash','key':saved['apiKey']}
-fd=os.open(dest,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
-with os.fdopen(fd,'w') as f:json.dump(private,f)
+if not dest.exists():
+    u=st/'data/default-user';s=json.loads((u/'settings.json').read_text())
+    saved=s['extension_settings']['ST-Amily2-Chat-Optimisation']['hanlinyuan-rag-core']['retrieval']
+    assert saved['customApiUrl'].rstrip('/')=='https://api.siliconflow.cn/v1' and saved['apiKey']
+    private={'url':saved['customApiUrl'].rstrip('/')+'/chat/completions','model':'deepseek-ai/DeepSeek-V4.1-Flash','key':saved['apiKey']}
+    fd=os.open(dest,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    with os.fdopen(fd,'w') as f:json.dump(private,f)
 os.chmod(dest,0o600)
 plugin=st/'plugins/ark-memory-compression';plugin.mkdir(exist_ok=True)
 shutil.copyfile(r/'server-plugins/ark-memory-compression/index.mjs',plugin/'index.mjs')
