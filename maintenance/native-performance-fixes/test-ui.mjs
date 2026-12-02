@@ -17,16 +17,18 @@ const env={createCoalescedWriter,settingsReady:true,saveSettingsDebounced(){},Te
  getWorldInfoSettings:()=>({}),textgen_settings:{},swipes:true,horde_settings:{},power_user:{},extension_settings:{},tags:[],tag_map:{},nai_settings:{},kai_settings:{},oai_settings:{},background_settings:{},proxies:[],selected_proxy:null,
  getRequestHeaders:()=>({'Content-Type':'application/json'}),settings:{},event_types:{SETTINGS_UPDATED:'settings'},
  eventSource:{emit:async()=>{}},console:{warn(){},error(){}},toastr:{error(){}},t:a=>a.join('')};
+let notifications=0;env.eventSource.emit=async()=>{notifications++;};
 let sent=[],serverValue='',active=0,maximum=0;
 env.compressRequest=async r=>{if(JSON.parse(r.body).username==='first')await delay(25);return r;};
 env.fetch=async(u,r)=>{active++;maximum=Math.max(maximum,active);await delay(5);const p=JSON.parse(r.body);sent.push(p.username);serverValue=p.username;active--;return{ok:true};};
-let prefix='';if(!before){const a=source.indexOf('const persistSettingsSnapshot =');prefix=source.slice(a,source.indexOf('//MARK: saveSettings()',a));}
+let prefix='';if(!before){const a=source.indexOf('const notifiedSettingsSnapshots =')>=0?source.indexOf('const notifiedSettingsSnapshots ='):source.indexOf('const persistSettingsSnapshot =');prefix=source.slice(a,source.indexOf('//MARK: saveSettings()',a));}
 const saves=Function(...Object.keys(env),prefix+sliceFn(source,'export async function saveSettings(')+'\nreturn{save:saveSettings,setName:v=>{name1=v;},state:()=>settings};')(...Object.values(env));
 const jobs=[saves.save()];for(let i=1;i<=20;i++){saves.setName('change-'+i);jobs.push(saves.save());}
 await Promise.all(jobs);
 check('slow old compression cannot overwrite newest settings',serverValue==='change-20');
 check('21 overlapping settings changes use only first and latest pending request',sent.length===2&&sent[0]==='first'&&sent[1]==='change-20');
 check('only one settings transport is active',maximum===1);
+check('settings notifications match actual writes, not coalesced callers',notifications===sent.length);
 check('in-memory settings agree with persisted snapshot',saves.state().username===serverValue);
 let fail=true;const q=createCoalescedWriter(async x=>{if(fail)throw Error('offline');return x;});
 await assert.rejects(q(1),/offline/);fail=false;check('failed settings write does not poison following writes',await q(2)===2);

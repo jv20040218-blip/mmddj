@@ -3,7 +3,8 @@
 (function (root) {
   'use strict';
 
-  const SETTINGS_KEY = 'arknights_copy_worldbook';
+  // Multiple loader paths must share one initialization and CHAT_CHANGED listener.
+  if (root.__ARK_COPY_WORLDBOOK_READY__) return;
 
   function loadScript(url) {
     return new Promise((resolve, reject) => {
@@ -63,6 +64,13 @@
     return plugin;
   }
 
-  if (document.readyState === 'loading') root.__ARK_COPY_WORLDBOOK_READY__ = new Promise(resolve => document.addEventListener('DOMContentLoaded', () => resolve(start())));
+  if (document.readyState === 'loading') root.__ARK_COPY_WORLDBOOK_READY__ = new Promise(resolve => document.addEventListener('DOMContentLoaded', () => resolve(start()), { once: true }));
   else root.__ARK_COPY_WORLDBOOK_READY__ = start();
+  root.__ARK_COPY_WORLDBOOK_READY__ = root.__ARK_COPY_WORLDBOOK_READY__.then(plugin => {
+    if (!plugin) root.__ARK_COPY_WORLDBOOK_READY__ = null;
+    return plugin;
+  }, error => {
+    root.__ARK_COPY_WORLDBOOK_READY__ = null;
+    throw error;
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

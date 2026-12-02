@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "path": "index.js",
+      "before_sha256": "ddd372cf387ccb551ce45dec4752f775e3fe8ada910b8825a93d912388431d9e",
+      "after_sha256": "05efacc2a9b343d446d0c5c40df4428c9fa936630e9664b44e2cc2e3f8a8bd74"
+    },
+    {
+      "path": "manifest.json",
+      "before_sha256": "8cca36c4689e53f8f676b9d540b7fdacba2f5d4917edff600da7758569e0266e",
+      "after_sha256": "3dffec70975fab2f3c68a8a4666d1a417640e0d78ed38fbe6b4472c8a95859b5"
+    }
+  ]
+}

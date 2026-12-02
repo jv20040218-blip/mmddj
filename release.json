@@ -37,7 +37,7 @@
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.5"
+      "manifest_version": "1.0.6"
     }
   },
   "installer": "maintenance/install_1_9_7.py",
@@ -123,6 +123,8 @@
     "preserves_external_conflict_guard": true,
     "settings_latest_pending_save": true,
     "chat_scroll_checks_per_frame": 1,
-    "drawer_textarea_batch_layout": true
+    "drawer_textarea_batch_layout": true,
+    "group_save_queue": true,
+    "settings_notifications_once_per_write": true
   }
 }

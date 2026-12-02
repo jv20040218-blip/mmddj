@@ -87,7 +87,6 @@ for spec_key in ['data', 'packed_data', 'worldbook']:
 
 expected = {
     'src/endpoints/chats.js': 'f0175f5dd701020d72f868db7577c8bea5bca65984ddd1ee0467cecbec20f7a6',
-    'public/scripts/group-chats.js': '862eb24dfe1f596a2bd6d039a69397667829e0fc34471d22d2028d7781a5c73c',
 }
 pending = {}
 for name, original in expected.items():

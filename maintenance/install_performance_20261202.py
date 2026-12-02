@@ -23,6 +23,15 @@ def install(root):
         assert dest.is_file(),'Standalone monitor must already be installed'
         body=src.read_bytes()
         if body!=dest.read_bytes():pending[dest]=body
+    copy_manifest=json.loads((repo/'maintenance/native-performance-fixes/copy-entry.json').read_text(encoding='utf8'))
+    for item in copy_manifest['files']:
+        src=repo/'extensions/arknights-copy-worldbook'/item['path']
+        dest=user/'extensions/arknights-copy-worldbook'/item['path']
+        assert dest.is_file(),'Existing copy-worldbook extension required'
+        current=sha(dest)
+        assert current in [item['before_sha256'],item['after_sha256']], 'Copy-worldbook source changed: '+item['path']
+        assert sha(src)==item['after_sha256'],'Copy-worldbook packaged hash mismatch'
+        if current!=item['after_sha256']:pending[dest]=src.read_bytes()
     old={p:p.read_bytes() if p.exists() else None for p in pending}
     protected=protected_files(user)
     applied=[]
