@@ -125,6 +125,8 @@
     "chat_scroll_checks_per_frame": 1,
     "drawer_textarea_batch_layout": true,
     "group_save_queue": true,
-    "settings_notifications_once_per_write": true
+    "settings_notifications_once_per_write": true,
+    "queued_save_read_epoch_guard": true,
+    "saved_settings_snapshot_matches_transport": true
   }
 }

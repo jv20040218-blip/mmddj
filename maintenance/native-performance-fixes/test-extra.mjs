@@ -11,11 +11,11 @@ const mod=await import('data:text/javascript;base64,'+Buffer.from(rev).toString(
 const slice=(text,signature)=>{const a=text.indexOf(signature),b=text.indexOf('\n}\n',a)+3;assert(a>=0);return text.slice(a,b).replace('export async','async');};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 let n=0;function check(name,ok){assert.ok(ok,name);console.log('PASS '+name);n++;}
-let serverRev='r0',saves=0,popups=0,reloads=0;const payloads=[];
+let invalidateSave=false;let serverRev='r0',saves=0,popups=0,reloads=0;const payloads=[];
 const groups=[{id:'g1',chat_id:'save-a',chats:[]}],chat=[{mes:'original'}];
 mod.rememberChatRevision(mod.groupChatKey('save-a'),new Response('',{headers:{'X-Chat-Revision':serverRev}}));
 const env={...mod,groups,chat,chat_metadata:{},getRequestHeaders:()=>({}),
- compressRequest:async r=>{await delay(10);return r;},
+ compressRequest:async r=>{await delay(10);if(invalidateSave){invalidateSave=false;mod.rememberChatRevision(mod.groupChatKey('save-a'),new Response('{}',{headers:{'X-Chat-Revision':'reloaded-r100'}}));}return r;},
  fetch:async(u,r)=>{await delay(5);if(new Headers(r.headers).get('X-Chat-Revision')!==serverRev)return new Response('{"error":"integrity"}',{status:400});
   saves++;serverRev='r'+saves;payloads.push(JSON.parse(r.body));return new Response('{}',{headers:{'X-Chat-Revision':serverRev}});},
  editGroup:async()=>{},toastr:{error(){}},Popup:{show:{input:async()=>{popups++;return '';}}},
@@ -26,6 +26,8 @@ check('concurrent actual group saves both succeed',result.every(Boolean)&&saves=
 check('group saves do not trigger false integrity dialog or reload',popups===0&&reloads===0);
 const queued=save('g1',false);groups[0].chat_id='another-chat';chat[0].mes='changed';await queued;
 check('queued group save keeps captured destination and message snapshot',payloads.at(-1).id==='save-a'&&payloads.at(-1).chat[1].mes==='original');
+groups[0].chat_id='save-a';invalidateSave=true;
+check('reloaded group save cancels without rejection, dialog or reload',await save('g1',false)===false&&popups===0&&reloads===0);
 check('all group save entry paths use shared revision queue',(group.match(/await saveWithRevision\(/g)||[]).length===3);
 check('force path remains explicit and server protected',group.includes('force: force')&&group.includes("popupResult === 'OVERWRITE'"));
 // Execute the actual extension entry twice while its dependencies are still loading.
