@@ -165,7 +165,7 @@ function createManager(plugin, host) {
     },
     memoryDetails(id) {const {chat}=context();plugin.reconcileMemory(chat);return plugin.memoryDetails(chat,id);},
     async autoCompress(api) {
-      if(!api?.automatic||!api.url||!api.model||!api.key)return;
+      if(!api?.automatic||(!api.backend&&(!api.url||!api.model||!api.key)))return;
       if(manager.compressionRunning)return;
       manager.compressionRunning=true;
       const {chat}=context();
@@ -196,7 +196,7 @@ function createManager(plugin, host) {
       const {chat}=context();plugin.reconcileMemory(chat);
       const details=plugin.memoryDetails(chat,id);
       if(!details.rows.length)throw Error('暂无可压缩的独立记忆');
-      if(!api?.url||!api?.model||!api?.key)throw Error('请先配置压缩地址、准确模型ID和密钥');
+      if(!api?.backend&&(!api?.url||!api?.model||!api?.key))throw Error('后台压缩配置尚未就绪');
       const result=await plugin.compressIndependent(details,api);
       if(host.chatId()!==chat||plugin.memoryDetails(chat,id).stamp!==details.stamp)throw Error('聊天或资料已变化，压缩结果已作废');
       return {...result,stamp:details.stamp};

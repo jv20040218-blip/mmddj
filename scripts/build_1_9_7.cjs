@@ -142,7 +142,7 @@ fs.writeFileSync(pmanifestPath, JSON.stringify(pmanifest, null, 2) + '\n');
 
 const manifestPath = path.join(ROOT, 'extensions/arknights-copy-worldbook/manifest.json');
 const cmanifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-cmanifest.version = '1.0.6';
+cmanifest.version = '1.0.7';
 fs.writeFileSync(manifestPath, JSON.stringify(cmanifest, null, 2) + '\n');
 
 let index = fs.readFileSync(path.join(ROOT, 'index.js'), 'utf8');

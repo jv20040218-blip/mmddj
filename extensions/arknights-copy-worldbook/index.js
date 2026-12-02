@@ -36,7 +36,7 @@
 
   async function start() {
     if (!root.__ARK_COPY_WORLDBOOK_FACTORY__ || !root.__ARK_CWB_NATIVE_HOST__ || !root.__ARK_CWB_MANAGER__) {
-      try { await loadScript(extensionBase() + 'core.bundle.js?v=1.0.6'); } catch (e) { console.warn('[ARK_CWB] bundle load failed', e); return; }
+      try { await loadScript(extensionBase() + 'core.bundle.js?v=1.0.7'); } catch (e) { console.warn('[ARK_CWB] bundle load failed', e); return; }
     }
     if (root.__ARK_CWB_PANEL__ == null) {
       try { await loadScript(extensionBase() + 'ui/panel.js'); } catch (_) {}
@@ -47,6 +47,7 @@
     const plugin = factory.createCopyWorldbookPlugin(host);
     plugin.manager = root.__ARK_CWB_MANAGER__.createManager(plugin, host);
     root.__ARK_COPY_WORLDBOOK__ = plugin;
+    plugin.memoryCompressionApi={backend:true,automatic:root.localStorage?.getItem('ark-memory-auto')!=='off'};
     async function prepareCurrent() {
       const chat = host.chatId(); if (!chat) return;
       await host.prepare(chat); plugin.onChatChanged(chat); plugin.reconcileMemory(chat); await host.flush();

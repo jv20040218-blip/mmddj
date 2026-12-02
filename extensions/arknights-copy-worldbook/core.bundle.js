@@ -4385,8 +4385,9 @@ function createCopyWorldbookPlugin(host, options) {
   async function compressIndependent(details,api) {
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
     try{
-      const response=await fetch(api.url,{method:'POST',signal:controller.signal,
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+api.key},
+      const headers=api.backend?(globalThis.SillyTavern?.getContext?.().getRequestHeaders?.()||{'Content-Type':'application/json'}):{'Content-Type':'application/json','Authorization':'Bearer '+api.key};
+      const response=await fetch(api.backend?'/api/plugins/ark-memory-compression/compress':api.url,{method:'POST',signal:controller.signal,
+        headers,
         body:JSON.stringify({model:api.model,temperature:0.2,messages:[
           {role:'system',content:'将本存档人物经历压缩为与角色原资料经历相似的简练中文。按事件归并，每条主体、行为、结果清楚，单独可读。保留否定、条件、承诺、知情边界和先后因果。不得把计划写成完成，不得新增事实。原资料仅供格式和矛盾检查。有新旧状态变化须保留曾经与现在的区别。所有来源必须覆盖，不能因短而丢弃重要事实。先整理事实关系再定稿回查，避免复述对白与景物。仅输出JSON {"groups":[{"text":"一句精简经历","sources":["原来源key"]}]}，通常每条不超过90字，总体400至800字，重要事实多时可适当超出。'},
           {role:'user',content:JSON.stringify({profile:details.content,facts:details.rows.map(r=>({key:r.key,sections:r.sections}))})}
@@ -5816,7 +5817,7 @@ function createManager(plugin, host) {
     },
     memoryDetails(id) {const {chat}=context();plugin.reconcileMemory(chat);return plugin.memoryDetails(chat,id);},
     async autoCompress(api) {
-      if(!api?.automatic||!api.url||!api.model||!api.key)return;
+      if(!api?.automatic||(!api.backend&&(!api.url||!api.model||!api.key)))return;
       if(manager.compressionRunning)return;
       manager.compressionRunning=true;
       const {chat}=context();
@@ -5847,7 +5848,7 @@ function createManager(plugin, host) {
       const {chat}=context();plugin.reconcileMemory(chat);
       const details=plugin.memoryDetails(chat,id);
       if(!details.rows.length)throw Error('暂无可压缩的独立记忆');
-      if(!api?.url||!api?.model||!api?.key)throw Error('请先配置压缩地址、准确模型ID和密钥');
+      if(!api?.backend&&(!api?.url||!api?.model||!api?.key))throw Error('后台压缩配置尚未就绪');
       const result=await plugin.compressIndependent(details,api);
       if(host.chatId()!==chat||plugin.memoryDetails(chat,id).stamp!==details.stamp)throw Error('聊天或资料已变化，压缩结果已作废');
       return {...result,stamp:details.stamp};
