@@ -2,9 +2,11 @@
 export function installPerformanceMonitor(root = window, options = {}) {
   if (root.__ARK_PERFORMANCE_MONITOR__) return root.__ARK_PERFORMANCE_MONITOR__;
   const doc = root.document, clock = () => root.performance.now();
-  const limit = Math.min(100000, Math.max(1000, options.limit || 60000));
+  const limit = Math.min(300000, Math.max(1000, options.limit || 200000));
   const session = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   const queue = [], recent = [], pending = new Map(), cleanups = [], observers = [];
+  const eventSamples = new Map();
+  let storedRows = null, lastTrim = 0, reportedDropped = 0;
   let enabled = true, stopped = false, sequence = 0, dropped = 0, database = null;
   let storageError = '', flushing = null, current = null, lastActivity = clock();
   let visibility = doc.visibilityState, lastTick = clock(), pendingCount = 0;
@@ -14,10 +16,16 @@ export function installPerformanceMonitor(root = window, options = {}) {
   // Deliberately exclude queries, fragments, names and credentials embedded in URLs.
   function pathOf(value) {
     try {
-      const url = new URL(typeof value === 'string' ? value : value?.url || value?.href || '', root.location.href);
+      const raw = typeof value === 'string' ? value : value?.url || value?.href || '';
+      if (!raw) return '[unknown-resource]';
+      const url = new URL(raw, root.location.href);
       if (url.origin !== root.location.origin) return '[external-resource]';
       return url.pathname.split('/').map((part, i, parts) => {
-        if (i > 1 && /characters|chats|user|avatars|backgrounds/.test(parts[i - 1])) return '[item]';
+        const safeChatAction = parts[1] === 'api' && parts[2] === 'chats' && i === 3 &&
+          ['get','save','delete','rename','export','import','search','recent','group'].includes(part);
+        if (i > 1 && /^(characters|chats|user|avatars|backgrounds)$/.test(parts[i - 1]) && !safeChatAction) return '[item]';
+        if (parts[1] === 'api' && parts[2] === 'chats' && i > 3 &&
+            !(i === 4 && parts[3] === 'group' && ['get','save','delete','import'].includes(part))) return '[item]';
         if (part.length > 64 || /%|@/.test(part)) return '[item]';
         return part;
       }).join('/').slice(0, 180);
@@ -27,7 +35,7 @@ export function installPerformanceMonitor(root = window, options = {}) {
     if (!enabled || stopped) return;
     queue.push({ session, seq: ++sequence, time: stamp(root.performance.timeOrigin + at),
       kind, operation, visible: visible(), ...data });
-    if (queue.length > 1000) { queue.shift(); dropped++; }
+    if (queue.length > 4000) { queue.shift(); dropped++; }
   }
   function activity() { lastActivity = clock(); }
   function operationAt(at) {
@@ -181,7 +189,7 @@ export function installPerformanceMonitor(root = window, options = {}) {
     for(const frame of doc.querySelectorAll('iframe'))hookFrame(frame);
   }
   scanFrames();
-  const frameTimer=root.setInterval(scanFrames,5000);
+  const frameTimer=root.setInterval(scanFrames,15000);
   cleanups.push(()=>{root.clearInterval(frameTimer);for(const h of frameHooks.values())h.cleanup();frameHooks.clear();});
   // Capturing load handles navigation without observing the whole chat DOM.
   listenFrameLoads();
@@ -197,23 +205,34 @@ export function installPerformanceMonitor(root = window, options = {}) {
       e.startTime, operationAt(e.startTime));
     }),
     event: observe('event', e => {
-      record('event_timing', { event: e.name, duration_ms: stamp(e.duration),
-        input_delay_ms: stamp(e.processingStart - e.startTime),
-        handler_ms: stamp(e.processingEnd - e.processingStart), interaction_id: e.interactionId || null },
-      e.startTime, operationAt(e.processingStart + 2));
+      // Boundary events multiply by DOM ancestry; retain only unusually slow samples.
+      if (/^(?:pointer|mouse)(?:enter|leave|over|out)$/.test(e.name) && e.duration < 1000) return;
+      const key = [e.name,e.startTime,e.duration,e.processingStart,e.processingEnd,e.interactionId||0].join(':');
+      const previous = eventSamples.get(key);
+      if (previous) { previous.count++; return; }
+      if (eventSamples.size >= 256) drainEventSamples();
+      eventSamples.set(key, { event:e.name, duration_ms:stamp(e.duration),
+        input_delay_ms:stamp(e.processingStart-e.startTime),
+        handler_ms:stamp(e.processingEnd-e.processingStart), interaction_id:e.interactionId||null,
+        count:1, at:e.startTime, operation:operationAt(e.processingStart+2) });
     }, { durationThreshold: 40 }),
     long_animation_frame: observe('long-animation-frame', e => {
       record('long_animation_frame', { duration_ms: stamp(e.duration), blocking_ms: stamp(e.blockingDuration || 0),
-        scripts: (e.scripts || []).slice(0, 8).map(s => ({ path: pathOf(s.sourceURL),
+        scripts: (e.scripts || []).slice(0, 8).map(s => ({ path: s.sourceURL ? pathOf(s.sourceURL) : '[unknown-script]',
+          source_char_position: Number.isFinite(s.sourceCharPosition) ? s.sourceCharPosition : null,
+          invoker_type: String(s.invokerType || '').slice(0,60),
           function_name: String(s.sourceFunctionName || '').slice(0,80), duration_ms: stamp(s.duration), forced_layout_ms: stamp(s.forcedStyleAndLayoutDuration || 0) })) },
       e.startTime, operationAt(e.startTime));
     }),
     resource: observe('resource', e => {
       if (e.duration < 500) return;
-      record('slow_resource', { path: pathOf(e.name), duration_ms: stamp(e.duration),
-        type: e.initiatorType, response_ms: stamp(e.responseEnd - e.responseStart),
-        ttfb_ms: stamp(e.responseStart ? e.responseStart - e.requestStart : 0),
-        bytes: e.transferSize || 0 }, e.startTime, operationAt(e.startTime));
+      const valid = e.requestStart > 0 && e.responseStart >= e.requestStart &&
+        e.responseEnd >= e.responseStart && e.responseEnd - e.requestStart <= e.duration + 2;
+      record('slow_resource', { path:pathOf(e.name), duration_ms:stamp(e.duration),
+        type:e.initiatorType, response_ms:valid ? stamp(e.responseEnd-e.responseStart) : null,
+        ttfb_ms:valid ? stamp(e.responseStart-e.requestStart) : null,
+        timing_valid:valid, timing_note:valid ? 'valid' : 'unavailable_or_aborted',
+        bytes:e.transferSize || 0 }, e.startTime, operationAt(e.startTime));
     })
   };
   function listen(target, type, callback, opts) {
@@ -266,41 +285,66 @@ export function installPerformanceMonitor(root = window, options = {}) {
       work(tx.objectStore('records'));
     });
   }
+  function drainEventSamples() {
+    for (const {at,operation,...sample} of eventSamples.values()) record('event_timing',sample,at,operation);
+    eventSamples.clear();
+  }
+  const idle = () => new Promise(resolve => {
+    if (typeof root.requestIdleCallback === 'function') root.requestIdleCallback(resolve,{timeout:250});
+    else root.setTimeout(resolve,0);
+  });
   async function trim() {
     if (!database) return;
-    // Index scan deletes in bounded chunks; retention is 48h / at most limit rows.
-    let deleted = 0;
-    await transact('readwrite', store => {
-      const count = store.count();
-      count.onsuccess = () => {
-        let excess = Math.max(0, count.result - limit);
-        const cursor = store.index('time').openCursor();
-        cursor.onsuccess = () => {
-          const c = cursor.result; if (!c || deleted >= 2000) return;
-          if (excess > 0 || c.value.time < Date.now() - 48 * 3600000) {
-            c.delete(); excess--; deleted++; c.continue();
-          }
+    const now = Date.now();
+    if (storedRows === null || now-lastTrim > 60000) {
+      await transact('readonly',store => {
+        const request=store.count();request.onsuccess=()=>{storedRows=request.result;};
+      });
+    } else if (storedRows <= limit) return;
+    lastTrim=now;
+    // Key-only scans avoid cloning large records, and yield between deletion batches.
+    let more=true;
+    while (more && database) {
+      let removed=0;
+      await transact('readwrite',store => {
+        const request=store.index('time').openKeyCursor();
+        request.onsuccess=()=>{
+          const c=request.result;
+          if (!c || (storedRows <= limit && c.key >= now-48*3600000)) return;
+          store.delete(c.primaryKey);storedRows--;removed++;
+          if (removed < 250) c.continue();
         };
-      };
-    });
+      });
+      more=removed===250;
+      if (more) await idle();
+    }
   }
   async function flush() {
+    drainEventSamples();
     await dbReady;
-    if (!database || flushing || !queue.length) return flushing;
-    const batch = queue.splice(0, queue.length);
-    if(dropped)batch.push({session,seq:++sequence,time:Date.now(),kind:'buffer_overflow_total',count:dropped});
-    flushing = (async () => {
-      try {
-        await transact('readwrite', store => { for (const row of batch) store.add(row); });
-        storageError = '';
-        await trim();
-      } catch (e) {
-        storageError = e.name || '保存失败';
-        queue.unshift(...batch);
-        if (queue.length > 1000) { dropped += queue.length - 1000; queue.splice(0, queue.length - 1000); }
+    if (flushing) { await flushing; if (queue.length) return flush(); return; }
+    if (!database) return;
+    flushing=(async()=>{
+      while (queue.length && database) {
+        const batch=queue.splice(0,200);
+        const unreported=dropped-reportedDropped;
+        if (unreported) batch.push({session,seq:++sequence,time:Date.now(),kind:'buffer_overflow',count:unreported});
+        try {
+          await transact('readwrite',store=>{for(const row of batch)store.add(row);});
+          if (storedRows!==null) storedRows+=batch.length;
+          reportedDropped+=unreported;storageError='';
+        } catch (e) {
+          storageError=e.name||'保存失败';
+          // The transaction is atomic, so retry its original rows on a later flush.
+          queue.unshift(...batch.filter(row=>row.kind!=='buffer_overflow'));
+          if(queue.length>4000){dropped+=queue.length-4000;queue.splice(0,queue.length-4000);}
+          return;
+        }
+        if(queue.length) await idle();
       }
+      try { await trim(); } catch(e) { storageError=e.name||'清理失败'; }
     })();
-    try { await flushing; } finally { flushing = null; }
+    try { await flushing; } finally { flushing=null; }
   }
   const saveTimer = root.setInterval(() => { flush().catch(()=>{}); }, 10000);
   listen(root, 'pagehide', () => { record('pagehide'); flush(); });
@@ -317,7 +361,7 @@ export function installPerformanceMonitor(root = window, options = {}) {
     });
     return { format: 'ark-performance-v1', exported_at: new Date().toISOString(),
       session, capabilities: supported, storage_error: storageError, dropped_in_this_page: dropped,
-      limits: { rows: limit, retention_hours: 48, memory_queue: 1000 },
+      limits: { rows: limit, retention_hours: 48, memory_queue: 4000 },
       browser: { user_agent: String(root.navigator.userAgent||'').slice(0,200), width: root.innerWidth, height: root.innerHeight, cores: root.navigator.hardwareConcurrency || null },
       notes: ['同源脚本框架请求与点击纳入同一记录器；跨域页面受浏览器限制。', '操作窗口只表示观测到的活动，不等于业务完成。', 'fetch耗时截至响应头，流式下载和模型生成需结合资源与生成事件。',
         '浏览器后台限速单独标记；原始聊天、输入、请求体和响应体均不采集。'],
@@ -366,9 +410,9 @@ export function installPerformanceMonitor(root = window, options = {}) {
       listen(panel, 'toggle', update); update();
       cleanups.push(() => panel.remove());
     }
-  }, 1000);
+  }, 2000);
   const api = {
-    version: '1.0.1',
+    version: '1.0.2',
     status: () => ({ enabled, session, queued: queue.length, dropped, storageError, lastLag, capabilities: supported }),
     setEnabled(on) {
       if (on) enabled = true;

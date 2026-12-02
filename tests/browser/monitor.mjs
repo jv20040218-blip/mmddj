@@ -80,9 +80,12 @@ try {
    await m.flush();
    const db=await new Promise(resolve=>{const r=indexedDB.open('ark-performance-monitor-v1',1);r.onsuccess=()=>resolve(r.result);});
    await new Promise(resolve=>{const tx=db.transaction('records','readwrite'),s=tx.objectStore('records');for(let i=0;i<1100;i++)s.add({time:Date.now()-i,kind:'fixture',session:'retention',seq:i});tx.oncomplete=resolve;});
-   document.querySelector('#api-settings').click();await m.flush();
+   await m.stop();
+   const {installPerformanceMonitor}=await import('/extensions/ark-performance-monitor/monitor.js');
+   const resumed=installPerformanceMonitor(window,{limit:1000});
+   document.querySelector('#api-settings').click();await resumed.flush();
    const n=await new Promise(resolve=>{const req=db.transaction('records').objectStore('records').count();req.onsuccess=()=>resolve(req.result);});
-   db.close();await m.stop();return n;
+   db.close();await resumed.stop();return n;
  });
  check('retention is bounded',retention<=1000);
  console.log(passed+'/'+passed+' assertions passed');

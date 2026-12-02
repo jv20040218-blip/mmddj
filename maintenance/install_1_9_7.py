@@ -87,9 +87,7 @@ for spec_key in ['data', 'packed_data', 'worldbook']:
 
 expected = {
     'src/endpoints/chats.js': 'f0175f5dd701020d72f868db7577c8bea5bca65984ddd1ee0467cecbec20f7a6',
-    'public/script.js': 'e177b8db216096cefc3e41bffa6b1a5d8d6062b2e59c0265a3573f600246c230',
     'public/scripts/group-chats.js': '862eb24dfe1f596a2bd6d039a69397667829e0fc34471d22d2028d7781a5c73c',
-    'public/scripts/ark-chat-revisions.js': None,
 }
 pending = {}
 for name, original in expected.items():
@@ -101,6 +99,10 @@ for name, original in expected.items():
     else:
         assert current in (original, digest(body)), 'Unexpected current core file: ' + name
     pending[dest] = body
+
+# Reviewed native fixes replace the obsolete full script snapshot. Reject unknown inputs.
+from native_performance_fixes import plan_updates
+pending.update(plan_updates(root))
 
 # New card file only. Never overwrite a protected older card.
 # Reinstall may replace an existing pre2 card at this exact new filename.
