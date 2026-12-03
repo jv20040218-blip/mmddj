@@ -660,7 +660,7 @@ function createStoryAdapter(opts) {
     const message = lastChatMessage();
     return { ok: true, ignored_read_floor: !!(message && PhaseA.isHiddenMessage(state, message.message_id)) };
   }
-  function writePromptBack(source, filtered) {
+  function writePromptBack(source, filtered, preserveMessageLists = false) {
     if (!source || !filtered || source === filtered || typeof source !== 'object') return;
     if (Array.isArray(source) && Array.isArray(filtered)) {
       source.splice(0, source.length, ...filtered);
@@ -669,7 +669,12 @@ function createStoryAdapter(opts) {
     if (typeof filtered !== 'object') return;
     const keys = ['chat', 'messages', 'prompt', 'chatLore', 'characterLore', 'globalLore', 'personaLore', 'worldInfo', 'entries', 'world_info', 'lores'];
     for (const key of keys) {
-      if (Object.prototype.hasOwnProperty.call(filtered, key)) source[key] = filtered[key];
+      if (!Object.prototype.hasOwnProperty.call(filtered, key)) continue;
+      const original = source[key], next = filtered[key];
+      // Chat Completions sends its original array after the prompt-ready event.
+      if (preserveMessageLists && (key === 'chat' || key === 'messages') && Array.isArray(original) && Array.isArray(next)) {
+        if (original !== next) original.splice(0, original.length, ...next);
+      } else source[key] = next;
     }
   }
   function applyPromptFilter(payload) {
@@ -1188,8 +1193,9 @@ function createStoryAdapter(opts) {
     }
     if (name === 'CHAT_COMPLETION_PROMPT_READY' || name === 'GENERATE_BEFORE') {
       const source = args[0];
-      const filtered = applyPromptFilter(source);
-      writePromptBack(source, filtered);
+      const input = source && typeof source === 'object' && !Array.isArray(source) ? { ...source } : source;
+      const filtered = applyPromptFilter(input);
+      writePromptBack(source, filtered, name === 'CHAT_COMPLETION_PROMPT_READY');
       // ASTER 切片 2 / 任务 3：正式生成输入附加当前摘要与更新要求。
       // 内部 generateRaw / design / summarize / merge 不附加。
       try {

@@ -322,6 +322,31 @@ function seedTallulah(plugin) {
 async function run() {
   console.log('Plot direction layer tests');
 
+  await test('free chat delivers the independent roster on the original SillyTavern outbound list', async () => {
+    const { plugin } = makePlugin();
+    plugin.enableCloneMode('chat_plot');
+    plugin.createIndependentMemory('chat_plot', { character_id: 'fixture_keeper', canonical_name: '守门人' },
+      { content: '经历：初次见面', keys: ['守门人'] }, []);
+    const restore = usePlugin(plugin);
+    const data = buildFixture(), runtime = Core.createRuntime(data);
+    const host = createFakeHost(data.__baseline);
+    const adapter = Adapter.createStoryAdapter({ runtime, host, worldbookName: 'test-book',
+      state: runtime.createState({ chat_id: 'chat_plot', branch_id: 'branch_1' }), strictPhysical: false });
+    try {
+      adapter.init();
+      const sent = [{ role: 'user', content: '你还留着我的备用钥匙吗？' }];
+      const event = { chat: sent, dryRun: false };
+      await Promise.all(host._emit('CHAT_COMPLETION_PROMPT_READY', event));
+      assert.ok(sent.some(m => m.role === 'system' && m.content.includes('fixture_keeper') && m.content.includes('30字')));
+      assert.strictEqual(event.chat, sent);
+      await Promise.all(host._emit('CHAT_COMPLETION_PROMPT_READY', event));
+      assert.equal(sent.filter(m => m.content.includes('【独立角色记忆名单】')).length, 1);
+    } finally {
+      adapter.destroy();
+      restore();
+    }
+  });
+
   await test('trigger is not every message', () => {
     const state = bareState('route:TEST', 'sc2');
     for (const kind of ['dialogue', 'reorder', 'detour_same_result']) {

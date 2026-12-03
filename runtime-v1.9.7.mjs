@@ -512,7 +512,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="03045b41d930";
+globalThis.__ARK_STORY_BUILD__="11d031c62fd9";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -5665,7 +5665,7 @@ function createStoryAdapter(opts) {
     const message = lastChatMessage();
     return { ok: true, ignored_read_floor: !!(message && PhaseA.isHiddenMessage(state, message.message_id)) };
   }
-  function writePromptBack(source, filtered) {
+  function writePromptBack(source, filtered, preserveMessageLists = false) {
     if (!source || !filtered || source === filtered || typeof source !== 'object') return;
     if (Array.isArray(source) && Array.isArray(filtered)) {
       source.splice(0, source.length, ...filtered);
@@ -5674,7 +5674,12 @@ function createStoryAdapter(opts) {
     if (typeof filtered !== 'object') return;
     const keys = ['chat', 'messages', 'prompt', 'chatLore', 'characterLore', 'globalLore', 'personaLore', 'worldInfo', 'entries', 'world_info', 'lores'];
     for (const key of keys) {
-      if (Object.prototype.hasOwnProperty.call(filtered, key)) source[key] = filtered[key];
+      if (!Object.prototype.hasOwnProperty.call(filtered, key)) continue;
+      const original = source[key], next = filtered[key];
+      // Chat Completions sends its original array after the prompt-ready event.
+      if (preserveMessageLists && (key === 'chat' || key === 'messages') && Array.isArray(original) && Array.isArray(next)) {
+        if (original !== next) original.splice(0, original.length, ...next);
+      } else source[key] = next;
     }
   }
   function applyPromptFilter(payload) {
@@ -6193,8 +6198,9 @@ function createStoryAdapter(opts) {
     }
     if (name === 'CHAT_COMPLETION_PROMPT_READY' || name === 'GENERATE_BEFORE') {
       const source = args[0];
-      const filtered = applyPromptFilter(source);
-      writePromptBack(source, filtered);
+      const input = source && typeof source === 'object' && !Array.isArray(source) ? { ...source } : source;
+      const filtered = applyPromptFilter(input);
+      writePromptBack(source, filtered, name === 'CHAT_COMPLETION_PROMPT_READY');
       // ASTER 切片 2 / 任务 3：正式生成输入附加当前摘要与更新要求。
       // 内部 generateRaw / design / summarize / merge 不附加。
       try {
