@@ -63,6 +63,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_FILE = 1001
         private const val REQ_EXPORT = 1002
+        private const val REQ_CHAT_EXPORT = 1003
     }
 
     private lateinit var root: FrameLayout
@@ -77,6 +78,8 @@ class MainActivity : Activity() {
     private lateinit var diag: DiagStore
     private lateinit var secure: SecureStore
     private var runtimeCacheChanged = false
+    @Volatile private var exportPickerOpen = false
+    private lateinit var nativeExport: NativeExportFile
     private lateinit var restore: RestoreStore
     private lateinit var staticCache: StaticCache
     private val packExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -133,6 +136,7 @@ class MainActivity : Activity() {
         diag = DiagStore(this)
         secure = SecureStore(this)
         restore = RestoreStore(this)
+        nativeExport = NativeExportFile(filesDir)
         staticCache = StaticCache(this, secure, { record -> diag.log(record) }, { webViewUserAgent }) { url ->
             cookieFor(url)
         }
@@ -1148,6 +1152,28 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun beginExport(token: String, bytes: Long): Boolean = token == restoreToken && !exportPickerOpen && nativeExport.begin(bytes)
+
+        @JavascriptInterface
+        fun appendExport(token: String, encoded: String): Boolean = token == restoreToken && nativeExport.append(encoded)
+
+        @JavascriptInterface
+        fun finishExport(token: String): Boolean {
+            if (token != restoreToken || !nativeExport.finish()) return false
+            exportPickerOpen = true
+            ui.post {
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, "云酒馆本机存档.json")
+                }
+                try { startActivityForResult(intent, REQ_CHAT_EXPORT) }
+                catch (_: Exception) { exportPickerOpen = false; toast("无法打开保存窗口，本机存档仍保留") }
+            }
+            return true
+        }
+
+        @JavascriptInterface
         fun toast(token: String, msg: String) {
             if (token != restoreToken) return
             val text = msg.take(120)
@@ -1294,10 +1320,29 @@ class MainActivity : Activity() {
             }
             return
         }
+        if (requestCode == REQ_CHAT_EXPORT) {
+            if (resultCode != RESULT_OK || data?.data == null) exportPickerOpen = false
+            if (resultCode == RESULT_OK) {
+                data?.data?.let { uri ->
+                    io.execute {
+                        val saved = try {
+                            contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                                nativeExport.ready.inputStream().use { it.copyTo(out) }
+                            } ?: throw IllegalStateException("export_open_failed")
+                            true
+                        } catch (_: Exception) { false }
+                        exportPickerOpen = false
+                        ui.post { toast(if (saved) "本机存档已导出" else "导出失败，本机存档仍保留") }
+                    }
+                }
+            }
+            return
+        }
         super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {
+        nativeExport.abort()
         packPaused = true
         packExecutor.shutdown()
         ui.removeCallbacksAndMessages(null)

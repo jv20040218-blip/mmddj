@@ -7,6 +7,7 @@ let available = true;
 const sessions = new Map();
 const tails = new Map();
 let lastSession = null;
+let exporting = false;
 const nativeFetch = window.fetch.bind(window);
 const status = document.createElement('div');
 status.id = 'ark-tablet-sync';
@@ -190,11 +191,14 @@ window.__ARK_TABLET_SYNC__ = {
         if (failed) throw failed.reason;
     },
     async exportLocal() {
-        if (!lastSession) return;
-        const snapshot = await call('read', lastSession);
-        const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot)], {type: 'application/json'}));
-        const a = document.createElement('a'); a.href = url; a.download = '云酒馆本机待同步存档.json'; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        if (!lastSession || exporting) return;
+        exporting = true;
+        try {
+            const snapshot = await call('read', lastSession);
+            const {exportLocalSnapshot} = await import(base + 'export-local.mjs');
+            show(await exportLocalSnapshot(snapshot, window.YtRestore, window.__ytRestoreToken,
+                percent => show('准备本机导出 ' + percent + '%')));
+        } finally { exporting = false; }
     },
     async fork() {
         if (!lastSession) return;

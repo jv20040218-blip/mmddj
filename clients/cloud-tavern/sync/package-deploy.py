@@ -35,7 +35,7 @@ for name in ['world-revisions', 'parse-client', 'tablet-bootstrap']:
     add('public/scripts/' + destination + '.mjs', (root / (name + '.mjs')).read_bytes())
 for name in ['server-store', 'server-router']:
     add('src/ark-tablet-sync/' + name + '.mjs', (root / (name + '.mjs')).read_bytes())
-for name in ['client-store', 'client-worker', 'changes', 'tablet-adapter', 'parse-worker']:
+for name in ['client-store', 'client-worker', 'changes', 'tablet-adapter', 'parse-worker', 'export-local']:
     add(extension + name + '.mjs', (root / (name + '.mjs')).read_bytes())
 for name in ['index.js', 'manifest.json']:
     destination = 'data/default-user/extensions/arknights-copy-worldbook/' + name
