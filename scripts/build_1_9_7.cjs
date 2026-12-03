@@ -19,6 +19,7 @@ const CARD_NAME = '明日方舟·剧情完整版（1.9.7）';
 const lfText = value => value.split(String.fromCharCode(13) + String.fromCharCode(10)).join(String.fromCharCode(10));
 const compat = require(path.join(ROOT, 'tools/console_compat.cjs'));
 const codec = require('./png_card.cjs');
+require('./build_tablet_assets.cjs').buildTabletAssets(ROOT);
 
 // Normalise to LF before hashing: .gitattributes stores this file with eol=lf, so a
 // CRLF build would produce a card whose embedded script no longer matches the checkout.
