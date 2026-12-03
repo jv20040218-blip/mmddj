@@ -5,9 +5,9 @@
   "unreleased": false,
   "repository": "https://github.com/jv20040218-blip/mmddj",
   "branch": "release/1.9.7",
-  "build_id": "6b78b1ada94d",
+  "build_id": "03045b41d930",
   "data_version": "56f879902aa1",
-  "card_script_sha256": "10be4e8cd11667c48b3f34c08c967ac4db562aff9ba068bc6ffba94b26dd741f",
+  "card_script_sha256": "825c97e231106ec1e69c26668eea041f31c61ab556d72045c4d6b1bf9918feb8",
   "data": {
     "path": "data/story_runtime.json",
     "bytes": 80784531,
@@ -28,16 +28,16 @@
     "name": "明日方舟·剧情完整版（1.9.7）",
     "filename": "ark-story-v1.9.7.png",
     "path": "cards/ark-story-v1.9.7.png",
-    "sha256": "88def479e09a677a1e72933e6e2cf24da4fbd7965acbad473e0d2b07669fbb17",
-    "script_sha256": "10be4e8cd11667c48b3f34c08c967ac4db562aff9ba068bc6ffba94b26dd741f",
-    "bytes": 16397047,
+    "sha256": "74b9a2494340b64176127492ab8378b340807f9f584ca516bbadbb048ff9a25a",
+    "script_sha256": "825c97e231106ec1e69c26668eea041f31c61ab556d72045c4d6b1bf9918feb8",
+    "bytes": 16400195,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2049
   },
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.13"
+      "manifest_version": "1.0.14"
     }
   },
   "installer": "maintenance/install_1_9_7.py",

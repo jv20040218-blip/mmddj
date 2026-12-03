@@ -163,6 +163,8 @@ try {
           readBook: () => [{character_id:'olga',content:'奥尔佳专属记忆正文',enabled:true}]
         },
         manager:{
+          currentSave:()=>({ok:true,key:window.__archiveChat}),
+          reloadMainBook:async()=>{window.__clickedMainReload=true;return {ok:true};},
           memoryDetails:()=>({stamp:'fixture',content:'奥尔佳专属记忆正文',profile_locked:true,rows:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':'收到一封信'}}]}),
           editMemory:async(id,change)=>{window.__memoryEdit={id,change};return{stamp:'updated',content:change.content||'奥尔佳专属记忆正文',profile_locked:change.locked!==false,compression:null,rows:change.deleted?.length?[]:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':change.rows?.[0]?.text||'收到一封信'}}]};},
           compressRange:async(id,keys)=>{window.__memoryRange={id,keys};return{stamp:'compressed',content:'奥尔佳专属记忆正文',profile_locked:true,compression:{groups:[{text:'合并后的经历',sources:keys}]},rows:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':'收到一封信'}}]};}
@@ -187,6 +189,10 @@ try {
     await profile.fill('玩家手动修改后的角色资料');
     await entry.locator('textarea[data-key=first]').fill('改过的信');
     await page.getByRole('button',{name:'保存全部',exact:true}).click();
+    const reloadButton=page.getByRole('button',{name:'重新载入主世界书'});
+    await reloadButton.click();
+    await page.waitForFunction(()=>window.__clickedMainReload===true);
+    assert('manual reload is accessible from the current save page',await reloadButton.isVisible());
     await page.waitForFunction(()=>window.__memoryEdit?.change?.content==='玩家手动修改后的角色资料');
     assert('one save sends the profile and every visible memory',await page.evaluate(()=>__memoryEdit.id==='olga'&&__memoryEdit.change.kind==='save'&&__memoryEdit.change.rows[0].text==='改过的信'&&__memoryEdit.change.locked===true));
     await entry.locator('[data-role=from]').fill('1');

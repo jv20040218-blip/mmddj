@@ -55,8 +55,9 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
         const restored = await story.adapter.flushWorldbook();
         if (restored && !restored.ok) throw Error('恢复开局世界书失败：' + restored.error);
       }
+      const currentBook=(globalThis.__ARK_COPY_WORLDBOOK__||globalThis.parent?.__ARK_COPY_WORLDBOOK__)?.host?.openingBook?.(book) || api;
       let changes = [], desired;
-      await api.write(book, entries => {
+      await currentBook.write(book, entries => {
         const signature = text => {
           const value = normalize(text).replace(/^\[联动角色\]/, '[角色]');
           const bracket = value.indexOf('('), name = (bracket < 0 ? value : value.slice(0, bracket)).trim();
@@ -88,7 +89,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
         });
       });
       if (!desired) throw Error('开局世界书更新未执行');
-      const actual = new Map((await api.read(book)).map(e => [e.uid, !!e.enabled]));
+      const actual = new Map((await currentBook.read(book)).map(e => [e.uid, !!e.enabled]));
       for (const [uid, enabled] of desired) if (actual.get(uid) !== enabled) throw Error('开局世界书回读不一致 UID ' + uid);
       return changes;
     }
@@ -212,6 +213,19 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
   v.onUnmounted(unlock);
   const archivePage = {
     setup() {
+      const bookName=v.ref(''), reloadNotice=v.ref(''), loadingBook=v.ref(false);
+      async function reloadMain() {
+        if(loadingBook.value)return;
+        const key=manager()?.currentSave()?.key;
+        loadingBook.value=true;reloadNotice.value='正在读取已保存的主世界书…';
+        try {
+          const result=await manager().reloadMainBook();
+          if(key!==manager()?.currentSave()?.key)return;
+          if(!result?.ok)throw Error(result?.reason || '无法重载');
+          await refreshEntries();reloadNotice.value='已载入主世界书，独立角色资料和记忆已保留。';
+        } catch(e){if(key===manager()?.currentSave()?.key)reloadNotice.value=e.message;}
+        finally{loadingBook.value=false;}
+      }
       const rows = v.shallowRef([]), message = v.ref('正在读取本存档…');
       let request = 0, unsubscribe, saveKey = null;
       const expanded = new Set();
@@ -314,17 +328,18 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
           const host = plugin?.host;
           if (!host) throw Error('专属条目扩展尚未就绪');
           const identity = host.identity();
-          if(saveKey!==identity.key){saveKey=identity.key;expanded.clear();for(const key of Object.keys(drafts))delete drafts[key];}
+          if(saveKey!==identity.key){saveKey=identity.key;bookName.value='';reloadNotice.value='';expanded.clear();for(const key of Object.keys(drafts))delete drafts[key];}
           if (!identity.chat) throw Error('请先打开聊天');
           const pointer = await host.prepare(identity.chat);
           if (ticket !== request || host.identity().key !== identity.key) return;
+          bookName.value=pointer.book||'';
           const records = pointer.book ? plugin.loadSidecar(identity.chat).characters || {} : {};
           const entries = pointer.book ? host.readBook(pointer.book) || [] : [];
           rows.value = Object.entries(records).filter(([,rec]) =>
             rec.memory_enabled || plugin.archiveProtection.hasIndependentEntry(rec)).map(([id,rec]) => {
             const entry = entries.find(e => e.character_id === id && !e.memory_shadow) ||
               entries.find(e => rec.clone_uid != null && String(e.uid) === String(rec.clone_uid));
-            return { id, name: rec.canonical_name || id, text: entry?.content || '当前副本中尚无正文。',
+            return { id, name: rec.canonical_name || id, affinity:plugin.affinityScore?.(rec)??0, text: entry?.content || '当前副本中尚无正文。',
               enabled: !!entry && entry.enabled !== false && !entry.disable };
           });
           message.value = rows.value.length ? '' : '本存档还没有专属角色。可在「角色」中建立独立记忆。';
@@ -341,13 +356,15 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
       return () => {
         view.value;
         return h('section', {class:'ark-save-page'}, [
-        h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新')]),
+        h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新'), h('button',{type:'button',disabled:loadingBook.value,onClick:reloadMain},'重新载入主世界书')]),
+        bookName.value?h('p',null,'本档世界书：'+bookName.value):null,
+        reloadNotice.value?h('p',{role:'status'},reloadNotice.value):null,
         message.value ? h('p',{role:'status'},message.value) : null,
         ...rows.value.map(r => {
           const draft=expanded.has(r.id)?drafts[r.id]:null;
           const blocks=draft?blocksOf(draft).map((block,index)=>({...block,n:index+1})):[];
           return h('details',{'data-id':r.id,key:r.id,open:expanded.has(r.id),onToggle:e=>{if(e.target!==e.currentTarget)return;if(e.target.open){expanded.add(r.id);if(!drafts[r.id])loadDraft(r.id);}else expanded.delete(r.id);}},[
-            h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),
+            h('summary',null,r.name + (r.enabled ? '' : '（未启用）') + ' · 对玩家好感 '+r.affinity+'/100'),
             draft?h('div',{class:'ark-entry-editor'},[
               h('div',{class:'ark-save-bar'},[
                 h('button',{type:'button',class:'ark-save-all',onClick:saveAll},'保存全部'),
@@ -495,7 +512,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="6b78b1ada94d";
+globalThis.__ARK_STORY_BUILD__="03045b41d930";
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -5258,6 +5275,8 @@ function createStoryAdapter(opts) {
     if (!validChat() || destroyed) return;
     const name = detectWorldbookName();
     if (!name) return;
+    const bookHost=PhaseB?.getPlugin?.()?.host;
+    if(bookHost?.isReady?.(loadedChatId))bookHost.projectSnapshot?.(loadedChatId,lores);
     const view = computeWorldbookView();
     const enable = new Set(view.enable.map(String)), disable = new Set(view.disable.map(String));
     for (const key of ['globalLore', 'characterLore', 'chatLore', 'personaLore']) {
@@ -5526,7 +5545,8 @@ function createStoryAdapter(opts) {
       if (globalThis.__ARK_STORY_CONFIG__?.sparse_clone_only) {
         const copyPlugin=PhaseB?.getPlugin?.();
         if(!copyPlugin?.host?.prepare) return fail('clone_plugin_unavailable');
-        await copyPlugin.host.prepare(loadedChatId);
+        if(copyPlugin.manager?.openCurrent) await copyPlugin.manager.openCurrent(loadedChatId);
+        else await copyPlugin.host.prepare(loadedChatId);
         if(!tokenValid(t)) return fail('chat_changed_before_entry');
         copyPlugin.manager?.setData(data);
         let ptr=copyPlugin.host.readStoryMeta(loadedChatId);
@@ -6097,12 +6117,12 @@ function createStoryAdapter(opts) {
   }
   function reload() { stopOpeningGeneration(); epoch++; busy = false; regeneration = null; generationForFormatting = null; loadedChatId = host.chatId(); load(); refresh(); notify('reload'); return state; }
   function onHostEvent(name, args) {
+    const plugin = PhaseB && PhaseB.getPlugin ? PhaseB.getPlugin() : null;
     if(name==='MESSAGE_DELETED' && plugin?.reconcileMemory && loadedChatId!=null){
       // The delete notification is followed by the host's updated chat array.
       const chat=loadedChatId;
       return Promise.resolve().then(()=>{plugin.reconcileMemory(chat,true);return plugin.host?.flush?.();});
     }
-    const plugin = PhaseB && PhaseB.getPlugin ? PhaseB.getPlugin() : null;
     if (name === 'STREAM_TOKEN_RECEIVED') {
       if (replyTiming && replyTiming.first == null) replyTiming.first = Date.now();
       return;
@@ -6140,11 +6160,15 @@ function createStoryAdapter(opts) {
       // 接线风险：GENERATION_ENDED 是否严格晚于最终消息与采用分支确定，尚未实玩核对；
       // 因此同时提供 plugin.onVisibleGenerationComplete 供测试与更精确事件调用。
       if (name === 'GENERATION_ENDED' && !restored && formatToken) {
+        const ingest = () => {
+        if(!tokenValid(formatToken))return;
         try {
           if (plugin && typeof plugin.onVisibleGenerationComplete === 'function' && loadedChatId != null) {
             const lastId = host.g && host.g.getLastMessageId ? host.g.getLastMessageId() : null;
             const msg = lastId != null ? readMessage(lastId) : null;
-            const rawText = msg ? messageText(msg) : '';
+            if(msg?.role !== 'assistant' || (String(lastId)===String(formatToken.lastMessageId) &&
+               !['regenerate','swipe','continue'].includes(formatToken.generationType)))return;
+            const rawText = messageText(msg);
             const branchId = msg && msg.swipe_id != null ? msg.swipe_id : null;
             const ingestion = plugin.onVisibleGenerationComplete(loadedChatId, {
               rawText,
@@ -6153,13 +6177,19 @@ function createStoryAdapter(opts) {
               branchId,
               source: 'visible'
             });
+            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('有独立记忆超过30字，已跳过，可在存档条目中手工补记。');
             if (ingestion && plugin.host?.flush) plugin.host.flush().catch(e=>note('warnings','archive_flush_failed:'+e.message));
           }
         } catch (e) {
           note('warnings', 'visible_generation_complete_failed:' + e.message);
         }
+        };
+        const current=readMessage(-1);
+        if(current?.role==='assistant' && Protocol.repairDialogueParagraphs(messageText(current))!==messageText(current))
+          return repairLastDialogue(formatToken).then(ingest);
+        return ingest();
       }
-      return name === 'GENERATION_ENDED' && !restored && formatToken ? repairLastDialogue(formatToken) : undefined;
+      return;
     }
     if (name === 'CHAT_COMPLETION_PROMPT_READY' || name === 'GENERATE_BEFORE') {
       const source = args[0];
@@ -6223,7 +6253,9 @@ function createStoryAdapter(opts) {
         .then(async () => {
           if(!globalThis.__ARK_STORY_CONFIG__?.sparse_clone_only)return;
           if(!plugin?.host?.prepare)throw Error('clone_plugin_unavailable');
-          const chat=loadedChatId;await plugin.host.prepare(chat);
+          const chat=loadedChatId;
+          if(plugin.manager?.openCurrent && (!plugin.host.isReady?.(chat) || !plugin.host.hasSnapshot?.(chat)))await plugin.manager.openCurrent(chat);
+          else await plugin.host.prepare(chat);
           if(chat!==host.chatId())throw Error('chat_changed_before_generation');
           plugin.manager?.setData(data);
           let ptr=plugin.host.readStoryMeta(chat);
@@ -6336,8 +6368,6 @@ function createStoryAdapter(opts) {
 const api = { createStoryAdapter, RULES_ENTRY_NAME, INJECTION_ID };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') { globalThis.__ARK_ADAPTER__ = api; }
-
-
 });
 __def("ui/styles",function(module,exports,require){
 'use strict';

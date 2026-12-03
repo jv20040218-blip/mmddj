@@ -270,6 +270,8 @@ function createStoryAdapter(opts) {
     if (!validChat() || destroyed) return;
     const name = detectWorldbookName();
     if (!name) return;
+    const bookHost=PhaseB?.getPlugin?.()?.host;
+    if(bookHost?.isReady?.(loadedChatId))bookHost.projectSnapshot?.(loadedChatId,lores);
     const view = computeWorldbookView();
     const enable = new Set(view.enable.map(String)), disable = new Set(view.disable.map(String));
     for (const key of ['globalLore', 'characterLore', 'chatLore', 'personaLore']) {
@@ -538,7 +540,8 @@ function createStoryAdapter(opts) {
       if (globalThis.__ARK_STORY_CONFIG__?.sparse_clone_only) {
         const copyPlugin=PhaseB?.getPlugin?.();
         if(!copyPlugin?.host?.prepare) return fail('clone_plugin_unavailable');
-        await copyPlugin.host.prepare(loadedChatId);
+        if(copyPlugin.manager?.openCurrent) await copyPlugin.manager.openCurrent(loadedChatId);
+        else await copyPlugin.host.prepare(loadedChatId);
         if(!tokenValid(t)) return fail('chat_changed_before_entry');
         copyPlugin.manager?.setData(data);
         let ptr=copyPlugin.host.readStoryMeta(loadedChatId);
@@ -1109,12 +1112,12 @@ function createStoryAdapter(opts) {
   }
   function reload() { stopOpeningGeneration(); epoch++; busy = false; regeneration = null; generationForFormatting = null; loadedChatId = host.chatId(); load(); refresh(); notify('reload'); return state; }
   function onHostEvent(name, args) {
+    const plugin = PhaseB && PhaseB.getPlugin ? PhaseB.getPlugin() : null;
     if(name==='MESSAGE_DELETED' && plugin?.reconcileMemory && loadedChatId!=null){
       // The delete notification is followed by the host's updated chat array.
       const chat=loadedChatId;
       return Promise.resolve().then(()=>{plugin.reconcileMemory(chat,true);return plugin.host?.flush?.();});
     }
-    const plugin = PhaseB && PhaseB.getPlugin ? PhaseB.getPlugin() : null;
     if (name === 'STREAM_TOKEN_RECEIVED') {
       if (replyTiming && replyTiming.first == null) replyTiming.first = Date.now();
       return;
@@ -1152,11 +1155,15 @@ function createStoryAdapter(opts) {
       // 接线风险：GENERATION_ENDED 是否严格晚于最终消息与采用分支确定，尚未实玩核对；
       // 因此同时提供 plugin.onVisibleGenerationComplete 供测试与更精确事件调用。
       if (name === 'GENERATION_ENDED' && !restored && formatToken) {
+        const ingest = () => {
+        if(!tokenValid(formatToken))return;
         try {
           if (plugin && typeof plugin.onVisibleGenerationComplete === 'function' && loadedChatId != null) {
             const lastId = host.g && host.g.getLastMessageId ? host.g.getLastMessageId() : null;
             const msg = lastId != null ? readMessage(lastId) : null;
-            const rawText = msg ? messageText(msg) : '';
+            if(msg?.role !== 'assistant' || (String(lastId)===String(formatToken.lastMessageId) &&
+               !['regenerate','swipe','continue'].includes(formatToken.generationType)))return;
+            const rawText = messageText(msg);
             const branchId = msg && msg.swipe_id != null ? msg.swipe_id : null;
             const ingestion = plugin.onVisibleGenerationComplete(loadedChatId, {
               rawText,
@@ -1165,13 +1172,19 @@ function createStoryAdapter(opts) {
               branchId,
               source: 'visible'
             });
+            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('有独立记忆超过30字，已跳过，可在存档条目中手工补记。');
             if (ingestion && plugin.host?.flush) plugin.host.flush().catch(e=>note('warnings','archive_flush_failed:'+e.message));
           }
         } catch (e) {
           note('warnings', 'visible_generation_complete_failed:' + e.message);
         }
+        };
+        const current=readMessage(-1);
+        if(current?.role==='assistant' && Protocol.repairDialogueParagraphs(messageText(current))!==messageText(current))
+          return repairLastDialogue(formatToken).then(ingest);
+        return ingest();
       }
-      return name === 'GENERATION_ENDED' && !restored && formatToken ? repairLastDialogue(formatToken) : undefined;
+      return;
     }
     if (name === 'CHAT_COMPLETION_PROMPT_READY' || name === 'GENERATE_BEFORE') {
       const source = args[0];
@@ -1235,7 +1248,9 @@ function createStoryAdapter(opts) {
         .then(async () => {
           if(!globalThis.__ARK_STORY_CONFIG__?.sparse_clone_only)return;
           if(!plugin?.host?.prepare)throw Error('clone_plugin_unavailable');
-          const chat=loadedChatId;await plugin.host.prepare(chat);
+          const chat=loadedChatId;
+          if(plugin.manager?.openCurrent && (!plugin.host.isReady?.(chat) || !plugin.host.hasSnapshot?.(chat)))await plugin.manager.openCurrent(chat);
+          else await plugin.host.prepare(chat);
           if(chat!==host.chatId())throw Error('chat_changed_before_generation');
           plugin.manager?.setData(data);
           let ptr=plugin.host.readStoryMeta(chat);

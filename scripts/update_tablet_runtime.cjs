@@ -23,6 +23,21 @@ let runtime = read('runtime-v1.9.7.mjs');
 const modulePattern = /__def\("ui\/loader",function\(module,exports,require\)\{\n[\s\S]*?\n\}\);/g;
 assert.equal([...runtime.matchAll(modulePattern)].length, 1);
 runtime = runtime.replace(modulePattern, () => '__def("ui/loader",function(module,exports,require){\n' + loader + '\n});');
+for (const id of ['adapter/index']) {
+  const marker='__def("'+id+'",function(module,exports,require){\n';
+  const at=runtime.indexOf(marker), end=runtime.indexOf('\n});\n__def(',at);
+  assert(at>=0 && end>at && runtime.indexOf(marker,at+1)<0);
+  runtime=runtime.slice(0,at)+marker+read('maintenance/runtime-src/'+id+'.js').replace(/\r\n/g,'\n').trimEnd()+runtime.slice(end);
+}
+const consoleSource=read('tools/console_compat.cjs').replace(/\r\n/g,'\n');
+for(const name of ['createConsoleRenderer','createScenarioSwitch']){
+  const marker='function '+name+'(';
+  const at=runtime.indexOf(marker), start=consoleSource.indexOf(marker);
+  assert(at>=0 && start>=0 && runtime.indexOf(marker,at+1)<0);
+  const end=runtime.indexOf('\n}',at)+2, sourceEnd=consoleSource.indexOf('\n}',start)+2;
+  assert(end>at && sourceEnd>start);
+  runtime=runtime.slice(0,at)+consoleSource.slice(start,sourceEnd)+runtime.slice(end);
+}
 runtime = patchDuplicateMounts(runtime);
 runtime = runtime.replace(/__ext\.packed\.version===["'][a-f0-9]+["']/, '__ext.packed.version===' + JSON.stringify(version));
 runtime = runtime.replace(/globalThis\.__ARK_STORY_BUILD__="[a-f0-9]+";/, 'globalThis.__ARK_STORY_BUILD__="000000000000";');

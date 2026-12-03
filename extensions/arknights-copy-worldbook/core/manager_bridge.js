@@ -37,6 +37,68 @@ function buildCatalog(data, rows) {
 }
 function createManager(plugin, host) {
   let actors = [], baseByUid = new Map(), catalog = [], dataVersion = null, storyState = null, runtimeData = null;
+  let baseRevision = -1;
+  const operations = new Map();
+  async function syncBook(chat,manual) {
+    const initial = host.identity().key;
+    await host.prepare(chat);
+    if (host.identity().key !== initial) throw Error('存档已切换');
+    const ptr = host.readStoryMeta(chat), bound=host.getChatLore(chat);
+    if (bound && bound !== ptr.book) throw Error('本聊天已绑定另一世界书，保留原绑定');
+    if (ptr.book && ptr.lore_mode !== 'clone') {
+      if(manual)throw Error('请先启用本档专属世界书');
+      return manager.currentSave();
+    }
+    if (manual || !host.hasSnapshot(chat)) {
+      // Preexisting sparse saves had the release catalog. Never import later master edits on reopen.
+      const pin = !manual && ptr.book ? host.releaseSnapshot() : await host.fetchSnapshot(chat);
+      if (host.identity().key !== initial) throw Error('存档已切换');
+      const old = new Map(host.readBaseBook().map(e=>[String(e.uid),e]));
+      if (!ptr.book) plugin.enableCloneMode(chat);
+      host.setSnapshot(chat,pin);
+      refreshCatalog();
+      if (manual) {
+        const store=plugin.loadSidecar(chat);
+        let changed=false;
+        for (const rec of Object.values(store.characters || {})) {
+          if(rec.memory_enabled || plugin.archiveProtection.hasIndependentEntry(rec)) continue;
+          for(const form of Object.values(rec.forms || {})) {
+            const key=String(form.source_uid ?? form.entry_id), source=baseByUid.get(key);
+            if(!source || !old.has(key) || source.comment !== form.comment_pk && old.get(key).comment !== form.comment_pk) continue;
+            // Preserve a copied form with locally edited prose.
+            if (form.content !== old.get(key).content && form.content !== source.content) continue;
+            if(form.content===source.content && form.comment_pk===source.comment && JSON.stringify(form.keys)===JSON.stringify(source.keys)) continue;
+            const prior=form.comment_pk;
+            Object.assign(form,{content:source.content,comment_pk:source.comment,keys:source.keys,content_hash:require('./hash').hashContent(source.content)});
+            if(form.label===prior)form.label=source.comment;
+            changed=true;
+          }
+        }
+        if(changed){store.rev++;const result=plugin.recompileAndWrite(chat,store);if(!result.ok)throw Error('普通角色资料更新失败');}
+      }
+    } else refreshCatalog();
+    plugin.onChatChanged(chat); plugin.reconcileMemory(chat);
+    await host.flush();
+    if(host.identity().key!==initial)throw Error('存档已切换');
+    return manager.currentSave();
+  }
+  function openBook(chat,manual=false) {
+    const key=host.identity().key, previous=operations.get(key);
+    if(previous && !manual)return previous;
+    const next=(previous || Promise.resolve()).catch(()=>{}).then(()=>{
+      if(host.identity().key!==key)throw Error('存档已切换');
+      return syncBook(chat,manual);
+    }).finally(()=>{if(operations.get(key)===next)operations.delete(key);});
+    operations.set(key,next);return next;
+  }
+  function refreshCatalog(force=false) {
+    const rev=host.baseRevision?.() ?? 0;
+    if(!force && baseRevision===rev && baseByUid.size)return;
+    baseByUid=new Map(host.readBaseBook().map(e=>[String(e.uid),e]));
+    catalog=buildCatalog(runtimeData,[...baseByUid.values()]); actors=catalog;
+    baseRevision=rev;
+    host.readCatalog=()=>catalog;
+  }
   let storyMembers = new Map();
   const context = () => { const chat = host.chatId(); return { chat, store: plugin.loadSidecar(chat) }; };
   function nativeCharacters() {
@@ -47,6 +109,7 @@ function createManager(plugin, host) {
     return buildCatalog(null, rows).map(a => ({ ...a, native_entry: true }));
   }
   function currentCatalog() {
+    refreshCatalog();
     const result=actors.map(a=>({...a,forms:a.forms.slice(),native_forms:[]}));
     for (const extra of nativeCharacters()) {
       const actor=result.find(a=>a.canonical_name===extra.canonical_name);
@@ -75,11 +138,9 @@ function createManager(plugin, host) {
   }
   const manager = {
     setData(data) {
-      if(dataVersion === data?.data_version && baseByUid.size) return;
-      actors = data?.actors?.actors || (Array.isArray(data?.actors) ? data.actors : Object.values(data?.actorById || {}));
-      baseByUid = new Map(host.readBaseBook().map(e=>[String(e.uid),e])); dataVersion=data?.data_version;
-      catalog=buildCatalog(data,[...baseByUid.values()]);actors=catalog;
-      runtimeData = data;
+      if(runtimeData && dataVersion === data?.data_version && baseByUid.size){refreshCatalog();return;}
+      runtimeData = data; dataVersion=data?.data_version;
+      refreshCatalog(true);
       storyMembers = new Map();
       const routes = Array.isArray(data.routes) ? data.routes : data.routes?.routes || [];
       const scenes = data.sceneById || Object.fromEntries((data.scenes?.scenes || []).map(s => [s.scene_id, s]));
@@ -96,6 +157,8 @@ function createManager(plugin, host) {
       }
       host.readCatalog=()=>catalog;
     },
+    openCurrent(chat) { return openBook(chat); },
+    reloadMainBook() { return openBook(host.chatId(),true); },
     setStoryContext(state) { storyState = state; },
     syncStory(state) {
       storyState = state;
@@ -164,53 +227,10 @@ function createManager(plugin, host) {
       catch(e){return {ok:false,reason:e.message};}
     },
     memoryDetails(id) {const {chat}=context();plugin.reconcileMemory(chat);return plugin.memoryDetails(chat,id);},
-    async autoCompress(api) {
-      if(!api?.automatic||(!api.backend&&(!api.url||!api.model||!api.key)))return;
-      if(manager.compressionRunning)return;
-      manager.compressionRunning=true;
-      const {chat}=context();
-      try{
-        for(const rec of plugin.independentTargets(chat)){
-          if(host.chatId()!==chat)break;
-          const details=manager.memoryDetails(rec.character_id);
-          const compressed=new Set((details.compression?.groups||[]).flatMap(g=>g.sources));
-          const pending=details.rows.filter(r=>!compressed.has(r.key));
-          const chars=pending.reduce((sum,r)=>sum+String(r.sections?.['经历']||'').length,0);
-          if(pending.length<12&&chars<900)continue;
-          manager.compressionAttempts||=new Map();
-          const attemptKey=chat+'|'+rec.character_id;
-          if(manager.compressionAttempts.get(attemptKey)===details.stamp)continue;
-          manager.compressionAttempts.set(attemptKey,details.stamp);
-          const result=await manager.previewCompression(rec.character_id,api);
-          if(host.chatId()!==chat)break;
-          await manager.editMemory(rec.character_id,{kind:'compress',groups:result.groups},result.stamp);
-        }
-      }finally{manager.compressionRunning=false;}
-    },
     async editMemory(id,change,stamp) {
       const {chat}=context();const result=plugin.editIndependent(chat,id,change,stamp);
       if(change.kind==='undo'||change.kind==='shorten')plugin.reconcileMemory(chat);
       await host.flush();if(host.chatId()!==chat)throw Error('聊天已切换，修改保存在原聊天');return result;
-    },
-    async refineShortMemories(){
-      if(manager.shortening)return;
-      manager.shortening=true;
-      const {chat}=context();
-      try{
-        for(const rec of plugin.independentTargets(chat)){
-          if(host.chatId()!==chat)return;
-          plugin.reconcileMemory(chat);
-          const details=manager.memoryDetails(rec.character_id);
-          const rows=[...details.rows.filter(row=>[...String(row.sections?.['经历']||'')].length>30),...(details.pending||[])];
-          if(!rows.length)continue;
-          const result=await plugin.compressIndependent({content:details.content,rows,short_memory_limit:30},{backend:true});
-          plugin.reconcileMemory(chat);
-          if(host.chatId()!==chat||plugin.memoryDetails(chat,rec.character_id).stamp!==details.stamp)throw Error('聊天或记忆来源已变化，精简未覆盖原内容');
-          const expected=new Set(rows.map(row=>row.key));
-          if(result.groups.length!==expected.size||result.groups.some(g=>g.sources.length!==1||!expected.delete(g.sources[0]))||expected.size)throw Error('逐条精简来源不完整，原记忆保留');
-          await manager.editMemory(rec.character_id,{kind:'shorten',updates:result.groups.map(g=>({key:g.sources[0],text:g.text}))},details.stamp);
-        }
-      }finally{manager.shortening=false;}
     },
     async compressRange(id, keys) {
       const api=plugin.memoryCompressionApi||{backend:true};
@@ -239,7 +259,8 @@ function createManager(plugin, host) {
       if(!name)throw Error('请填写角色姓名');
       const chat=host.chatId();
       if(!chat)throw Error('请先打开聊天');
-      if(host.prepare)await host.prepare(chat);
+      if(host.hasSnapshot)await manager.openCurrent(chat);
+      else if(host.prepare)await host.prepare(chat);
       if(host.chatId()!==chat)throw Error('聊天已切换，请重试');
       if(runtimeData)manager.setData(runtimeData);
       if(host.readStoryMeta(chat).lore_mode!=='clone')await manager.enable();

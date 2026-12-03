@@ -87,7 +87,7 @@ fs.writeFileSync(runtimePath, runtime);
 let cwb = fs.readFileSync(path.join(ROOT, 'extensions/arknights-copy-worldbook/core.bundle.js'), 'utf8');
 const moduleIds = [...cwb.matchAll(/^\/\/ ---- ((?:core|ui)\/[^\r\n]+) ----$/gm)].map(m => m[1]);
 let rebuilt = cwb.slice(0, cwb.indexOf('// ---- '));
-const cwbIds = [...new Set([...moduleIds, 'core/native_host', 'core/manager_bridge'])];
+const cwbIds = [...new Set(['core/book_snapshot', ...moduleIds, 'core/native_host', 'core/manager_bridge'])];
 for (const id of cwbIds) {
   const body = lfText(fs.readFileSync(path.join(ROOT, 'extensions/arknights-copy-worldbook', id + '.js'), 'utf8'));
   rebuilt += '// ---- ' + id + ' ----\n(function(){\nvar module={exports:{}};var exports=module.exports;\n' + body +

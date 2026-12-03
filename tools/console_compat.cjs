@@ -136,6 +136,19 @@ function createConsoleRenderer(v, ui, panes) {
   v.onUnmounted(unlock);
   const archivePage = {
     setup() {
+      const bookName=v.ref(''), reloadNotice=v.ref(''), loadingBook=v.ref(false);
+      async function reloadMain() {
+        if(loadingBook.value)return;
+        const key=manager()?.currentSave()?.key;
+        loadingBook.value=true;reloadNotice.value='正在读取已保存的主世界书…';
+        try {
+          const result=await manager().reloadMainBook();
+          if(key!==manager()?.currentSave()?.key)return;
+          if(!result?.ok)throw Error(result?.reason || '无法重载');
+          await refreshEntries();reloadNotice.value='已载入主世界书，独立角色资料和记忆已保留。';
+        } catch(e){if(key===manager()?.currentSave()?.key)reloadNotice.value=e.message;}
+        finally{loadingBook.value=false;}
+      }
       const rows = v.shallowRef([]), message = v.ref('正在读取本存档…');
       let request = 0, unsubscribe, saveKey = null;
       const expanded = new Set();
@@ -238,17 +251,18 @@ function createConsoleRenderer(v, ui, panes) {
           const host = plugin?.host;
           if (!host) throw Error('专属条目扩展尚未就绪');
           const identity = host.identity();
-          if(saveKey!==identity.key){saveKey=identity.key;expanded.clear();for(const key of Object.keys(drafts))delete drafts[key];}
+          if(saveKey!==identity.key){saveKey=identity.key;bookName.value='';reloadNotice.value='';expanded.clear();for(const key of Object.keys(drafts))delete drafts[key];}
           if (!identity.chat) throw Error('请先打开聊天');
           const pointer = await host.prepare(identity.chat);
           if (ticket !== request || host.identity().key !== identity.key) return;
+          bookName.value=pointer.book||'';
           const records = pointer.book ? plugin.loadSidecar(identity.chat).characters || {} : {};
           const entries = pointer.book ? host.readBook(pointer.book) || [] : [];
           rows.value = Object.entries(records).filter(([,rec]) =>
             rec.memory_enabled || plugin.archiveProtection.hasIndependentEntry(rec)).map(([id,rec]) => {
             const entry = entries.find(e => e.character_id === id && !e.memory_shadow) ||
               entries.find(e => rec.clone_uid != null && String(e.uid) === String(rec.clone_uid));
-            return { id, name: rec.canonical_name || id, text: entry?.content || '当前副本中尚无正文。',
+            return { id, name: rec.canonical_name || id, affinity:plugin.affinityScore?.(rec)??0, text: entry?.content || '当前副本中尚无正文。',
               enabled: !!entry && entry.enabled !== false && !entry.disable };
           });
           message.value = rows.value.length ? '' : '本存档还没有专属角色。可在「角色」中建立独立记忆。';
@@ -265,13 +279,15 @@ function createConsoleRenderer(v, ui, panes) {
       return () => {
         view.value;
         return h('section', {class:'ark-save-page'}, [
-        h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新')]),
+        h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新'), h('button',{type:'button',disabled:loadingBook.value,onClick:reloadMain},'重新载入主世界书')]),
+        bookName.value?h('p',null,'本档世界书：'+bookName.value):null,
+        reloadNotice.value?h('p',{role:'status'},reloadNotice.value):null,
         message.value ? h('p',{role:'status'},message.value) : null,
         ...rows.value.map(r => {
           const draft=expanded.has(r.id)?drafts[r.id]:null;
           const blocks=draft?blocksOf(draft).map((block,index)=>({...block,n:index+1})):[];
           return h('details',{'data-id':r.id,key:r.id,open:expanded.has(r.id),onToggle:e=>{if(e.target!==e.currentTarget)return;if(e.target.open){expanded.add(r.id);if(!drafts[r.id])loadDraft(r.id);}else expanded.delete(r.id);}},[
-            h('summary',null,r.name + (r.enabled ? '' : '（未启用）')),
+            h('summary',null,r.name + (r.enabled ? '' : '（未启用）') + ' · 对玩家好感 '+r.affinity+'/100'),
             draft?h('div',{class:'ark-entry-editor'},[
               h('div',{class:'ark-save-bar'},[
                 h('button',{type:'button',class:'ark-save-all',onClick:saveAll},'保存全部'),
@@ -363,8 +379,9 @@ function createScenarioSwitch(api, groups) {
         const restored = await story.adapter.flushWorldbook();
         if (restored && !restored.ok) throw Error('恢复开局世界书失败：' + restored.error);
       }
+      const currentBook=(globalThis.__ARK_COPY_WORLDBOOK__||globalThis.parent?.__ARK_COPY_WORLDBOOK__)?.host?.openingBook?.(book) || api;
       let changes = [], desired;
-      await api.write(book, entries => {
+      await currentBook.write(book, entries => {
         const signature = text => {
           const value = normalize(text).replace(/^\[联动角色\]/, '[角色]');
           const bracket = value.indexOf('('), name = (bracket < 0 ? value : value.slice(0, bracket)).trim();
@@ -396,7 +413,7 @@ function createScenarioSwitch(api, groups) {
         });
       });
       if (!desired) throw Error('开局世界书更新未执行');
-      const actual = new Map((await api.read(book)).map(e => [e.uid, !!e.enabled]));
+      const actual = new Map((await currentBook.read(book)).map(e => [e.uid, !!e.enabled]));
       for (const [uid, enabled] of desired) if (actual.get(uid) !== enabled) throw Error('开局世界书回读不一致 UID ' + uid);
       return changes;
     }

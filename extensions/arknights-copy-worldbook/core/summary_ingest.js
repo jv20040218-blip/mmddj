@@ -36,7 +36,7 @@ function extractSummaryBlock(rawText) {
       const turn = JSON.parse(controls.at(-1)[1]);
       if (!Array.isArray(turn.memory_updates)) return { ok: false, reason: 'missing' };
       return { ok: true, data: { characters: turn.memory_updates.map(entry => ({
-        character_id: entry.character_id, no_change: entry.no_change === true,
+        character_id: entry.character_id, affinity_delta: entry.affinity_delta, no_change: entry.no_change === true,
         sections: entry.sections || { '经历': entry.memory || entry.text || '' }, actions: entry.actions || []
       })) }, raw: controls.at(-1)[1] };
     } catch (e) { return { ok: false, reason: 'bad_json' }; }
@@ -170,18 +170,20 @@ function parseAndValidate(rawText, options) {
   for (const entry of list) {
     const id = resolveCharacterId(entry, allowedIds);
     if (!id) { rejected.push({ reason: 'unattributed', entry }); continue; }
+    const affection = Number.isInteger(entry.affinity_delta) && entry.affinity_delta >= 1 && entry.affinity_delta <= 5
+      ? {affinity_delta:entry.affinity_delta} : {};
     const noChange = entry.no_change === true;
     const sections = normalizeSections(entry.sections);
     const actions = normalizeActions(entry.actions);
     if (noChange && Object.keys(sections).length === 0 && actions.length === 0) {
-      accepted.push({ character_id: id, no_change: true, sections: {}, actions: [] });
+      accepted.push({ character_id: id, no_change: true, sections: {}, actions: [], ...affection });
       continue;
     }
-    if (Object.keys(sections).length === 0 && actions.length === 0) {
+    if (!affection.affinity_delta && Object.keys(sections).length === 0 && actions.length === 0) {
       rejected.push({ reason: 'empty_entry', character_id: id });
       continue;
     }
-    accepted.push({ character_id: id, no_change: false, sections, actions });
+    accepted.push({ character_id: id, no_change: false, sections, actions, ...affection });
   }
   return { ok: true, accepted, rejected, block };
 }

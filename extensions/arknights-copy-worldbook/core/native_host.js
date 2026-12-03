@@ -1,11 +1,25 @@
 'use strict';
 // The synchronous core uses a hydrated cache; only flush() acknowledges a native save.
+const Snapshot = require('./book_snapshot');
+const PIN_UID = 2147482999, PIN_COMMENT = 'ARK::ChatLore::BookSnapshot::v1';
 const META_UID = 2147483000;
 const META_COMMENT = 'ARK::ChatLore::Sidecar::v2';
 const clone = value => JSON.parse(JSON.stringify(value));
 function createNativeHost(root, options) {
   const o = options || {}, books = new Map(), stores = new Map(), pointers = new Map();
   const dirty = new Map(), serializedBooks = new Map(); let tail = Promise.resolve(), hydrated = null, baseline = [], baselineName = '', revision = 0;
+  const pins = new Map(), projected = new WeakSet();
+  let referenceEntries, referenceLoad, selectedPin, selectedRows, catalogRevision = 0;
+  function selectView(pin) {
+    if (selectedRows && selectedPin === pin) return;
+    const resolved = Snapshot.restore(referenceEntries, pin);
+    selectedRows = {...resolved};
+    for (const [uid, on] of Object.entries(pin?.switches || {}))
+      if (selectedRows[uid]) selectedRows[uid] = {...selectedRows[uid],disable:!on};
+    baseline = rows({entries:selectedRows});
+    selectedPin = pin;
+    catalogRevision++;
+  }
   const context = () => root.SillyTavern?.getContext?.() || {};
   function identity() {
     const c = context(), card = c.characters?.[c.characterId];
@@ -23,8 +37,9 @@ function createNativeHost(root, options) {
   function pointer(id) {
     const vars = id.context.chatMetadata?.variables || {};
     const b = vars.ark_story_v2 || {}, s = b.state || {};
-    const saved = s.clone_book || b.book || b.clone_book;
-    return pointers.get(id.key) || { lore_mode: s.lore_mode || b.lore_mode || 'baseline', book: saved || null, sidecar_rev: b.sidecar_rev || s.sidecar_rev || 0 };
+    const bound = id.context.chatMetadata?.world_info;
+    const saved = b.book || s.clone_book || b.clone_book || (/^ARK-ChatLore-/.test(bound || '') ? bound : null);
+    return pointers.get(id.key) || { lore_mode: b.lore_mode || s.lore_mode || (saved && saved === bound ? 'clone' : 'baseline'), book: saved || null, sidecar_rev: b.sidecar_rev || s.sidecar_rev || 0 };
   }
   function metadata(id, ptr) {
     const md = id.context.chatMetadata;
@@ -48,9 +63,10 @@ function createNativeHost(root, options) {
       const wi = await import('/scripts/world-info.js');
       wi.worldInfoCache?.delete(name); await wi.updateWorldInfoList();
     },
+    async live(name) { return post('/api/worldinfo/get', {name}); },
     async baseline() {
       const base = root.__ARK_STORY_EXTENSION__?.base || '/scripts/extensions/third-party/mmddj/';
-      const r = await root.fetch(new URL('data/base_worldbook.json', new URL(base, root.location.href)).href);
+      const r = await root.fetch(new URL('data/base_worldbook.' + Snapshot.reference.slice(0,12) + '.json', new URL(base, root.location.href)).href);
       if (!r.ok) throw Error('baseline_http_' + r.status); return r.json();
     },
     async saveChat() { const result = await context().saveChat?.(); if (result === false) throw Error('native_chat_save_rejected'); }
@@ -58,10 +74,14 @@ function createNativeHost(root, options) {
   function rows(book) { return Object.values(book?.entries || {}).map(e => ({ ...e, name: e.comment || e.name, keys: e.key || e.keys || [], enabled: !e.disable })); }
   async function prepare(chat) {
     const id = identity(); if (String(chat) !== id.chat || !id.chat || !id.avatar) throw Error('no_current_chat');
-    if (!o.io && !(id.card?.data?.extensions?.tavern_helper?.scripts || []).some(s => String(s.name||'').startsWith('ARK_UI'))) throw Error('unsupported_character');
+    if (id.context.groupId != null || !o.io && !(id.card?.data?.extensions?.tavern_helper?.scripts || []).some(s => String(s.name||'').startsWith('ARK_UI'))) throw Error('unsupported_character');
     const key = id.key;
-    if (!baseline.length) {
-      const raw = await io.baseline(); baseline = rows(raw);
+    if (!referenceEntries) {
+      referenceLoad ||= io.baseline().then(raw => {
+        if (!raw?.entries) throw Error('无法读取基础资料');
+        referenceEntries = raw.entries;
+      }).finally(() => { referenceLoad = null; });
+      await referenceLoad;
     }
     if (identity().key !== key) throw Error('chat_changed_during_prepare');
     baselineName = id.card?.data?.extensions?.world || '';
@@ -70,10 +90,14 @@ function createNativeHost(root, options) {
       const raw = await io.read(ptr.book);
       if (identity().key !== key) throw Error('chat_changed_during_prepare');
       if (raw?.ark_chat_scope !== key) throw Error('clone_scope_mismatch');
-      books.set(ptr.book, rows(raw).filter(e => e.comment !== META_COMMENT));
+      books.set(ptr.book, rows(raw).filter(e => e.comment !== META_COMMENT && e.comment !== PIN_COMMENT));
       const rec = Object.values(raw.entries || {}).find(e => e.comment === META_COMMENT);
+      const pinned = raw.entries?.[PIN_UID];
+      if (pinned?.comment === PIN_COMMENT) pins.set(key,JSON.parse(pinned.content));
+      if (pinned && pinned.comment !== PIN_COMMENT) throw Error('专属世界书保留编号冲突');
       if (rec) stores.set(key, JSON.parse(rec.content));
     }
+    selectView(pins.get(key));
     pointers.set(key, ptr); hydrated = key;
     return { ...ptr };
   }
@@ -88,6 +112,11 @@ function createNativeHost(root, options) {
     }
     entries[META_UID] = { uid: META_UID, comment: META_COMMENT, key: [], keysecondary: [], disable: true, constant: false,
       content: JSON.stringify(stores.get(ticket.key) || {}), order: 0, position: 0 };
+    if (pins.has(ticket.key)) {
+      if (entries[PIN_UID]) throw Error('专属世界书保留编号冲突');
+      entries[PIN_UID] = {uid:PIN_UID,comment:PIN_COMMENT,key:[],keysecondary:[],disable:true,constant:false,
+        content:JSON.stringify(pins.get(ticket.key)),order:0,position:0};
+    }
     return { entries, ark_chat_scope: ticket.key, ark_schema: 2 };
   }
   async function flush() {
@@ -122,6 +151,48 @@ function createNativeHost(root, options) {
     writeBook(name, entries) { const id = check(identity().chat); if (pointer(id).book !== name) throw Error('not_current_clone'); books.set(name, clone(entries)); schedule(id.chat); },
     getChatLore(chat) { return check(chat).context.chatMetadata.world_info || null; },
     setChatLore(chat, name) { const id = check(chat); if (name != null && pointer(id).book !== name) throw Error('not_current_clone'); schedule(chat); },
+    baseRevision: () => catalogRevision,
+    releaseSnapshot() { return {reference:Snapshot.reference,overrides:{},removed:[]}; },
+    hasSnapshot(chat) { return pins.has(check(chat).key); },
+    async fetchSnapshot(chat) {
+      const ticket = capture(chat), name = baselineName;
+      if (!name) throw Error('这张角色卡尚未绑定主世界书');
+      const live = io.live ? await io.live(name) : await io.baseline();
+      if (!isCurrent(ticket) || name !== baselineName) throw Error('聊天或主世界书已切换');
+      return Snapshot.snapshot(referenceEntries,live);
+    },
+    setSnapshot(chat,pin) {
+      const id=check(chat);
+      const next={...pin,switches:pin.switches || pins.get(id.key)?.switches || {}};
+      selectView(next); pins.set(id.key,next); schedule(chat);
+    },
+    openingBook(name) {
+      const id=identity(),pin=pins.get(id.key);
+      if (!pin || !isCurrent(id) || name!==baselineName || pointer(id).lore_mode!=='clone') return null;
+      const entries=()=>Object.values(selectedRows).map(e=>({uid:e.uid,name:e.comment,enabled:!e.disable,strategy:{keys:e.key||[]}}));
+      return {read:async()=>entries(),write:async(_,update)=>{
+        if(!isCurrent(id)||pins.get(id.key)!==pin)throw Error('存档已变化');
+        const before=entries(), after=update(before),switches={...pin.switches};
+        for(let i=0;i<before.length;i++)if(before[i].enabled!==after[i].enabled)switches[before[i].uid]=!!after[i].enabled;
+        host.setSnapshot(id.chat,{...pin,switches}); await flush();
+      }};
+    },
+    projectSnapshot(chat,lores) {
+      const id=check(chat);
+      if (!lores || projected.has(lores) || !pins.has(id.key) || pointer(id).lore_mode!=='clone') return;
+      projected.add(lores);
+      for(const list of [lores.chatLore,lores.globalLore])if(Array.isArray(list)){
+        for(let i=list.length-1;i>=0;i--)if(list[i].world===pointer(id).book &&
+          [META_COMMENT,PIN_COMMENT].includes(list[i].comment))list.splice(i,1);
+      }
+      const names=new Set(),uids=new Set();
+      for (const rec of Object.values(stores.get(id.key)?.characters || {})) {
+        if (!rec.memory_enabled) continue;
+        names.add(rec.canonical_name);
+        for (const form of rec.memory_replaced_forms || []) uids.add(String(form.entry_id));
+      }
+      Snapshot.project(lores,baselineName,selectedRows,names,uids);
+    },
     getBaseBookName: () => baselineName, readBaseBook: () => clone(baseline),
     readStoryMeta(chat) { return { ...pointer(check(chat)) }; },
     writeStoryMeta(chat, ptr) { const id = check(chat); pointers.set(id.key, { ...pointer(id), ...ptr }); schedule(chat); },

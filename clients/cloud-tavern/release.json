@@ -5,9 +5,9 @@
   "bytes": 701555,
   "sha256": "5eea616eeaf8f464cbc3aa7c88adc5996b7021ea5454b7237e5a43fd9c84f4d6",
   "signer_sha256": "07cdbd5df4b902581e9f1acd4f9fe8a026efce307dd030566892f679b6a61330",
-  "copy_worldbook_version": "1.0.13",
+  "copy_worldbook_version": "1.0.14",
   "story_card_version": "1.9.7",
-  "runtime_sha256": "10be4e8cd11667c48b3f34c08c967ac4db562aff9ba068bc6ffba94b26dd741f",
+  "runtime_sha256": "825c97e231106ec1e69c26668eea041f31c61ab556d72045c4d6b1bf9918feb8",
   "story_originals_on_demand": true,
   "story_metadata_load": "whole-index",
   "history_transport": "revision-bound-pages",
@@ -17,5 +17,6 @@
   "live_history_checks": 17,
   "protected_files_unchanged": 264,
   "model_calls": 0,
-  "real_tablet_verified": false
+  "real_tablet_verified": false,
+  "card_sha256": "74b9a2494340b64176127492ab8378b340807f9f584ca516bbadbb048ff9a25a"
 }

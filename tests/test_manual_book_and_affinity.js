@@ -1,0 +1,70 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createNativeHost}=require('../extensions/arknights-copy-worldbook/core/native_host');
+const {createManager}=require('../extensions/arknights-copy-worldbook/core/manager_bridge');
+const {createCopyWorldbookPlugin}=require('../extensions/arknights-copy-worldbook/core/plugin');
+function row(uid,name,content) {return {uid,comment:name,content,key:[name],disable:false};}
+function fixture(){
+  const base={entries:{1:row(1,'[角色]:塔露拉','最早资料')}};
+  const live=structuredClone(base);live.entries[2]=row(2,'[角色]:爱理','初见');live.entries[3]=row(3,'[地点]:村镇','旧地形');
+  const books=new Map(),meta={A:{},B:{}},messages={A:[],B:[]};
+  let current='A',reads=0,fail=false;
+  const root={SillyTavern:{getContext:()=>({characterId:0,characters:[{avatar:'ark.png',data:{extensions:{world:'master'}}}],
+    getCurrentChatId:()=>current,chatMetadata:meta[current],chat:messages[current]})}};
+  const io={baseline:async()=>structuredClone(base),live:async n=>{assert.equal(n,'master');reads++;if(fail)throw Error('offline');return structuredClone(live);},
+    read:async n=>structuredClone(books.get(n)),write:async(n,v)=>{assert.notEqual(n,'master');books.set(n,structuredClone(v));},saveChat:async()=>{}};
+  function session(){const host=createNativeHost(root,{io}),p=createCopyWorldbookPlugin(host),m=createManager(p,host);
+    m.setData({data_version:'v',actors:{actors:[]},routes:{routes:[]}});return{host,p,m};}
+  const f=session();
+  function reply(i,updates,swipe=0,archive=false){
+    const m=messages[current][i]||{extra:{}};const raw='本轮互动。'+(archive?'<!--ARK_ARCHIVE_SUMMARY '+JSON.stringify({characters:updates.map(e=>({...e,sections:e.memory?{'经历':e.memory}:{}}))})+' -->':
+      '<ark_turn>'+JSON.stringify({memory_updates:updates})+'</ark_turn>');
+    m.is_user=false;m.mes=raw;m.swipe_id=swipe;messages[current][i]=m;
+    return f.p.onVisibleGenerationComplete(current,{source:'visible',rawText:raw,messageId:i,branchId:swipe,swipeId:swipe});
+  }
+  const projection=(h=f.host)=>{const v={characterLore:[...Object.values(live.entries).map(e=>({...e,world:'master'})),{uid:91,world:'another',content:'其他书'}],chatLore:[]};h.projectSnapshot(current,v);return v.characterLore;};
+  return {...f,live,books,meta,messages,session,reply,projection,reads:()=>reads,fail:()=>{fail=true;},switchTo:n=>{current=n;}};
+}
+test('one independent chat book, pinned complete published content including custom characters and places',async()=>{
+ const f=fixture();await Promise.all([f.m.openCurrent('A'),f.m.openCurrent('A')]);assert.equal(f.books.size,1);assert.equal(f.reads(),1);
+ assert(f.m.listCharacters().characters.some(a=>a.name==='爱理'));assert(!f.m.listCharacters().characters.some(a=>a.name.includes('村镇')));
+ f.live.entries[4]=row(4,'[角色]:忒提斯','新人物');f.live.entries[3].content='新的地形';
+ const reopened=f.session();await reopened.m.openCurrent('A');assert.equal(f.reads(),1);
+ assert(!reopened.m.listCharacters().characters.some(a=>a.name==='忒提斯'));assert(f.projection(reopened.host).some(e=>e.content==='旧地形'));
+ await reopened.m.reloadMainBook();assert.equal(f.reads(),2);assert(reopened.m.listCharacters().characters.some(a=>a.name==='忒提斯'));
+ assert(f.projection(reopened.host).some(e=>e.content==='新的地形'));assert(f.projection(reopened.host).some(e=>e.world==='another'));
+ f.switchTo('B');await f.m.openCurrent('B');assert.notEqual(f.meta.A.world_info,f.meta.B.world_info);assert(f.m.listCharacters().characters.some(a=>a.name==='忒提斯'));
+});
+test('manual reload updates the current copy only and preserves the complete independent character',async()=>{
+ const f=fixture();await f.m.openCurrent('A');await f.m.selectForm('塔露拉','1');
+ const {character_id:id}=await f.m.createIndependent('爱理');f.reply(1,[{character_id:id,affinity_delta:3,memory:'与玩家分享晚餐'}]);f.reply(3,[]);
+ const before=f.p.loadSidecar('A').characters[id];
+ f.live.entries[1].content='修订资料';f.live.entries[2].content='主书改写爱理';f.live.entries[4]=row(4,'[角色]:爱理（成年）','新的同名形态');
+ await f.m.reloadMainBook();const store=f.p.loadSidecar('A');assert.deepEqual(store.characters[id],before);
+ assert.equal(store.characters.native_1.forms['1'].content,'修订资料');assert.equal(f.m.memoryDetails(id).affinity,3);
+ assert(!f.projection().some(e=>[2,4].includes(e.uid)));assert(f.p.independentMemoryPrompt('A').includes('与玩家分享晚餐'));
+ f.fail();await assert.rejects(f.m.reloadMainBook(),/offline/);assert.deepEqual(f.p.loadSidecar('A').characters[id],before);
+});
+test('switching chat during reload cannot apply the result to either save',async()=>{
+ const f=fixture();await f.m.openCurrent('A');const original=f.host.fetchSnapshot;let go,started;
+ const barrier=new Promise(r=>started=r);
+ f.host.fetchSnapshot=async chat=>{const pin=await original(chat); started();await new Promise(r=>go=r);return pin;};
+ const work=f.m.reloadMainBook();await barrier;f.switchTo('B');go();await assert.rejects(work,/切换|scope/);assert(!f.meta.B.world_info);
+});
+test('affinity is scoped, source-based, capped, independent of memory and deduplicated',async()=>{
+ const f=fixture();await f.m.openCurrent('A');const id=(await f.m.createIndependent('爱理')).character_id;
+ const delta=(n=5)=>[{character_id:id,affinity_delta:n}];f.reply(1,delta());f.reply(1,[...delta(),...delta()]);assert.equal(f.m.memoryDetails(id).affinity,5);
+ f.reply(2,delta(6));f.reply(3,delta(-1));f.reply(4,delta(2.5));f.reply(5,[{character_id:'not-listed',affinity_delta:5}]);
+ assert.equal(f.m.memoryDetails(id).affinity,5);f.reply(6,delta(4),0,true);assert.equal(f.m.memoryDetails(id).affinity,9);
+ for(let i=7;i<=29;i++)f.reply(i,delta());assert.equal(f.m.memoryDetails(id).affinity,100);assert.match(f.p.independentMemoryPrompt('A'),/"好感":100/);
+ f.messages.A.splice(7);assert.equal(f.m.memoryDetails(id).affinity,9);f.messages.A[6].mes='已经编辑';assert.equal(f.m.memoryDetails(id).affinity,5);
+ f.reply(1,delta(2),1);assert.equal(f.m.memoryDetails(id).affinity,2);assert.equal(f.m.memoryDetails(id).rows.length,0);
+ await f.host.flush();const reopened=f.session();await reopened.m.openCurrent('A');assert.equal(reopened.m.memoryDetails(id).affinity,2);
+ f.switchTo('B');await f.m.openCurrent('B');await f.m.createIndependent('爱理');assert.equal(f.m.memoryDetails(id).affinity,0);
+});
+test('an oversized memory and a valid affinity increment are handled separately; no follow-up AI',async()=>{
+ const f=fixture();await f.m.openCurrent('A');const id=(await f.m.createIndependent('爱理')).character_id;
+ const r=f.reply(1,[{character_id:id,memory:'字'.repeat(31),affinity_delta:2}]);assert.equal(r.overLimit,1);f.reply(3,[]);
+ const d=f.m.memoryDetails(id);assert.equal(d.affinity,2);assert.deepEqual(d.pending,[]);assert.deepEqual(d.rows,[]);
+ assert.match(f.p.independentMemoryPrompt('A'),/生成本次正文.*30字/);assert.equal(f.m.refineShortMemories,undefined);
+});
