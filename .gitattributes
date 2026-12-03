@@ -3,3 +3,6 @@
 *.js text eol=lf
 *.css text eol=lf
 *.md text eol=lf
+clients/cloud-tavern/sync/host/** -text
+clients/cloud-tavern/sync/native-fixed/** -text
+clients/cloud-tavern/sync/old-* -text
