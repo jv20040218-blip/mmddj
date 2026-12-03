@@ -76,6 +76,7 @@ class MainActivity : Activity() {
     private lateinit var pageTv: TextView
     private lateinit var diag: DiagStore
     private lateinit var secure: SecureStore
+    private var runtimeCacheChanged = false
     private lateinit var restore: RestoreStore
     private lateinit var staticCache: StaticCache
     private val packExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -134,6 +135,11 @@ class MainActivity : Activity() {
         restore = RestoreStore(this)
         staticCache = StaticCache(this, secure, { record -> diag.log(record) }, { webViewUserAgent }) { url ->
             cookieFor(url)
+        }
+        runtimeCacheChanged = prefs().getInt("runtime_cache_version", 0) != BuildConfig.VERSION_CODE
+        if (runtimeCacheChanged) {
+            staticCache.invalidateScripts()
+            prefs().edit().putInt("runtime_cache_version", BuildConfig.VERSION_CODE).apply()
         }
         sessionStartAt = System.currentTimeMillis()
         initZooms()
@@ -357,6 +363,8 @@ class MainActivity : Activity() {
             ""
         }
 
+        webView.settings.userAgentString = webView.settings.userAgentString + " YunTavern/0.10.0"
+        if (runtimeCacheChanged) webView.clearCache(true)
         webView.addJavascriptInterface(DiagBridge(), "YtDiag")
         webView.addJavascriptInterface(RestoreBridge(), "YtRestore")
         webView.webViewClient = Client()
@@ -616,11 +624,10 @@ class MainActivity : Activity() {
 
     private fun confirmClearData() {
         AlertDialog.Builder(this)
-            .setTitle("清网页数据后重开？")
-            .setMessage("会清除网页缓存和网页本地数据（剧情包会重新下载）。登录 Cookie 保留。诊断日志存在应用本机，不会被清掉。")
+            .setTitle("清网页缓存后重开？")
+            .setMessage("会清除网页缓存并重新打开页面。本机待上传存档、阅读位置和草稿会保留。")
             .setPositiveButton("清除并重开") { _, _ ->
                 mark("reload_clear_data")
-                WebStorage.getInstance().deleteAllData()
                 webView.clearCache(true)
                 webView.clearFormData()
                 webView.reload()
@@ -820,7 +827,8 @@ class MainActivity : Activity() {
         try {
             val js = assets.open("session.js").bufferedReader().use { it.readText() }
             val token = "window.__ytRestoreToken=" + JSONObject.quote(restoreToken) + ";\n"
-            webView.evaluateJavascript(token + js, null)
+            val client = "window.__YT_TABLET__=true; import('/scripts/extensions/third-party/mmddj/clients/cloud-tavern/sync/tablet-adapter.mjs?v=0.10.0').catch(function(e){console.warn('客户端同步暂不可用',e)});\n"
+            webView.evaluateJavascript(token + js + client, null)
         } catch (e: Exception) {
         }
     }

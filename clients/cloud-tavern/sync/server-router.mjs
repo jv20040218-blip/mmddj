@@ -32,7 +32,8 @@ export function installTabletSync(app, options = {}) {
         catch (error) { response.status(error.status || 503).json({error: 'sync_recovery_required'}); }
     });
     const prefix = '/api/ark-app-sync/v1';
-    app.get(prefix + '/capabilities', respond(store => store.capabilities()));
+    app.get(prefix + '/capabilities', respond((store, request) => ({...store.capabilities(),
+        user: request.user.profile?.handle || request.user.handle || 'default-user'})));
     app.post(prefix + '/snapshot', respond((store, request) => store.snapshot(request.body.session)));
     app.post(prefix + '/commit', respond((store, request) => store.commit(request.body)));
     app.get(prefix + '/commits/:id', respond((store, request) => store.status(request.params.id)));

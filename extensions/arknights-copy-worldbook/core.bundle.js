@@ -5638,8 +5638,9 @@ function createNativeHost(root, options) {
     return response.json();
   }
   const io = o.io || {
-    async read(name) { return post('/api/worldinfo/get', { name }); },
+    async read(name) { const staged=root.__ARK_TABLET_SYNC__?.readStaged(name); return staged || post('/api/worldinfo/get', { name }); },
     async write(name, data) {
+      if (root.__ARK_TABLET_SYNC__ && await root.__ARK_TABLET_SYNC__.stageBook(name, data)) return;
       await post('/api/worldinfo/edit', { name, data });
       const wi = await import('/scripts/world-info.js');
       wi.worldInfoCache?.delete(name); await wi.updateWorldInfoList();

@@ -50,5 +50,18 @@ try {
     await page.waitForFunction(() => window.records.length === 4);
     assert.equal(await page.evaluate(() => window.records[3].draft), 'B的草稿');
     assert.equal(await page.evaluate(() => window.records[3].chatId), 'B');
-    console.log('PASS 8 draft checks: complete text, stable avatar, failure retry, original target, old/new pending drafts');
+    await page.evaluate(() => {
+        window.__ytSession.ack(window.records[3].requestId, true);
+        document.querySelector('textarea').value = '长'.repeat(30000);
+        window.__ytSession.saveNow();
+    });
+    await page.waitForFunction(() => window.records.length === 5);
+    await page.evaluate(() => {
+        window.__ytSession.ack(window.records[4].requestId, true);
+        document.querySelector('textarea').value = '长'.repeat(29999) + '尾';
+        window.__ytSession.saveNow();
+    });
+    assert.equal(await page.evaluate(() => window.records.length), 6);
+    assert.equal(await page.evaluate(() => window.records[5].draft.at(-1)), '尾');
+    console.log('PASS 10 draft checks: complete text, stable avatar, failure retry, original target, old/new pending drafts and equal-length tail edits');
 } finally { await browser.close(); }

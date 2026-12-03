@@ -23,6 +23,9 @@ self.onmessage = async event => {
         case 'read':
             result = await store.read(session);
             break;
+        case 'pending':
+            result = identity ? await store.pendingSessions(identity) : [];
+            break;
         case 'page':
             result = await store.readPage(session, payload.start, payload.limit);
             break;

@@ -1,11 +1,18 @@
 {
-  "version": "0.9.0",
-  "versionCode": 12,
-  "apk": "cloud-tavern-0.9.0.apk",
-  "sha256": "b961906fea97e47336fd7a818f5dfea8a35a1518d2924b5b5d14b2ff4356db01",
-  "bytes": 692415,
+  "version": "0.10.0",
+  "versionCode": 13,
+  "apk": "cloud-tavern-0.10.0.apk",
+  "sha256": "5d17dcd0644b257bf9aea89ace17c44432b7ffea63e744d6692cae0fba3365b4",
+  "bytes": 693123,
   "signer_sha256": "07cdbd5df4b902581e9f1acd4f9fe8a026efce307dd030566892f679b6a61330",
-  "sync_mode": "existing-cloud-save",
-  "native_sync_enabled": false,
-  "device_install_verified": false
+  "sync_mode": "local-journal-with-cloud-confirmed-save",
+  "native_sync_enabled": true,
+  "copy_worldbook_version": "1.0.13",
+  "server_api_checks": 14,
+  "protected_files_unchanged": 265,
+  "model_calls": 0,
+  "device_install_verified": false,
+  "semantic_story_lazy_loading": false,
+  "cloud_chat_read": "full-history",
+  "initial_render_limit": 40
 }

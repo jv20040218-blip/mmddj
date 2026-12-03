@@ -43,6 +43,10 @@ export function sha256(bytes) {
 
 export const valueHash = value => sha256(new TextEncoder().encode(JSON.stringify(value)));
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+function sameFields(left, right) {
+    const keys = Object.keys(left);
+    return keys.length === Object.keys(right).length && keys.every(key => Object.hasOwn(right, key) && same(left[key], right[key]));
+}
 
 // Deleting a floor shifts subsequent rows. Keep server operations positional,
 // but rewrite only the affected local rows. Unknown fields travel intact.
@@ -79,7 +83,7 @@ export function prepareChanges(before, after) {
             ...(remove ? {} : {value: newEntries[uid]})});
         result.entry_changes.push({uid: Number(uid), remove, value: newEntries[uid]});
     }
-    if (!same({...before.worldbook, entries: null}, {...after.worldbook, entries: null})) throw new Error('worldbook_header_changed');
+    if (!sameFields({...before.worldbook, entries: null}, {...after.worldbook, entries: null})) throw new Error('worldbook_header_changed');
     return result;
 }
 

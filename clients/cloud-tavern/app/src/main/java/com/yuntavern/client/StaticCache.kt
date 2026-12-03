@@ -204,6 +204,23 @@ class StaticCache(
         return n
     }
 
+    /** App updates must not reuse a six-hour-old entry point with new adapters. */
+    fun invalidateScripts() {
+        synchronized(lock) {
+            val victims = index.entries.filter {
+                val path = Uri.parse(it.value.optString("url")).path ?: ""
+                path.endsWith(".js") || path.endsWith(".mjs")
+            }
+            for ((key, meta) in victims) {
+                index.remove(key)
+                File(dir, meta.optString("file")).delete()
+                val previous = meta.optString("prevFile")
+                if (previous.isNotBlank()) File(dir, previous).delete()
+            }
+            persist()
+        }
+    }
+
     // ---------------------------------------------------------------- paths
 
     private fun pinned(url: Uri, policy: Policy): WebResourceResponse? {

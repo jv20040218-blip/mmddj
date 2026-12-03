@@ -186,7 +186,7 @@ export function createSyncStore(directories, options = {}) {
 
     return {
         recover,
-        capabilities: () => ({protocol: 1, mode: permitWrites ? 'test-writes' : 'read-only', supports_groups: false}),
+        capabilities: () => ({protocol: 1, mode: permitWrites ? 'paired-writes' : 'read-only', supports_groups: false}),
         snapshot(session) {
             recover();
             const current = readSession(session);

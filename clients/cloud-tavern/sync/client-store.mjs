@@ -21,6 +21,15 @@ export class LocalStore {
     constructor(db) { this.db = db; }
     close() { this.db.close(); }
 
+    pendingSessions(identity) {
+        return this.transaction('readonly', (store, done) => {
+            const request = store('sessions').getAll();
+            request.onsuccess = () => done(request.result.filter(state => state.pending.length &&
+                state.session.origin === identity[0] && state.session.user === identity[1])
+                .map(state => ({session: state.session, status: state.status, count: state.pending.length})));
+        });
+    }
+
     transaction(mode, callback) {
         return new Promise((resolve, reject) => {
             const tx = this.db.transaction(stores, mode, mode === 'readwrite' ? {durability: 'strict'} : undefined);
@@ -40,7 +49,12 @@ export class LocalStore {
         return this.transaction('readwrite', (store, done) => {
             const request = store('sessions').get(key);
             request.onsuccess = () => {
-                if (request.result) { done(request.result); return; }
+                if (request.result?.pending.length) { done(request.result); return; }
+                // Cloud confirmed data may have changed on another device.
+                if (request.result) {
+                    store('messages').delete(IDBKeyRange.bound([key, 0], [key, Number.MAX_SAFE_INTEGER]));
+                    store('entries').delete(IDBKeyRange.bound([key, ''], [key, '\uffff']));
+                }
                 const state = {session, binding: snapshot.binding, chat_revision: snapshot.chat_revision,
                     book_revision: snapshot.book_revision, local_revision: 0, synced_revision: 0,
                     pending: [], status: 'synced', count: snapshot.rows.length,

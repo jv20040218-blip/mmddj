@@ -37,7 +37,7 @@
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.8"
+      "manifest_version": "1.0.13"
     }
   },
   "installer": "maintenance/install_1_9_7.py",
@@ -128,5 +128,12 @@
     "settings_notifications_once_per_write": true,
     "queued_save_read_epoch_guard": true,
     "saved_settings_snapshot_matches_transport": true
+  },
+  "tablet_client": {
+    "version": "0.10.0",
+    "manifest": "clients/cloud-tavern/release.json",
+    "native_integration": true,
+    "source_hashes": "clients/cloud-tavern/sync/native-fixed/hashes.json",
+    "real_tablet_verified": false
   }
 }

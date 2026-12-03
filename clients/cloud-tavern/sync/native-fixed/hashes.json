@@ -1,0 +1,18 @@
+{
+  "public/script.js": {
+    "before": "c388e7aebfc149591d17cd706e2215bc98a22e597a03ab352c88ffe65ba350a1",
+    "after": "7b0c6a9ef000bb5c6fa4e6bedd8098d818086be401f1d65501acd5d546a8aa3f"
+  },
+  "src/endpoints/worldinfo.js": {
+    "before": "1c7bcf4fc54b41beaaa69a88f0398978be048d735a15891e93691930d31991d2",
+    "after": "155b33836ccc36a523c32d7ac777faa864a6e1283460aeed2050d3d601f2ca0c"
+  },
+  "src/server-main.js": {
+    "before": "567d8a9d52e70816e74f119409933f2b42ad03132d7ef01f8db3ae145c2fe7bf",
+    "after": "fcbe5bb33a2ef68100bce9a66b2b691c5aeae31c7e1875f53cc061805f542550"
+  },
+  "data/default-user/extensions/arknights-copy-worldbook/core.bundle.js": {
+    "before": "34acff564503e268487c6598ef8b13b7d1a810836de70899c3d20bcb1595329f",
+    "after": "bc206f564afb6eb89711a6221e3bf71765e0fecdfe227e9fdea8f502e7593062"
+  }
+}

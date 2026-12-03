@@ -291,7 +291,7 @@
     if (!rec) return;
     var sig = [
       rec.host, rec.characterId, rec.groupId, rec.chatId, rec.mesid, rec.offset, rec.atBottom ? 1 : 0,
-      rec.draft ? rec.draft.length : 0, rec.draft ? hashText(rec.draft) : ''
+      rec.draft ? rec.draft.length : 0, rec.draft || ''
     ].join('/');
     if (sig === state.lastSig) return;
     state.lastSig = sig;
