@@ -1,0 +1,18 @@
+{
+  "file": "story_runtime.json",
+  "bytes": 80784531,
+  "sha256": "8dfc114e3d53b3414d8ca491f2de1c2caaaf81b569554d6dd6c6f37d6763e656",
+  "data_version": "ee163faaace5",
+  "build_id": "e33b4020ee18",
+  "product_version": "1.9.7",
+  "corpus_nodes": 4370,
+  "corpus_texts": 1433,
+  "guide_lines": 973,
+  "generated_from": "patch_1_9_7_data: arcs + route_display + country moves",
+  "packed": {
+    "path": "data/story_runtime.8dfc114e3d53b341.json.gz",
+    "bytes": 20867984,
+    "sha256": "7bf5df031b62e3e9eac40433b898fe624455226860a5e25be31fde5664739243"
+  },
+  "note": "Additive layers only: no story/route/scene/node ID was renamed or regenerated."
+}

@@ -1,0 +1,49 @@
+{
+  "files": {
+    "public/script.js": {
+      "before": "7b0c6a9ef000bb5c6fa4e6bedd8098d818086be401f1d65501acd5d546a8aa3f",
+      "after": "a69b9bb2a1db3bebddfb2b442cbe90c07b58b56ddd8d097580a3b21b725fc127"
+    },
+    "public/scripts/ark-tablet-history.mjs": {
+      "before": null,
+      "after": "6a81e4804252d2345d6fe964189fcd2785ac9cee048f95352d659e5fc4a90397"
+    },
+    "src/ark-tablet-sync/history-store.mjs": {
+      "before": null,
+      "after": "972e6a4d143b87f02f85e9c475d6086c19ba55d0684d3b5d6d9388f9cc9f4fbd"
+    },
+    "src/ark-tablet-sync/server-router.mjs": {
+      "before": "b02e2abac1656bd2cd40c12c5fe3221584276e35d7f56da381eaedba250b1844",
+      "after": "8d53284540f2efe612f78c0815686869aa43a27f17d1f6cf157c8a39ba72d569"
+    },
+    "src/ark-tablet-sync/server-store.mjs": {
+      "before": "fe0d7457f5f17efc80e3387208617f5762ee835a448a5752fa9933439b625e28",
+      "after": "63ca05295c6f33b6bb33788f68bbc367ce4308a95ff9135cf4b1914681eb4b34"
+    },
+    "data/default-user/extensions/mmddj/clients/cloud-tavern/sync/tablet-adapter.mjs": {
+      "before": "ff3bb896f995cb4c2f26924bc1e58ef31004072cc6a630b9993e53bebd570e40",
+      "after": "7caebd60af23db5e9122b7ffcd0d8e5dc632adc742feda6bc3ea56e99e5c5593"
+    },
+    "public/scripts/ark-tablet-bootstrap.mjs": {
+      "before": "caf346e77a7527f597bf8ddfb7d8090c98f8cfaa9053346fe7bfaaaaaffa18b9",
+      "after": "c6fc232b9abbe97c62be2893531fc78f9c525f785a3af1403984b5e4420dac28"
+    },
+    "data/default-user/extensions/mmddj/index.js": {
+      "before": "603e8956193c521fe95aa5e6c7d3ee50a856d8eee55d6c885898d017ec13e6bb",
+      "after": "11a7026c957ec684a2b407ed77588bec94b93595cec997f212c4151df100470a"
+    },
+    "data/default-user/extensions/mmddj/data/data_manifest.json": {
+      "before": "3e25e358edea1c70af5f8c50032e49d4cc6068935bdb5ad5d203ad35f401b638",
+      "after": "bb60b8add6928689373dc5a996c3939fc9e6d54d4b190c83613e9456ed11445b"
+    },
+    "data/default-user/extensions/mmddj/data/tablet_assets.json": {
+      "before": "bd48723f8068ba885c48cf602a5581bce4b47430a7efec7d8ed2a7b5ccb6c884",
+      "after": "3972f83fba62b1e4da152a82931b8dfe9ffe6f9f05a28ebdec45f53f2b9c47ad"
+    }
+  },
+  "card": {
+    "target": "data/default-user/characters/ark-story-v1.9.7.png",
+    "runtime_before": "7676a91e933f4148e149432d770db87613c79a54d2197bb0dc612c47ad328800",
+    "runtime_after": "10be4e8cd11667c48b3f34c08c967ac4db562aff9ba068bc6ffba94b26dd741f"
+  }
+}

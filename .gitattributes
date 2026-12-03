@@ -6,3 +6,5 @@
 clients/cloud-tavern/sync/host/** -text
 clients/cloud-tavern/sync/native-fixed/** -text
 clients/cloud-tavern/sync/old-* -text
+clients/cloud-tavern/sync/0110-baseline/** -text
+clients/cloud-tavern/sync/0110-fixed/** -text

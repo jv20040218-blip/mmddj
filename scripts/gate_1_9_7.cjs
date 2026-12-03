@@ -63,14 +63,14 @@ function runBrowser(script) {
 }
 
 const nodeTests = [
-  'tests/test_phase_a.js', 'tests/test_phase_b.js', 'tests/test_dynamic_archive_aster.js',
+  'tests/test_packed_runtime_version.js', 'tests/test_phase_a.js', 'tests/test_phase_b.js', 'tests/test_dynamic_archive_aster.js',
   'tests/test_plot_direction_layer.js', 'tests/test_tavern_api.js', 'tests/test_entrance_character_book.js',
   'tests/test_native_integration.js', 'tests/test_arcs_route_display.js', 'tests/test_scene_experience.js', 'tests/test_memory_policy.js', 'tests/test_memory30.js', 'tests/test_deferred_memory.js', 'tests/test_independent_memory_editor.js'
 ];
 let ok = true;
 for (const t of nodeTests) ok = runNode(path.join(ROOT, t)) && ok;
 for (const t of ['tests/test_game_order_lines.py', 'tests/test_phase_c_story_audit.py']) ok = runPy(path.join(ROOT, t)) && ok;
-for (const t of ['tests/browser/p0/gate.mjs', 'tests/browser/p0/iframe_gate.mjs', 'tests/browser/p0/button_gate.mjs', 'tests/browser/p0/srcdoc_gate.mjs', 'tests/browser/charpanel/gate.mjs', 'tests/browser/story/gate.mjs', 'tests/browser/monitor.mjs']) ok = runBrowser(path.join(ROOT, t)) && ok;
+for (const t of ['tests/browser/p0/gate.mjs', 'tests/browser/p0/duplicate_mount_gate.mjs', 'tests/browser/p0/iframe_gate.mjs', 'tests/browser/p0/button_gate.mjs', 'tests/browser/p0/srcdoc_gate.mjs', 'tests/browser/charpanel/gate.mjs', 'tests/browser/story/gate.mjs', 'tests/browser/monitor.mjs']) ok = runBrowser(path.join(ROOT, t)) && ok;
 
 // package consistency: card script == runtime, data hash == release.json
 const crypto = require('node:crypto');

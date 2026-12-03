@@ -34,7 +34,11 @@ async function request(path, data) {
     const response = await nativeFetch('/api/ark-app-sync/v1' + path, {method: data ? 'POST' : 'GET',
         headers: context().getRequestHeaders?.(), cache: 'no-store', ...(data ? {body: JSON.stringify(data)} : {})});
     if (response.status === 404 && path.startsWith('/commits/')) return null;
-    if (!response.ok) throw Object.assign(new Error(response.status === 409 ? '存档存在版本冲突' : '存档同步失败'), {status: response.status});
+    if (!response.ok) {
+        const details = await response.json().catch(() => ({}));
+        throw Object.assign(new Error(response.status === 409 ? '存档存在版本冲突' : '存档同步失败'),
+            {status: response.status, code: details.error});
+    }
     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('请重新登录酒馆');
     return response.json();
 }
@@ -81,10 +85,14 @@ function currentSession() {
     return {origin: location.origin, user: capabilities.user, avatar: c.characters?.[c.characterId]?.avatar,
         chat: String(c.getCurrentChatId?.() ?? c.chatId ?? '')};
 }
-async function prepare(session) {
+async function prepare(session, expectedRevision) {
     const key = JSON.stringify(session);
     if (!sessions.has(key)) {
         const snapshot = await request('/snapshot', {session});
+        if (expectedRevision && snapshot.chat_revision !== expectedRevision) {
+            const local = await call('read', session);
+            if (!local?.pending.length) throw Object.assign(new Error('聊天在读取期间已改变，请重新打开'), {status: 409});
+        }
         await call('seed', session, snapshot);
         sessions.set(key, true);
     }
@@ -121,13 +129,13 @@ function serial(session, action) {
 const staged = new Map();
 window.__ARK_TABLET_SYNC__ = {
     enabled: true,
-    async restoreRows(avatar, chat, cloudRows) {
+    async restoreRows(avatar, chat, cloudRows, expectedRevision) {
         await startup;
         if (!available) return cloudRows;
         if (!/^ARK-ChatLore-/.test(cloudRows[0]?.chat_metadata?.world_info || '')) return cloudRows;
         const session = {origin: location.origin, user: capabilities.user, avatar, chat};
         sessions.delete(JSON.stringify(session));
-        const saved = await prepare(session);
+        const saved = await prepare(session, expectedRevision);
         if (!saved.pending.length) return cloudRows;
         lastSession = session;
         staged.set(JSON.stringify(session), saved.worldbook);
@@ -161,7 +169,14 @@ window.__ARK_TABLET_SYNC__ = {
         const captured = structuredClone(body);
         return serial(session, async () => {
             lastSession = session;
-            const before = await prepare(session);
+            let before;
+            try { before = await prepare(session); }
+            catch (error) {
+                // A brand-new chat has no native file until its first save.
+                // Let the existing revision-guarded creator establish it.
+                if (error.status === 404 || error.code === 'dedicated_worldbook_required') return false;
+                throw error;
+            }
             const book = staged.get(JSON.stringify(session)) || before.worldbook;
             if (before.binding !== binding) throw new Error('当前聊天的专属世界书已改变');
             const rows = [{...before.rows[0], chat_metadata: captured.chat[0].chat_metadata}, ...captured.chat.slice(1)];

@@ -45,17 +45,57 @@ async function packedStore(mode, packed, bytes) {
 
 async function decodePacked(bytes, packed) {
   const body = new Response(bytes);
-  const json = bytes[0] === 31 && bytes[1] === 139
-    ? await new Response(body.body.pipeThrough(new DecompressionStream('gzip'))).json()
-    : await body.json();
+  const decoded = bytes[0] === 31 && bytes[1] === 139
+    ? new Response(body.body.pipeThrough(new DecompressionStream('gzip'))) : body;
+  const host = typeof globalThis !== 'undefined' ? globalThis.parent || globalThis : {};
+  const json = host.__ARK_TABLET_PARSE__ ? await host.__ARK_TABLET_PARSE__(decoded) : await decoded.json();
   if (json.data_version !== packed.version || !Array.isArray(json.corpus?.nodes)) throw new Error('剧情数据版本不匹配');
   return json;
+}
+
+async function loadNativeRuntime(o) {
+  const packed = o.config && o.config.packed;
+  if (!packed || typeof globalThis === 'undefined') return null;
+  try {
+    const host = globalThis.parent || globalThis;
+    const bridge = globalThis.YtStoryText || host.YtStoryText;
+    if (!bridge || typeof bridge.indexUrl !== 'function') return null;
+    const packUrl = new URL(packed.url, host.location.href).href;
+    let url = String(bridge.indexUrl(packUrl, packed.version) || '');
+    for (let attempt = 0; !url && attempt < 8; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      url = String(bridge.indexUrl(packUrl, packed.version) || '');
+    }
+    if (!url) return null;
+    const match = new URL(url).pathname.match(/^\/__yt_story_cache\/([a-f0-9]{64})\/index\.json$/);
+    if (!match) return null;
+    const response = await o.fetchImpl(url, { cache: 'no-store' });
+    if (!response.ok) return null;
+    const data = host.__ARK_TABLET_PARSE__ ? await host.__ARK_TABLET_PARSE__(response) : await response.json();
+    if (data.data_version !== packed.version || !Array.isArray(data.corpus?.nodes)) return null;
+    const cache = new Map();
+    data.corpus.texts = new Proxy(data.corpus.texts, {
+      get(target, key) {
+        if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(target, key)) return target[key];
+        if (cache.has(key)) {
+          const value = cache.get(key); cache.delete(key); cache.set(key, value); return value;
+        }
+        const value = String(bridge.readText(match[1], key));
+        cache.set(key, value);
+        if (cache.size > 64) cache.delete(cache.keys().next().value);
+        return value;
+      }
+    });
+    return { data, url, tried: [], native_texts: true };
+  } catch (_) { return null; }
 }
 
 async function loadRuntime(opts) {
   const o = opts || {};
   const fetchImpl = o.fetchImpl;
   if (typeof fetchImpl !== 'function') throw new Error('loadRuntime 需要 fetch 实现');
+  const native = await loadNativeRuntime(o);
+  if (native) return native;
   const urls = candidateUrls(o.config, o.origin);
   const tried = [];
   const packed = o.config && o.config.packed;

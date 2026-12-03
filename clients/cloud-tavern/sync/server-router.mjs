@@ -1,5 +1,6 @@
 // Mounted after SillyTavern's login and CSRF middleware, before native endpoints.
 import {createSyncStore} from './server-store.mjs';
+import {createHistoryReader} from './history-store.mjs';
 
 export function installTabletSync(app, options = {}) {
     const users = new Map();
@@ -9,16 +10,19 @@ export function installTabletSync(app, options = {}) {
             const error = new Error('authentication_required'); error.status = 401; throw error;
         }
         if (!users.has(directories.root)) {
-            users.set(directories.root, createSyncStore(directories, {permitWrites: options.permitWrites === true}));
+            const store = createSyncStore(directories, {permitWrites: options.permitWrites === true});
+            store.history = createHistoryReader(directories);
+            users.set(directories.root, store);
         }
         return users.get(directories.root);
     }
     function respond(action) {
-        return (request, response) => {
+        return async (request, response) => {
             try {
                 response.set('Cache-Control', 'no-store');
-                const result = action(storeFor(request), request);
+                const result = await action(storeFor(request), request);
                 if (result === null) return response.status(404).json({error: 'commit_not_found'});
+                if (result.revision) response.set('X-Chat-Revision', result.revision);
                 response.json(result);
             } catch (error) {
                 const status = error.status || (error.code === 'ENOENT' ? 404 : 500);
@@ -38,4 +42,7 @@ export function installTabletSync(app, options = {}) {
     app.post(prefix + '/commit', respond((store, request) => store.commit(request.body)));
     app.get(prefix + '/commits/:id', respond((store, request) => store.status(request.params.id)));
     app.post(prefix + '/fork', respond((store, request) => store.fork(request.body)));
+    app.post(prefix + '/history/index', respond((store, request) => store.history.describe(request.body.session)));
+    app.post(prefix + '/history/page', respond((store, request) => store.history.page(request.body.session,
+        request.body.revision, request.body.page)));
 }

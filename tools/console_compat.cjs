@@ -689,7 +689,7 @@ function patchConsoleLifecycle(source) {
   const mapAnchor = '//# sourceMappingURL=index.js.map';
   if (result.split(mapAnchor).length !== 2) throw Error('P0 anchor: sourceMappingURL');
   result = result.replace(mapAnchor, CONSOLE_HEALTH_SNIPPET + '\n' + mapAnchor);
-  return result;
+  return require('./console_mount_events.cjs').patchDuplicateMounts(result);
 }
 
 function patchConsoleToggleBridge(source) {

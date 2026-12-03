@@ -40,6 +40,9 @@ const server = http.createServer(async (request, response) => {
     if (url.pathname === '/scripts/ark-chat-revisions.js') {
         response.setHeader('Content-Type', 'text/javascript'); response.end('export const characterChatKey=(a,b)=>[a,b];export function rememberChatRevision(){}'); return;
     }
+    if (url.pathname === '/scripts/ark-tablet-parse.mjs') {
+        response.setHeader('Content-Type', 'text/javascript'); response.end(fs.readFileSync(path.join(source, 'parse-client.mjs'))); return;
+    }
     if (url.pathname === '/api/worldinfo/get') {
         for await (const chunk of request) {};
         response.setHeader('Content-Type', 'application/json');
@@ -67,7 +70,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let browser;
 try {
     browser = await chromium.launch({executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true});
-    const page = await browser.newPage();
+    const page = await browser.newPage({userAgent: 'Chrome YunTavern/0.11.0'});
     await page.goto('http://127.0.0.1:' + server.address().port);
     await page.evaluate(metadata => {
         window.context = {characterId: 0, characters: [{avatar: 'ark.png', data: {extensions: {tavern_helper: {scripts: [{name: 'ARK_UI'}]}}}}], chatId: 'test', chatMetadata: metadata,
@@ -104,6 +107,38 @@ try {
     }, {binding});
     if (JSON.parse(fs.readFileSync(bookFile)).entries[4].content !== '宿主实际写入的新资料') throw Error('native flush did not commit');
     console.log('PASS actual independent-memory host.flush stages, reads back and commits the pair');
+    const history = await page.evaluate(async () => {
+        const {readTabletHistory} = await import('/scripts/extensions/third-party/mmddj/clients/cloud-tavern/sync/history-client.mjs');
+        const result = await readTabletHistory({avatar_url: 'ark.png', file_name: 'test'}, window.context.getRequestHeaders());
+        return {data: result.data, revision: result.response.headers.get('X-Chat-Revision')};
+    });
+    if (history.data.length !== 3 || history.revision !== store.snapshot({avatar: 'ark.png', chat: 'test'}).chat_revision) throw Error('paged client mismatch');
+    console.log('PASS browser paged history and worker parsing preserve the native chat revision');
+    const mismatched = await page.evaluate(async rows => {
+        try {await window.__ARK_TABLET_SYNC__.restoreRows('ark.png', 'test', rows, '0'.repeat(64)); return false;}
+        catch (error) {return error.status === 409;}
+    }, history.data);
+    if (!mismatched) throw Error('a newer snapshot silently replaced the loaded history baseline');
+    console.log('PASS history/snapshot revision mismatch blocks a stale local save baseline');
+    const fresh = await page.evaluate(async binding => {
+        window.context.chatId = 'brand-new';
+        try {
+            return await window.__ARK_TABLET_SYNC__.saveChat({avatar_url: 'ark.png', file_name: 'brand-new',
+                chat: [{chat_metadata: {world_info: binding}}, {mes: '新聊天开场'}]});
+        } finally {window.context.chatId = 'test';}
+    }, binding);
+    if (fresh !== false) throw Error('new chat did not use native first-save creator');
+    console.log('PASS new chats use the native initial-file creator before paired synchronization');
+    fs.writeFileSync(path.join(path.dirname(chatFile), 'baseline.jsonl'), [{chat_metadata: {world_info: null}}, {mes: '尚未开启专属世界书'}].map(row => JSON.stringify(row)).join('\n'));
+    const firstBinding = await page.evaluate(async binding => {
+        window.context.chatId = 'baseline';
+        try {
+            return await window.__ARK_TABLET_SYNC__.saveChat({avatar_url: 'ark.png', file_name: 'baseline',
+                chat: [{chat_metadata: {world_info: binding}}, {mes: '第一次进入剧情'}]});
+        } finally {window.context.chatId = 'test';}
+    }, binding);
+    if (firstBinding !== false) throw Error('first clone binding did not use native creator');
+    console.log('PASS baseline chats establish their first dedicated binding through the native saver');
     offline = true;
     const failed = await save().then(() => false, () => true);
     if (!failed) throw Error('offline save unexpectedly acknowledged');
@@ -120,7 +155,7 @@ try {
     const originalBytes = fs.readFileSync(chatFile);
     await page.evaluate(() => window.__ARK_TABLET_SYNC__.fork());
     if (!originalBytes.equals(fs.readFileSync(chatFile))) throw Error('fork overwrote original');
-    if (fs.readdirSync(path.dirname(chatFile)).length !== 2 || fs.readdirSync(dirs.worlds).length !== 2) throw Error('fork missing pair');
+    if (fs.readdirSync(path.dirname(chatFile)).filter(name => name.startsWith('平板另存-')).length !== 1 || fs.readdirSync(dirs.worlds).length !== 2) throw Error('fork missing pair');
     console.log('PASS external conflict rejected and local version forked to independent pair');
 } finally {
     await browser?.close(); await new Promise(resolve => server.close(resolve)); fs.rmSync(temp, {recursive: true, force: true});

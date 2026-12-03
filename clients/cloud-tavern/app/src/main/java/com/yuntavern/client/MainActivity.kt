@@ -79,6 +79,8 @@ class MainActivity : Activity() {
     private lateinit var secure: SecureStore
     private var runtimeCacheChanged = false
     @Volatile private var exportPickerOpen = false
+    private lateinit var storyTexts: StoryTextStore
+    private var automaticPreparationStarted = false
     private lateinit var nativeExport: NativeExportFile
     private lateinit var restore: RestoreStore
     private lateinit var staticCache: StaticCache
@@ -140,6 +142,9 @@ class MainActivity : Activity() {
         staticCache = StaticCache(this, secure, { record -> diag.log(record) }, { webViewUserAgent }) { url ->
             cookieFor(url)
         }
+        storyTexts = StoryTextStore(File(filesDir, "story_texts"))
+        staticCache.attachStoryStore(storyTexts)
+        packExecutor.execute { storyTexts.restore() }
         runtimeCacheChanged = prefs().getInt("runtime_cache_version", 0) != BuildConfig.VERSION_CODE
         if (runtimeCacheChanged) {
             staticCache.invalidateScripts()
@@ -367,10 +372,11 @@ class MainActivity : Activity() {
             ""
         }
 
-        webView.settings.userAgentString = webView.settings.userAgentString + " YunTavern/0.10.0"
+        webView.settings.userAgentString = webView.settings.userAgentString + " YunTavern/0.11.0"
         if (runtimeCacheChanged) webView.clearCache(true)
         webView.addJavascriptInterface(DiagBridge(), "YtDiag")
         webView.addJavascriptInterface(RestoreBridge(), "YtRestore")
+        webView.addJavascriptInterface(StoryTextBridge(), "YtStoryText")
         webView.webViewClient = Client()
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
@@ -606,11 +612,11 @@ class MainActivity : Activity() {
             val result = try {
                 staticCache.downloadStory(url, { packPaused || isDestroyed }) { bytes, total ->
                     ui.post {
-                        packStatus = "${bytes * 100 / total}%"
+                        packStatus = if (bytes == total) "校验并准备原文" else "${bytes * 100 / total}%"
                         updatePackButton()
                     }
                 }
-                "剧情包已在本机"
+                "剧情包及原文索引已在本机"
             } catch (_: InterruptedException) {
                 "继续下载剧情包"
             } catch (e: Exception) {
@@ -661,6 +667,7 @@ class MainActivity : Activity() {
             .setMessage("会删除本机已校验的剧情数据包和已缓存的脚本、样式与图片，下次打开会按需重新下载。不影响登录、网页存档与阅读记录。")
             .setPositiveButton("清除") { _, _ ->
                 val n = staticCache.clear()
+                packExecutor.execute { storyTexts.clear(); ui.post { automaticPreparationStarted = false; webView.reload() } }
                 if (panelVisible) updateStatus()
                 toast("已清除 $n 个缓存条目")
             }
@@ -1074,6 +1081,10 @@ class MainActivity : Activity() {
             injectDiag()
             injectCap()
             injectSession()
+            if (!automaticPreparationStarted && !packRunning && !packPaused) {
+                automaticPreparationStarted = true
+                togglePackDownload()
+            }
             ui.postDelayed({ autoFillLogin() }, 1200)
             applyZoom()
         }
@@ -1095,6 +1106,11 @@ class MainActivity : Activity() {
                 val base = prefs().getString("base_url", null) ?: return null
                 val b = Uri.parse(base)
                 val origin = "${b.scheme}://${b.authority}"
+                val nativeIndex = Regex("/__yt_story_cache/([0-9a-f]{64})/index.json").matchEntire(request.url.path.orEmpty())
+                if (request.url.scheme == b.scheme && request.url.authority == b.authority && nativeIndex != null) {
+                    val stream = storyTexts.openIndex(nativeIndex.groupValues[1]) ?: return null
+                    return WebResourceResponse("application/json", "UTF-8", stream)
+                }
                 val resp = staticCache.handle(request, origin)
                 if (resp != null && panelVisible) ui.post { updateStatus() }
                 return resp
@@ -1106,6 +1122,19 @@ class MainActivity : Activity() {
         override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
             handleAuth(handler, host, realm)
         }
+    }
+
+    private inner class StoryTextBridge {
+        @JavascriptInterface
+        fun indexUrl(packUrl: String, version: String): String {
+            val base = Uri.parse(prefs().getString("base_url", "") ?: "")
+            val url = Uri.parse(packUrl)
+            if (base.scheme != url.scheme || base.authority != url.authority) return ""
+            val hash = storyTexts.indexHash(packUrl, version)
+            return if (hash.isBlank()) "" else "${base.scheme}://${base.authority}/__yt_story_cache/$hash/index.json"
+        }
+        @JavascriptInterface
+        fun readText(packHash: String, textHash: String): String = storyTexts.readText(packHash, textHash)
     }
 
     private inner class RestoreBridge {

@@ -80,6 +80,9 @@ class StaticCache(
     @Volatile private var manifestCache: ManifestCache? = null
     private val prefetchBudget = AtomicInteger(PREFETCH_PER_PAGE)
     private val seq = AtomicInteger(0)
+    private var storyTextStore: StoryTextStore? = null
+
+    fun attachStoryStore(store: StoryTextStore) { storyTextStore = store }
 
     /** One page load may leave at most PREFETCH_PER_PAGE images queued for a background copy. */
     fun resetPrefetchBudget() {
@@ -781,7 +784,11 @@ class StaticCache(
         val key = keyForPinned(url, pin.sha256)
         val policy = Policy(Group.PINNED, Long.MAX_VALUE, pin.bytes, true, pin)
         synchronized(lockFor(key)) {
-            servePinned(key, pin)?.let { it.data.close(); progress(pin.bytes, pin.bytes); return }
+            servePinned(key, pin)?.let {
+                it.data.use { stream -> storyTextStore?.prepare(url.toString(), pin.sha256, stream, paused) }
+                progress(pin.bytes, pin.bytes)
+                return
+            }
             if (paused()) throw InterruptedException()
             val startGeneration = generation
             val stopped = { paused() || generation != startGeneration || !hostAllowed(url) }
@@ -832,7 +839,7 @@ class StaticCache(
                     commit(key, url, downloaded, Group.PINNED, policy, previous = null)
                 }
                 val cached = servePinned(key, pin) ?: throw IOException("剧情缓存写入失败")
-                cached.data.close()
+                cached.data.use { stream -> storyTextStore?.prepare(url.toString(), pin.sha256, stream, stopped) }
                 File(dir, "resume-$key").deleteRecursively()
                 downloads++
                 progress(pin.bytes, pin.bytes)

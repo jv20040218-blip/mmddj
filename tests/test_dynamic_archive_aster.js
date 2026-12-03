@@ -744,16 +744,22 @@ test('testNoChangeOnlyUpdatesPosition', function () {
   assert(llmCalls(plugin) === before, 'no llm_calls increase');
 });
 
+function completedAsterReply(host, plugin, chatId, index, entry) {
+  const messages = host.asterMessages || (host.asterMessages = []);
+  host.identity = () => ({ chat: chatId, context: { chat: messages } });
+  const rawText = summaryText({ characters: [entry] });
+  messages[index] = { mes: rawText, is_user: false, swipe_id: 0 };
+  return plugin.onVisibleGenerationComplete(chatId, { rawText, messageId: index, branchId: 'b1', swipeId: 0, source: 'visible' });
+}
+
 test('testSuccessIncrement', function () {
-  const { plugin } = makeAsterHost('chat-b');
-  const r = plugin.onVisibleGenerationComplete('chat-b', {
-    rawText: summaryText({ characters: [{ character_id: 'frostnova', no_change: false, sections: { 经历: '拒绝了原计划', 人际关系: '与博士关系变化' } }] }),
-    messageId: 'm1', branchId: 'b1', swipeId: 0, source: 'visible'
-  });
+  const { host, plugin } = makeAsterHost('chat-b');
+  const r = completedAsterReply(host, plugin, 'chat-b', 1, { character_id: 'frostnova', no_change: false, sections: { 经历: '拒绝了原计划', 人际关系: '与博士关系变化' } });
   assert(r && r.ok && r.changed >= 1, 'changed');
-  const store = plugin.loadSidecar('chat-b');
-  const ch = store.characters['frostnova'];
-  assert(ch.dynamic['经历'] === '拒绝了原计划', '经历 updated');
+  assert(plugin.loadSidecar('chat-b').characters.frostnova.dynamic['经历'] === '初始经历', 'memory stays pending');
+  completedAsterReply(host, plugin, 'chat-b', 3, { character_id: 'frostnova', no_change: true });
+  const ch = plugin.loadSidecar('chat-b').characters.frostnova;
+  assert(ch.dynamic['经历'] === '拒绝了原计划', '经历 updated after next completed reply');
   assert(ch.dynamic['人际关系'] === '与博士关系变化', '人际关系 updated');
 });
 
@@ -770,13 +776,11 @@ test('testFailureActionNotSuccess', function () {
 });
 
 test('testAbsentNotFabricated', function () {
-  const { plugin } = makeAsterHost('chat-d');
-  plugin.onVisibleGenerationComplete('chat-d', {
-    rawText: summaryText({ characters: [{ character_id: 'frostnova', no_change: false, sections: { 经历: '仅经历' } }] }),
-    messageId: 'm1', branchId: 'b1', swipeId: 0, source: 'visible'
-  });
-  const store = plugin.loadSidecar('chat-d');
-  const ch = store.characters['frostnova'];
+  const { host, plugin } = makeAsterHost('chat-d');
+  completedAsterReply(host, plugin, 'chat-d', 1, { character_id: 'frostnova', no_change: false, sections: { 经历: '仅经历' } });
+  assert(plugin.loadSidecar('chat-d').characters.frostnova.dynamic['经历'] === '初始经历', 'memory stays pending');
+  completedAsterReply(host, plugin, 'chat-d', 3, { character_id: 'frostnova', no_change: true });
+  const ch = plugin.loadSidecar('chat-d').characters.frostnova;
   assert(ch.dynamic['经历'] === '仅经历', '经历 set');
   assert(ch.dynamic['人际关系'] === '初始关系', '人际关系 untouched');
 });
@@ -821,15 +825,12 @@ test('testNewBranchInvalidatesOld', function () {
 });
 
 test('testRollbackKeepsPriorExperience', function () {
-  const { plugin } = makeAsterHost('chat-h');
-  plugin.onVisibleGenerationComplete('chat-h', {
-    rawText: summaryText({ characters: [{ character_id: 'frostnova', no_change: false, sections: { 经历: 'before' }, actions: [{ situation: 's', behavior: 'b', result: 'r' }] }] }),
-    messageId: 'm1', branchId: 'b1', swipeId: 0, source: 'visible'
-  });
+  const { host, plugin } = makeAsterHost('chat-h');
+  completedAsterReply(host, plugin, 'chat-h', 1, { character_id: 'frostnova', no_change: false, sections: { 经历: 'before' }, actions: [{ situation: 's', behavior: 'b', result: 'r' }] });
+  completedAsterReply(host, plugin, 'chat-h', 3, { character_id: 'frostnova', no_change: true });
   plugin.invalidateArchiveContributions('chat-h', { afterSnapshotId: 'snap-x' });
-  const store = plugin.loadSidecar('chat-h');
-  const ch = store.characters['frostnova'];
-  assert(ch.dynamic['经历'] === 'before', 'prior experience kept');
+  const ch = plugin.loadSidecar('chat-h').characters.frostnova;
+  assert(ch.dynamic['经历'] === 'before', 'prior committed experience kept');
 });
 
 test('testCrossChatIsolation', function () {

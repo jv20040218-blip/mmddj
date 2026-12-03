@@ -117,13 +117,17 @@ export function createSyncStore(directories, options = {}) {
 
     function readSession(session) {
         const paths = resolveSession(session);
-        const chatBytes = safeRead(paths.chatFile, path.resolve(chats));
+        let chatBytes;
+        try { chatBytes = safeRead(paths.chatFile, path.resolve(chats)); }
+        catch (error) { if (error.code === 'ENOENT') throw new SyncError(404, 'chat_not_found'); throw error; }
         const rows = chatBytes.toString('utf8').replace(/^\uFEFF/u, '').split(/\r?\n/u).filter(Boolean).map(line => JSON.parse(line));
         requireValue(isRecord(rows[0]?.chat_metadata), 'invalid_chat');
         const binding = rows[0].chat_metadata.world_info;
         requireValue(typeof binding === 'string' && cloneBookName.test(binding), 'dedicated_worldbook_required');
         const bookFile = path.resolve(worlds, binding + '.json');
-        const bookBytes = safeRead(bookFile, path.resolve(worlds));
+        let bookBytes;
+        try { bookBytes = safeRead(bookFile, path.resolve(worlds)); }
+        catch (error) { if (error.code === 'ENOENT') throw new SyncError(409, 'worldbook_not_found'); throw error; }
         const book = JSON.parse(bookBytes);
         requireValue(isRecord(book.entries) && book.ark_chat_scope === JSON.stringify([paths.avatar, paths.chat]), 'worldbook_scope_mismatch', 409);
         return {...paths, bookFile, binding, rows, book, chatRevision: hash(chatBytes), bookRevision: hash(bookBytes)};

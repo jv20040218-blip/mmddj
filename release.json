@@ -5,9 +5,9 @@
   "unreleased": false,
   "repository": "https://github.com/jv20040218-blip/mmddj",
   "branch": "release/1.9.7",
-  "build_id": "4f0fcfba19eb",
-  "data_version": "ee163faaace5",
-  "card_script_sha256": "7676a91e933f4148e149432d770db87613c79a54d2197bb0dc612c47ad328800",
+  "build_id": "6b78b1ada94d",
+  "data_version": "56f879902aa1",
+  "card_script_sha256": "10be4e8cd11667c48b3f34c08c967ac4db562aff9ba068bc6ffba94b26dd741f",
   "data": {
     "path": "data/story_runtime.json",
     "bytes": 80784531,
@@ -28,9 +28,9 @@
     "name": "明日方舟·剧情完整版（1.9.7）",
     "filename": "ark-story-v1.9.7.png",
     "path": "cards/ark-story-v1.9.7.png",
-    "sha256": "2f5ee507f1012d01a06f4badd87928d1e39c4961c8c96551e114b00209681a07",
-    "script_sha256": "7676a91e933f4148e149432d770db87613c79a54d2197bb0dc612c47ad328800",
-    "bytes": 16393475,
+    "sha256": "88def479e09a677a1e72933e6e2cf24da4fbd7965acbad473e0d2b07669fbb17",
+    "script_sha256": "10be4e8cd11667c48b3f34c08c967ac4db562aff9ba068bc6ffba94b26dd741f",
+    "bytes": 16397047,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2049
   },
@@ -130,10 +130,12 @@
     "saved_settings_snapshot_matches_transport": true
   },
   "tablet_client": {
-    "version": "0.10.0",
+    "version": "0.11.0",
     "manifest": "clients/cloud-tavern/release.json",
     "native_integration": true,
-    "source_hashes": "clients/cloud-tavern/sync/native-fixed/hashes.json",
+    "source_hashes": "clients/cloud-tavern/sync/0110-fixed/hashes.json",
+    "original_texts_on_demand": true,
+    "history_pagination": true,
     "real_tablet_verified": false
   }
 }

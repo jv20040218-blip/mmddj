@@ -1,6 +1,7 @@
 if (/YunTavern\//.test(navigator.userAgent)) {
     window.__YT_TABLET__ = true;
     const {parseResponse} = await import('/scripts/ark-tablet-parse.mjs');
+    window.__ARK_TABLET_PARSE__ = parseResponse;
     const nativeJson = Response.prototype.json;
     // Runtime loaders construct an anonymous Response around the decompressed
     // story stream. Preserve the ordinary Response contract while parsing it
