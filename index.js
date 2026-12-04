@@ -3,7 +3,7 @@
 import './extensions/ark-performance-monitor/index.js';
 import { installConsoleDiagnostics } from './console_diagnostics.js';
 installConsoleDiagnostics(window);
-import('./voice_reference.mjs?v=1.0.0').then(module => {
+import('./voice_reference.mjs?v=1.0.1').then(module => {
     module.installVoiceReferences(window);
 }).catch(error => console.warn('[ARK_VOICE] 声口参考未加载', error.message));
 const BASE = new URL('.', import.meta.url);

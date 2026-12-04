@@ -2,34 +2,41 @@
   "runtime_sha256": "e2982dbfa1dba25d1f89c9b469c1cc00cf35309b48448a5ee590dec1913ff9bd",
   "files": {
     "index.js": {
-      "sha256": "9ff907bb6c235d8b6344a4a283e4a737e234867ed973fdf878b9e0ec671b18a1",
+      "sha256": "662234b652854aaa32fbf7eae1655f0f95ab277f5d2526ea7e2e3bdde9c1dc9c",
       "before": [
-        "11a7026c957ec684a2b407ed77588bec94b93595cec997f212c4151df100470a"
+        "11a7026c957ec684a2b407ed77588bec94b93595cec997f212c4151df100470a",
+        "9ff907bb6c235d8b6344a4a283e4a737e234867ed973fdf878b9e0ec671b18a1"
       ],
       "guard": true
     },
     "manifest.json": {
-      "sha256": "7541704fddfa0a0fe3827631e0fec47fd0ee9e1a20277067913c8b1b46d470f2",
+      "sha256": "ec4ecb4416b1570d1b938148099f264c702e491e9ba48fd5cb331308805c0069",
       "before": [
-        "8f1a5b5afe447b41b30f072572c75a72a49209572413b8d24ba10c7a0f88e654"
+        "8f1a5b5afe447b41b30f072572c75a72a49209572413b8d24ba10c7a0f88e654",
+        "7541704fddfa0a0fe3827631e0fec47fd0ee9e1a20277067913c8b1b46d470f2"
       ],
       "guard": false
     },
     "voice_reference.mjs": {
-      "sha256": "234002f66f3d8be320502cb75f8528c4514929a52531a3a311087b94fe373e9b",
-      "before": [],
+      "sha256": "cbbe815cf5334c834be379a78c6e619aa0cebb33c88e061b49255cd30544078c",
+      "before": [
+        "234002f66f3d8be320502cb75f8528c4514929a52531a3a311087b94fe373e9b"
+      ],
       "guard": false
     },
     "data/voice_references.json": {
-      "sha256": "7544fea3d477bebb66442596f5c0c64bc2898d9fbad7733d7ec5c37520efa795",
-      "before": [],
+      "sha256": "ae5ed0a2ce8871517616b0d59825fbb50cc501a3980afa4bd41e483afa85592d",
+      "before": [
+        "7544fea3d477bebb66442596f5c0c64bc2898d9fbad7733d7ec5c37520efa795"
+      ],
       "guard": false
     },
     "release.json": {
-      "sha256": "aa89b6c80c8a7d6cce7829790c88abda72b116d7a69e8ea96cbb12fcc7ca8ce8",
+      "sha256": "860b7f692da9b0ea01a8da958ac2d1ea060c0ecfb0c486e1c74a9a6aa1f295ed",
       "before": [
         "b498a9885d88af310a21842f03f6366f04bc5ba90049b156f510906a85af4c1b",
-        "f792fb0599eba291c74a578112356153378a5897c92c73a5e483ca4d0c779aa2"
+        "f792fb0599eba291c74a578112356153378a5897c92c73a5e483ca4d0c779aa2",
+        "aa89b6c80c8a7d6cce7829790c88abda72b116d7a69e8ea96cbb12fcc7ca8ce8"
       ],
       "guard": true
     },
@@ -44,30 +51,35 @@
     "extensions/arknights-copy-worldbook/core/plugin.js": {
       "sha256": "bcc79828003b7232c0f79048245d8c25354377e9fd3972b706e03a582cb83c5f",
       "before": [
-        "2a66aee1a6f30d0fcc24450e7ac41a59e685098e51a8cd065ca62c42f611d0cc"
+        "2a66aee1a6f30d0fcc24450e7ac41a59e685098e51a8cd065ca62c42f611d0cc",
+        "bcc79828003b7232c0f79048245d8c25354377e9fd3972b706e03a582cb83c5f"
       ],
       "guard": false
     },
     "extensions/arknights-copy-worldbook/core.bundle.js": {
       "sha256": "a9cd16d1093225cd58f26994019737977d33a96db2454aa854bff7df4c9680cb",
       "before": [
-        "62367fd99f954e4543d643abaf30a5e386856a0461fcb8e7ae9e1f2e60bcbc2f"
+        "62367fd99f954e4543d643abaf30a5e386856a0461fcb8e7ae9e1f2e60bcbc2f",
+        "a9cd16d1093225cd58f26994019737977d33a96db2454aa854bff7df4c9680cb"
       ],
       "guard": false
     },
     "extensions/arknights-copy-worldbook/index.js": {
       "sha256": "11e6bf586364374900c357ab7d31b73e35a95da62339c01f9722d4b15292db98",
       "before": [
-        "9c8229c09e4db934c77d2ee8bb6bfcd30f8913fa39c0fd496bae26805c283066"
+        "9c8229c09e4db934c77d2ee8bb6bfcd30f8913fa39c0fd496bae26805c283066",
+        "11e6bf586364374900c357ab7d31b73e35a95da62339c01f9722d4b15292db98"
       ],
       "guard": false
     },
     "extensions/arknights-copy-worldbook/manifest.json": {
       "sha256": "0c0f80626142bec996b79ba84efcd8260d7d38056c0d1be1cc83e9e43cf4a86d",
       "before": [
-        "4091fbc575a6c5427114a4f4efbc986dc6a9d346ab939c798bf82cb3fb9efa16"
+        "4091fbc575a6c5427114a4f4efbc986dc6a9d346ab939c798bf82cb3fb9efa16",
+        "0c0f80626142bec996b79ba84efcd8260d7d38056c0d1be1cc83e9e43cf4a86d"
       ],
       "guard": false
     }
-  }
+  },
+  "voice_version": "1.0.1"
 }

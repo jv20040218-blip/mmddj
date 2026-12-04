@@ -86,11 +86,31 @@ test('switching chat during loading discards the stale reference', async () => {
 });
 test('runtime lookup ignores another chat and only retrieves past read nodes', () => {
     const state = { chat_id: 'A', active_route: { scene_id: 'now', route_id: 'r' }, actor_scene_states: { char_588: { actor_id: 'char_588', label: '斗士' } }, corpus_progress: { r: { read: { 'past#0': 1, 'future#0': 1 } } } };
-    const runtime = { data: { actorById: { char_588: { canonical_name: '塔露拉' } }, sceneById: { now: { focus_actor_ids: ['char_588'] } }, routeById: { r: { ordered_scene_ids: ['past', 'now', 'future'] } } }, corpusNodeForScene: id => ({ node_id: id }), corpusFullText: id => id === 'now' ? scene : id };
+    const runtime = { data: { actorById: { char_588: { canonical_name: '塔露拉' } }, sceneById: { now: { focus_actor_ids: ['char_588'] } }, routeById: { r: { ordered_scene_ids: ['past', 'now', 'future'] } } }, corpusNodeForScene: id => ({ node_id: id }), corpusFullText: id => ({ text: id === 'now' ? scene : id }) };
     const root = { __ARK_STORY_SINGLETON__: { runtime, adapter: { getState: () => state } } };
     assert.equal(readStoryContext(root, { getCurrentChatId: () => 'B' }), null);
     const result = readStoryContext(root, { getCurrentChatId: () => 'A' });
     assert.deepEqual(result.readTexts, ['past']);
     assert.equal(result.forms.char_588, '斗士');
     assert.deepEqual(state.corpus_progress.r.read, { 'past#0': 1, 'future#0': 1 });
+});
+
+test('the shipped story runtime supplies the real current-scene text envelope', async () => {
+    const { createRequire } = await import('node:module');
+    const require = createRequire(import.meta.url);
+    const core = require('../maintenance/runtime-src/core/index.js');
+    const data = JSON.parse(readFileSync(new URL('../data/story_runtime.json', import.meta.url)));
+    const runtime = core.createRuntime(data);
+    const node = runtime.corpusNodeById('story_0f447c9b9b:SS1');
+    const sceneId = node.scene_id;
+    const route = runtime.data.routes.find(value => value.ordered_scene_ids.includes(sceneId));
+    assert(route);
+    const state = { chat_id: 'real-fixture', active_route: { scene_id: sceneId, route_id: route.route_id }, actor_scene_states: { char_588: { actor_id: 'char_588', label: '斗士' } }, corpus_progress: {} };
+    const root = { __ARK_STORY_SINGLETON__: { runtime, adapter: { getState: () => state } } };
+    const context = readStoryContext(root, { getCurrentChatId: () => 'real-fixture' });
+    assert.equal(context.text, runtime.corpusFullText(node.node_id).text);
+    const result = buildReference(bank, ['塔露拉'], context);
+    assert(result.actors.includes('char_588'));
+    assert(result.text.includes('当前形态 斗士'));
+    assert.equal(result.mode, 'story');
 });

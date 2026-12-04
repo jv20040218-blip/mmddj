@@ -3,7 +3,7 @@ export const REQUEST_MARKER = '<ark_voice_plugin v="1"/>';
 export const REFERENCE_START = '<ark_voice_reference>';
 export const REFERENCE_END = '</ark_voice_reference>';
 export const MAX_REFERENCE_BYTES = 9000;
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const encoder = new TextEncoder();
 const bytes = text => encoder.encode(text).length;
 
@@ -110,7 +110,8 @@ export function readStoryContext(root, context) {
             if (!state || String(state.chat_id) !== String(chatId) || !state.active_route) continue;
             const runtime = singleton.runtime;
             const node = runtime?.corpusNodeForScene?.(state.active_route.scene_id);
-            const text = node && runtime.corpusFullText(node.node_id);
+            const full = node && runtime.corpusFullText(node.node_id);
+            const text = typeof full === 'string' ? full : full?.text;
             // An active story with unavailable source must not use global future samples.
             if (!node || typeof text !== 'string') return { actorIds: [], text: '', forms: {}, readTexts: [] };
             const scene = runtime.data?.sceneById?.[state.active_route.scene_id];
@@ -129,7 +130,9 @@ export function readStoryContext(root, context) {
             for (let index = current - 1; index >= 0 && readTexts.length < 3; index--) {
                 const previous = runtime.corpusNodeForScene(order[index]);
                 if (!previous || !Object.keys(read).some(key => key.startsWith(previous.node_id + '#'))) continue;
-                readTexts.push(runtime.corpusFullText(previous.node_id));
+                const fullPrevious = runtime.corpusFullText(previous.node_id);
+                const previousText = typeof fullPrevious === 'string' ? fullPrevious : fullPrevious?.text;
+                if (typeof previousText === 'string') readTexts.push(previousText);
             }
             return { actorIds: [...actorIds], text, forms, readTexts };
         } catch (_) { /* Ignore stale or inaccessible runtimes. */ }

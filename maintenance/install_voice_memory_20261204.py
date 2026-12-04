@@ -86,7 +86,7 @@ def install(target):
             path.write_bytes(data)
         assert all(path.read_bytes() == data for path, data in pending.items())
         assert digest(settings.read_bytes()) == before_settings, 'Settings changed concurrently'
-        print(json.dumps({'ok': True, 'files': len(pending), 'runtime_sha256': manifest['runtime_sha256'], 'card_sha256': digest(pending[card]), 'voice_version': '1.0.0', 'memory_version': '1.0.15'}))
+        print(json.dumps({'ok': True, 'files': len(pending), 'runtime_sha256': manifest['runtime_sha256'], 'card_sha256': digest(pending[card]), 'voice_version': manifest['voice_version'], 'memory_version': '1.0.15'}))
     except BaseException:
         for path, data in originals.items():
             if data is None:

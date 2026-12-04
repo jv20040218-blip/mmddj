@@ -140,7 +140,7 @@
     "real_tablet_verified": false
   },
   "voice_reference": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "module": "voice_reference.mjs",
     "data": "data/voice_references.json",
     "max_bytes": 9000,
