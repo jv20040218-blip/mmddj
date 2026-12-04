@@ -8,5 +8,6 @@
   "author": "明日方舟剧情模块",
   "version": "1.9.7",
   "homePage": "",
-  "auto_update": false
+  "auto_update": false,
+  "ark_voice_reference_version": "1.0.0"
 }

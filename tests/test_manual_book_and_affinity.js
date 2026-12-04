@@ -25,6 +25,18 @@ function fixture(){
   const projection=(h=f.host)=>{const v={characterLore:[...Object.values(live.entries).map(e=>({...e,world:'master'})),{uid:91,world:'another',content:'其他书'}],chatLore:[]};h.projectSnapshot(current,v);return v.characterLore;};
   return {...f,live,books,meta,messages,session,reply,projection,reads:()=>reads,fail:()=>{fail=true;},switchTo:n=>{current=n;}};
 }
+test('outbound memory rules require a visible affinity row and the matching hidden delta',async()=>{
+ const f=fixture();await f.m.openCurrent('A');await f.m.createIndependent('爱理');
+ const prompt=f.p.independentMemoryPrompt('A');
+ assert.match(prompt,/好感｜姓名：本轮结算值\/100/);
+ assert.match(prompt,/没有增进写\+0/);
+ assert.match(prompt,/不可只在可见好感行中写增量/);
+ assert.match(prompt,/"affinity_delta":2/);
+ const envelope={chat:[{role:'user',content:'继续交谈。'}]};const original=envelope.chat;
+ f.p.attachArchiveSummaryPrompt('A',envelope);
+ assert.equal(envelope.chat,original);
+ assert(envelope.chat.some(m=>m.content.includes('【独立角色记忆名单】')));
+});
 test('one independent chat book, pinned complete published content including custom characters and places',async()=>{
  const f=fixture();await Promise.all([f.m.openCurrent('A'),f.m.openCurrent('A')]);assert.equal(f.books.size,1);assert.equal(f.reads(),1);
  assert(f.m.listCharacters().characters.some(a=>a.name==='爱理'));assert(!f.m.listCharacters().characters.some(a=>a.name.includes('村镇')));
