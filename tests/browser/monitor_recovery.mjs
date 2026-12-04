@@ -16,7 +16,7 @@ try{
  check('empty export does not create a database',await page.evaluate(async()=>!(await indexedDB.databases()).some(x=>x.name==='ark-performance-monitor-v1')));
  await page.goto(base+'/tests/browser/monitor.html');await page.waitForFunction(()=>window.monitorReady);
  await page.waitForSelector('#ark-performance-settings');
- check('repaired monitor reports 1.0.2',await page.evaluate(()=>window.__ARK_PERFORMANCE_MONITOR__.version==='1.0.2'));
+ check('repaired monitor reports 1.0.3',await page.evaluate(()=>window.__ARK_PERFORMANCE_MONITOR__.version==='1.0.3'));
  await page.evaluate(()=>document.querySelector('#ark-performance-settings').remove());
  await page.waitForSelector('#ark-performance-settings');check('removed settings entry is remounted',true);
  await page.evaluate(()=>{document.querySelector('#api-settings').click();return window.__ARK_PERFORMANCE_MONITOR__.flush();});

@@ -1,2 +1,2 @@
-import { installPerformanceMonitor } from './monitor.js?v=1.0.2';
+import { installPerformanceMonitor } from './monitor.js?v=1.0.3';
 installPerformanceMonitor(window);

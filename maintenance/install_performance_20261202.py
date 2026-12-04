@@ -49,7 +49,7 @@ def install(root):
             if old[p] is None:p.unlink(missing_ok=True)
             else:p.write_bytes(old[p])
         raise
-    return {'monitor':'1.0.2','changed_files':{str(p.relative_to(root)):sha(p) for p in pending},
+    return {'monitor':json.loads((repo/'extensions/ark-performance-monitor/manifest.json').read_bytes())['version'],'changed_files':{str(p.relative_to(root)):sha(p) for p in pending},
             'protected_unchanged':len(protected),'cards_chats_worlds_settings_unchanged':True,
             'persistent_backup_created':False,'model_calls':0}
 

@@ -8,12 +8,15 @@ def plan_updates(root, manifest_path=None):
     root=Path(root).resolve()
     manifest_path=Path(manifest_path) if manifest_path else Path(__file__).with_name('native-performance-fixes')/'patches.json'
     manifest=json.loads(manifest_path.read_text(encoding='utf8'))
+    downstream_path=manifest_path.with_name('remaining-20261204.json')
+    downstream=json.loads(downstream_path.read_bytes()) if downstream_path.exists() else {}
     pending={}
     for patch in manifest['files']:
         target=(root/patch['path']).resolve()
         assert target.is_relative_to(root), 'Invalid native patch path'
         body=target.read_bytes() if target.exists() else b'';sha=digest(body) if target.exists() else None
-        if sha==patch['after_sha256']: continue
+        downstream_hash=downstream.get(patch['path'],{}).get('after_sha256')
+        if sha==patch['after_sha256'] or (sha is not None and sha==downstream_hash): continue
         variant=next((v for v in [patch,*patch.get('additional_inputs',[])] if v['before_sha256']==sha),None)
         assert variant is not None, 'Native source changed; review before updating: '+patch['path']
         text=body.decode('utf8').replace('\r\n','\n')

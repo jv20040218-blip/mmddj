@@ -1,4 +1,4 @@
-// Passive, bounded timing records. Never reads request/response bodies or chat text.
+// Passive, bounded timing records. Records lengths and fixed headers only; never stores request/response bodies or chat text.
 export function installPerformanceMonitor(root = window, options = {}) {
   if (root.__ARK_PERFORMANCE_MONITOR__) return root.__ARK_PERFORMANCE_MONITOR__;
   const doc = root.document, clock = () => root.performance.now();
@@ -93,7 +93,7 @@ export function installPerformanceMonitor(root = window, options = {}) {
       observers.push(observer); return true;
     } catch (_) { return false; }
   }
-  function startRequest(url, method, transport) {
+  function startRequest(url, method, transport, body) {
     const start = clock(), op = current, id = session + ':request:' + (++pendingCount);
     if (op) op.requests++;
     const item = { id, start, operation: op?.id || null, op,
@@ -104,28 +104,37 @@ export function installPerformanceMonitor(root = window, options = {}) {
       record('request_capacity_limit',{request:oldest.id,path:oldest.path},clock(),oldest.operation);
     }
     pending.set(id, item); activity();
-    record('request_start', { request: id, path: item.path, method: item.method, transport }, start, item.operation);
+    record('request_start', { request: id, path: item.path, method: item.method, transport,
+      body_chars:typeof body === 'string' ? body.length : null,
+      body_bytes:typeof body?.size === 'number' ? body.size : (typeof body?.byteLength === 'number' ? body.byteLength : null) }, start, item.operation);
     return item;
   }
-  function finishRequest(item, status, failed) {
+  function finishRequest(item, status, failed, header) {
     if (!pending.delete(item.id)) return;
     if (item.op) item.op.requests--;
     const now = clock(); activity();
+    let endpoint = null, result = null;
+    try {
+      const timing = /(?:^|,)\s*ark_endpoint;dur=([0-9.]+)/.exec(header?.('Server-Timing') || '');
+      if (timing && Number.isFinite(Number(timing[1]))) endpoint = Number(timing[1]);
+      const code = header?.('X-Ark-Save-Result');
+      if (['revision_conflict','integrity_mismatch','empty_chat_overwrite','worldbook_revision_changed'].includes(code)) result = code;
+    } catch (_) {}
     record('request_end', { request: item.id, path: item.path, method: item.method,
       transport: item.transport, duration_ms: stamp(now - item.start),
-      status, failed: !!failed, completion: 'response_headers_or_xhr_loadend' }, now, item.operation);
+      status, failed: !!failed, endpoint_ms:endpoint, save_result:result, completion: 'response_headers_or_xhr_loadend' }, now, item.operation);
   }
   const originalFetch = root.fetch;
   let wrappedFetch;
   if (typeof originalFetch === 'function') {
     wrappedFetch = function (...args) {
       if (!enabled || stopped) return originalFetch.apply(this, args);
-      const item = startRequest(args[0], String(args[1]?.method || args[0]?.method || 'GET').toUpperCase(), 'fetch');
+      const item = startRequest(args[0], String(args[1]?.method || args[0]?.method || 'GET').toUpperCase(), 'fetch', args[1]?.body);
       let promise;
       try { promise = originalFetch.apply(this, args); }
       catch (error) { finishRequest(item, 0, true); throw error; }
       return Promise.resolve(promise).then(response => {
-        finishRequest(item, response.status, false); return response;
+        finishRequest(item, response.status, false, name=>response.headers.get(name)); return response;
       }, error => { finishRequest(item, 0, true); throw error; });
     };
     root.fetch = wrappedFetch;
@@ -140,8 +149,8 @@ export function installPerformanceMonitor(root = window, options = {}) {
     };
     wrappedSend = function (...args) {
       if (!enabled || stopped) return originalSend.apply(this, args);
-      const info = xhrInfo.get(this) || {}, item = startRequest(info.url, info.method || 'GET', 'xhr');
-      const done = () => finishRequest(item, this.status || 0, !this.status);
+      const info = xhrInfo.get(this) || {}, item = startRequest(info.url, info.method || 'GET', 'xhr', args[0]);
+      const done = () => finishRequest(item, this.status || 0, !this.status, name=>this.getResponseHeader(name));
       this.addEventListener('loadend', done, { once: true });
       try { return originalSend.apply(this, args); }
       catch (error) { this.removeEventListener('loadend', done); finishRequest(item, 0, true); throw error; }
@@ -159,8 +168,8 @@ export function installPerformanceMonitor(root = window, options = {}) {
       const openBefore=proto?.open, sendBefore=proto?.send, infos=new WeakMap();
       const wrapped=typeof fetchBefore==='function'?function(...args){
         if(!enabled||stopped)return fetchBefore.apply(this,args);
-        const item=startRequest(args[0],String(args[1]?.method||args[0]?.method||'GET').toUpperCase(),'fetch_frame');
-        try{return Promise.resolve(fetchBefore.apply(this,args)).then(r=>{finishRequest(item,r.status,false);return r;},
+        const item=startRequest(args[0],String(args[1]?.method||args[0]?.method||'GET').toUpperCase(),'fetch_frame', args[1]?.body);
+        try{return Promise.resolve(fetchBefore.apply(this,args)).then(r=>{finishRequest(item,r.status,false,name=>r.headers.get(name));return r;},
           e=>{finishRequest(item,0,true);throw e;});}
         catch(e){finishRequest(item,0,true);throw e;}
       }:null;
@@ -169,8 +178,8 @@ export function installPerformanceMonitor(root = window, options = {}) {
         const open=function(method,url,...rest){const result=openBefore.call(this,method,url,...rest);infos.set(this,{method:String(method).toUpperCase(),url});return result;};
         const send=function(...args){
           if(!enabled||stopped)return sendBefore.apply(this,args);
-          const info=infos.get(this)||{},item=startRequest(info.url,info.method||'GET','xhr_frame');
-          const done=()=>finishRequest(item,this.status||0,!this.status);
+          const info=infos.get(this)||{},item=startRequest(info.url,info.method||'GET','xhr_frame', args[0]);
+          const done=()=>finishRequest(item,this.status||0,!this.status,name=>this.getResponseHeader(name));
           this.addEventListener('loadend',done,{once:true});
           try{return sendBefore.apply(this,args);}catch(e){this.removeEventListener('loadend',done);finishRequest(item,0,true);throw e;}
         };
@@ -196,6 +205,30 @@ export function installPerformanceMonitor(root = window, options = {}) {
   function listenFrameLoads(){
     const loaded=e=>{if(e.target?.tagName==='IFRAME')hookFrame(e.target);};
     doc.addEventListener('load',loaded,true);cleanups.push(()=>doc.removeEventListener('load',loaded,true));
+  }
+  const scriptSamples = new Map();
+  function scriptResource(e) {
+    if (e.initiatorType !== 'script') return;
+    const path = pathOf(e.name), bytes = e.decodedBodySize || 0;
+    if (scriptSamples.size >= 200 || scriptSamples.get(path) === bytes) return;
+    scriptSamples.set(path, bytes);
+    record('script_resource', {path,decoded_bytes:bytes,encoded_bytes:e.encodedBodySize || 0},e.startTime);
+  }
+  for (const entry of (root.performance.getEntriesByType?.('resource') || []).slice(-200)) scriptResource(entry);
+  const idbProto = root.IDBObjectStore?.prototype, originalGet = idbProto?.get;
+  if (originalGet) {
+    const wrappedGet = function (...args) {
+      const start = clock(), operation = current?.id || null;
+      const group = this.transaction.db.name === 'SillyTavern_ChatCompletions' ? 'token-cache' : 'other';
+      const request = originalGet.apply(this,args);
+      request.addEventListener('success',()=>{
+        const elapsed = clock()-start;
+        if (elapsed >= 100) record('indexeddb_read',{database:group,duration_ms:stamp(elapsed)},start,operation);
+      },{once:true});
+      return request;
+    };
+    idbProto.get = wrappedGet;
+    cleanups.push(()=>{if(idbProto.get===wrappedGet)idbProto.get=originalGet;});
   }
   const supported = {
     longtask: observe('longtask', e => {
@@ -225,6 +258,7 @@ export function installPerformanceMonitor(root = window, options = {}) {
       e.startTime, operationAt(e.startTime));
     }),
     resource: observe('resource', e => {
+      scriptResource(e);
       if (e.duration < 500) return;
       const valid = e.requestStart > 0 && e.responseStart >= e.requestStart &&
         e.responseEnd >= e.responseStart && e.responseEnd - e.requestStart <= e.duration + 2;
@@ -412,7 +446,7 @@ export function installPerformanceMonitor(root = window, options = {}) {
     }
   }, 2000);
   const api = {
-    version: '1.0.2',
+    version: '1.0.3',
     status: () => ({ enabled, session, queued: queue.length, dropped, storageError, lastLag, capabilities: supported }),
     setEnabled(on) {
       if (on) enabled = true;

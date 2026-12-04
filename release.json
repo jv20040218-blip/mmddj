@@ -109,7 +109,7 @@
   },
   "released": true,
   "monitoring": {
-    "version": "1.0.2",
+    "version": "1.0.3",
     "entry": "extensions/ark-performance-monitor/index.js",
     "enabled_by_default": true,
     "retention_hours": 48,
@@ -129,7 +129,10 @@
     "group_save_queue": true,
     "settings_notifications_once_per_write": true,
     "queued_save_read_epoch_guard": true,
-    "saved_settings_snapshot_matches_transport": true
+    "saved_settings_snapshot_matches_transport": true,
+    "bounded_worker_token_cache": true,
+    "endpoint_timing_headers": true,
+    "save_failure_category_headers": true
   },
   "tablet_client": {
     "version": "0.11.0",
@@ -154,5 +157,6 @@
     "shared_immutable_snapshot": true,
     "native_export_embedded_snapshot": true,
     "installer": "maintenance/install_snapshot_performance_20261204.py"
-  }
+  },
+  "remaining_performance_installer": "maintenance/install_remaining_performance_20261204.py"
 }

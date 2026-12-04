@@ -34,13 +34,14 @@
       "guard": false
     },
     "release.json": {
-      "sha256": "ab91c133c0445a6b8a27d6274a450beda629a8e4fc12e53428b2871d4309aebc",
+      "sha256": "8635576eae4396d0ed703d2952a4bcdc8ef8c87224ca5403fd1e8b226b25684f",
       "before": [
         "b498a9885d88af310a21842f03f6366f04bc5ba90049b156f510906a85af4c1b",
         "f792fb0599eba291c74a578112356153378a5897c92c73a5e483ca4d0c779aa2",
         "aa89b6c80c8a7d6cce7829790c88abda72b116d7a69e8ea96cbb12fcc7ca8ce8",
         "860b7f692da9b0ea01a8da958ac2d1ea060c0ecfb0c486e1c74a9a6aa1f295ed",
-        "bf792ff0046508c72ab3200651e4b5a921bef22f27dbcd0e2f9012c80325ab98"
+        "bf792ff0046508c72ab3200651e4b5a921bef22f27dbcd0e2f9012c80325ab98",
+        "ab91c133c0445a6b8a27d6274a450beda629a8e4fc12e53428b2871d4309aebc"
       ],
       "guard": true
     },
