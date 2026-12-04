@@ -9,5 +9,6 @@
   "version": "1.9.7",
   "homePage": "",
   "auto_update": false,
-  "ark_voice_reference_version": "1.0.1"
+  "ark_voice_reference_version": "1.0.1",
+  "ark_voice_reference_enabled": false
 }
