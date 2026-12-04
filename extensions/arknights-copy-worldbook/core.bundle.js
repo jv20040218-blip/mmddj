@@ -14,6 +14,164 @@ function require(spec) {
   throw new Error('arknights-copy-worldbook: missing module ' + spec);
 }
 
+// ---- core/hash ----
+(function(){
+var module={exports:{}};var exports=module.exports;
+'use strict';
+
+// Portable, deterministic digest. Node uses real SHA-256; browsers without
+// a sync SubtleCrypto fall back to the same algorithm via a compact
+// implementation so compiled hashes stay comparable across host and tests.
+
+function nodeSha256(text) {
+  try {
+    if (typeof require === 'function') {
+      return require('crypto').createHash('sha256').update(String(text), 'utf8').digest('hex');
+    }
+  } catch (_) {}
+  return null;
+}
+
+// Compact SHA-256 (public domain style implementation) for non-Node hosts.
+function fallbackSha256(message) {
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+  const bytes = [];
+  const raw = unescape(encodeURIComponent(String(message)));
+  for (let i = 0; i < raw.length; i++) bytes.push(raw.charCodeAt(i) & 0xff);
+  const bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while ((bytes.length % 64) !== 56) bytes.push(0);
+  const hi = Math.floor(bitLen / 0x100000000);
+  const lo = bitLen >>> 0;
+  bytes.push((hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff,
+    (lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff);
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const w = new Array(64);
+  for (let i = 0; i < bytes.length; i += 64) {
+    for (let t = 0; t < 16; t++) {
+      const j = i + t * 4;
+      w[t] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
+    }
+    for (let t = 16; t < 64; t++) {
+      const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+      const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let t = 0; t < 64; t++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+  return [h0, h1, h2, h3, h4, h5, h6, h7].map(v => ('00000000' + v.toString(16)).slice(-8)).join('');
+}
+
+function sha256(text) {
+  return nodeSha256(text) || fallbackSha256(text);
+}
+
+function stableStringify(value) {
+  if (value == null) return 'null';
+  if (typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+  const keys = Object.keys(value).sort();
+  return '{' + keys.map(k => JSON.stringify(k) + ':' + stableStringify(value[k])).join(',') + '}';
+}
+
+function hashContent(content) {
+  return sha256(String(content == null ? '' : content));
+}
+
+function canonicalizeEntries(entries) {
+  const list = Array.isArray(entries) ? entries.slice() : [];
+  list.sort((a, b) => {
+    const au = Number(a && (a.uid != null ? a.uid : a.id));
+    const bu = Number(b && (b.uid != null ? b.uid : b.id));
+    if (Number.isFinite(au) && Number.isFinite(bu) && au !== bu) return au - bu;
+    return String((a && (a.comment || a.name)) || '').localeCompare(String((b && (b.comment || b.name)) || ''));
+  });
+  return list.map(e => e);
+}
+
+function hashEntries(entries) {
+  return sha256(stableStringify(canonicalizeEntries(entries)));
+}
+
+const api = { sha256, stableStringify, hashContent, hashEntries, canonicalizeEntries };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_HASH__ = api;
+
+__cwb_modules["core/hash"]=module.exports;
+__cwb_modules["hash"]=module.exports;
+})();
+// ---- core/snapshot_store ----
+(function(){
+var module={exports:{}};var exports=module.exports;
+'use strict';
+const {sha256} = require('./hash');
+const UID = 2147482999;
+const COMMENT = 'ARK::ChatLore::BookSnapshot::v1';
+const PREFIX = 'ARK-BookSnapshot-';
+async function decode(book, digest, hash = sha256) {
+  const row = book?.entries?.[UID];
+  if (!row || row.comment !== COMMENT || row.disable !== true || await hash(row.content) !== digest)
+    throw Error('主书快照缺失或校验失败，请保留原存档后恢复快照');
+  return JSON.parse(row.content);
+}
+function createStore(io) {
+  const saved = new Map(), loaded = new Map();
+  return {
+    async load(pin) {
+      if (!pin?.snapshot_sha256) return pin;
+      const digest = pin.snapshot_sha256;
+      if (!/^[a-f0-9]{64}$/.test(digest)) throw Error('主书快照编号异常');
+      if (!loaded.has(digest)) loaded.set(digest, await decode(await io.read(PREFIX + digest), digest, io.digest));
+      const restored = {...loaded.get(digest), switches:pin.switches || {}};
+      saved.set(restored, digest);
+      return restored;
+    },
+    async save(pin) {
+      // Switches belong to the chat. The immutable prose can be shared.
+      const {switches, ...base} = pin;
+      if (!saved.has(pin)) {
+        const content = JSON.stringify(base), digest = await (io.digest || sha256)(content), name = PREFIX + digest;
+        const existing = await io.read(name);
+        if (existing?.entries?.[UID]) await decode(existing, digest, io.digest);
+        else {
+          const book = {entries:{[UID]:{uid:UID,comment:COMMENT,key:[],keysecondary:[],disable:true,constant:false,content}},ark_snapshot_sha256:digest};
+          await io.write(name, book);
+          await decode(await io.read(name), digest, io.digest);
+        }
+        saved.set(pin, digest);
+      }
+      return {snapshot_sha256:saved.get(pin), switches:switches || {}};
+    }
+  };
+}
+module.exports = {createStore,decode,UID,COMMENT,PREFIX};
+
+__cwb_modules["core/snapshot_store"]=module.exports;
+__cwb_modules["snapshot_store"]=module.exports;
+})();
 // ---- core/book_snapshot ----
 (function(){
 var module={exports:{}};var exports=module.exports;
@@ -289,115 +447,6 @@ if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_SCHEMA__ = api;
 
 __cwb_modules["core/schema"]=module.exports;
 __cwb_modules["schema"]=module.exports;
-})();
-// ---- core/hash ----
-(function(){
-var module={exports:{}};var exports=module.exports;
-'use strict';
-
-// Portable, deterministic digest. Node uses real SHA-256; browsers without
-// a sync SubtleCrypto fall back to the same algorithm via a compact
-// implementation so compiled hashes stay comparable across host and tests.
-
-function nodeSha256(text) {
-  try {
-    if (typeof require === 'function') {
-      return require('crypto').createHash('sha256').update(String(text), 'utf8').digest('hex');
-    }
-  } catch (_) {}
-  return null;
-}
-
-// Compact SHA-256 (public domain style implementation) for non-Node hosts.
-function fallbackSha256(message) {
-  const K = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-  ];
-  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
-  const bytes = [];
-  const raw = unescape(encodeURIComponent(String(message)));
-  for (let i = 0; i < raw.length; i++) bytes.push(raw.charCodeAt(i) & 0xff);
-  const bitLen = bytes.length * 8;
-  bytes.push(0x80);
-  while ((bytes.length % 64) !== 56) bytes.push(0);
-  const hi = Math.floor(bitLen / 0x100000000);
-  const lo = bitLen >>> 0;
-  bytes.push((hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff,
-    (lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff);
-  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
-  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
-  const w = new Array(64);
-  for (let i = 0; i < bytes.length; i += 64) {
-    for (let t = 0; t < 16; t++) {
-      const j = i + t * 4;
-      w[t] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
-    }
-    for (let t = 16; t < 64; t++) {
-      const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
-      const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
-      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
-    }
-    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
-    for (let t = 0; t < 64; t++) {
-      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-      const ch = (e & f) ^ (~e & g);
-      const temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
-      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-      const maj = (a & b) ^ (a & c) ^ (b & c);
-      const temp2 = (S0 + maj) >>> 0;
-      h = g; g = f; f = e; e = (d + temp1) >>> 0;
-      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
-    }
-    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
-  }
-  return [h0, h1, h2, h3, h4, h5, h6, h7].map(v => ('00000000' + v.toString(16)).slice(-8)).join('');
-}
-
-function sha256(text) {
-  return nodeSha256(text) || fallbackSha256(text);
-}
-
-function stableStringify(value) {
-  if (value == null) return 'null';
-  if (typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
-  const keys = Object.keys(value).sort();
-  return '{' + keys.map(k => JSON.stringify(k) + ':' + stableStringify(value[k])).join(',') + '}';
-}
-
-function hashContent(content) {
-  return sha256(String(content == null ? '' : content));
-}
-
-function canonicalizeEntries(entries) {
-  const list = Array.isArray(entries) ? entries.slice() : [];
-  list.sort((a, b) => {
-    const au = Number(a && (a.uid != null ? a.uid : a.id));
-    const bu = Number(b && (b.uid != null ? b.uid : b.id));
-    if (Number.isFinite(au) && Number.isFinite(bu) && au !== bu) return au - bu;
-    return String((a && (a.comment || a.name)) || '').localeCompare(String((b && (b.comment || b.name)) || ''));
-  });
-  return list.map(e => e);
-}
-
-function hashEntries(entries) {
-  return sha256(stableStringify(canonicalizeEntries(entries)));
-}
-
-const api = { sha256, stableStringify, hashContent, hashEntries, canonicalizeEntries };
-if (typeof module !== 'undefined' && module.exports) module.exports = api;
-if (typeof globalThis !== 'undefined') globalThis.__ARK_CWB_HASH__ = api;
-
-__cwb_modules["core/hash"]=module.exports;
-__cwb_modules["hash"]=module.exports;
 })();
 // ---- core/keys ----
 (function(){
@@ -5695,6 +5744,7 @@ var module={exports:{}};var exports=module.exports;
 'use strict';
 // The synchronous core uses a hydrated cache; only flush() acknowledges a native save.
 const Snapshot = require('./book_snapshot');
+const SnapshotStore = require('./snapshot_store');
 const PIN_UID = 2147482999, PIN_COMMENT = 'ARK::ChatLore::BookSnapshot::v1';
 const META_UID = 2147483000;
 const META_COMMENT = 'ARK::ChatLore::Sidecar::v2';
@@ -5745,17 +5795,29 @@ function createNativeHost(root, options) {
   async function post(endpoint, body) {
     const headers = context().getRequestHeaders?.();
     if (!headers) throw Error('missing_native_request_headers');
-    const response = await root.fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), cache: 'no-store' });
+    const response = await root.fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), cache: 'no-store', arkWorldName:body.name, arkCompactSnapshot:true });
     if (!response.ok) throw Error('native_http_' + response.status);
     return response.json();
   }
   const io = o.io || {
+    async digest(content) {
+      if (!root.Worker) return require('./hash').sha256(content);
+      const base = root.__ARK_CWB_BASE__ || '/scripts/extensions/third-party/arknights-copy-worldbook/';
+      const url = new URL('hash.worker.js?v=1.0.16', new URL(base, root.location.href));
+      return new Promise((resolve,reject) => {
+        const worker = new root.Worker(url.href);
+        worker.onmessage = e => {worker.terminate();resolve(e.data);};
+        worker.onerror = () => {worker.terminate();reject(Error('快照校验线程无法启动，请刷新后重试'));};
+        worker.postMessage(content);
+      });
+    },
     async read(name) { const staged=root.__ARK_TABLET_SYNC__?.readStaged(name); return staged || post('/api/worldinfo/get', { name }); },
     async write(name, data) {
       if (root.__ARK_TABLET_SYNC__ && await root.__ARK_TABLET_SYNC__.stageBook(name, data)) return;
       await post('/api/worldinfo/edit', { name, data });
       const wi = await import('/scripts/world-info.js');
-      wi.worldInfoCache?.delete(name); await wi.updateWorldInfoList();
+      wi.worldInfoCache?.delete(name);
+      if (!serializedBooks.has(name) && !name.startsWith(SnapshotStore.PREFIX)) await wi.updateWorldInfoList();
     },
     async live(name) { return post('/api/worldinfo/get', {name}); },
     async baseline() {
@@ -5765,6 +5827,7 @@ function createNativeHost(root, options) {
     },
     async saveChat() { const result = await context().saveChat?.(); if (result === false) throw Error('native_chat_save_rejected'); }
   };
+  const snapshotStore = SnapshotStore.createStore(io);
   function rows(book) { return Object.values(book?.entries || {}).map(e => ({ ...e, name: e.comment || e.name, keys: e.key || e.keys || [], enabled: !e.disable })); }
   async function prepare(chat) {
     const id = identity(); if (String(chat) !== id.chat || !id.chat || !id.avatar) throw Error('no_current_chat');
@@ -5787,16 +5850,17 @@ function createNativeHost(root, options) {
       books.set(ptr.book, rows(raw).filter(e => e.comment !== META_COMMENT && e.comment !== PIN_COMMENT));
       const rec = Object.values(raw.entries || {}).find(e => e.comment === META_COMMENT);
       const pinned = raw.entries?.[PIN_UID];
-      if (pinned?.comment === PIN_COMMENT) pins.set(key,JSON.parse(pinned.content));
+      if (pinned?.comment === PIN_COMMENT) pins.set(key,await snapshotStore.load(JSON.parse(pinned.content)));
       if (pinned && pinned.comment !== PIN_COMMENT) throw Error('专属世界书保留编号冲突');
       if (rec) stores.set(key, JSON.parse(rec.content));
     }
+    if (identity().key !== key) throw Error('chat_changed_during_prepare');
     selectView(pins.get(key));
     pointers.set(key, ptr); hydrated = key;
     return { ...ptr };
   }
   function schedule(chat) { const id = check(chat); dirty.set(id.key, { ...capture(chat), version: ++revision }); }
-  function nativeBook(ticket) {
+  function nativeBook(ticket, compactPin) {
     const ptr = pointers.get(ticket.key), entries = {};
     for (const e of books.get(ptr.book) || []) {
       const uid = Number(e.uid); if (!Number.isInteger(uid) || uid === META_UID || entries[uid]) throw Error('invalid_clone_uid');
@@ -5809,18 +5873,22 @@ function createNativeHost(root, options) {
     if (pins.has(ticket.key)) {
       if (entries[PIN_UID]) throw Error('专属世界书保留编号冲突');
       entries[PIN_UID] = {uid:PIN_UID,comment:PIN_COMMENT,key:[],keysecondary:[],disable:true,constant:false,
-        content:JSON.stringify(pins.get(ticket.key)),order:0,position:0};
+        content:JSON.stringify(compactPin),order:0,position:0};
     }
     return { entries, ark_chat_scope: ticket.key, ark_schema: 2 };
   }
   async function flush() {
-    const pending = [...dirty.values()].filter(t => t.key === identity().key);
     const task = tail.catch(() => {}).then(async () => {
+      const pending = [...dirty.values()].filter(t => t.key === identity().key);
       for (const ticket of pending) {
         if (!isCurrent(ticket)) throw Error('chat_changed_before_commit');
         const ptr = pointers.get(ticket.key);
         if (!ptr?.book || !/^ARK-ChatLore-/.test(ptr.book) || ptr.book === baselineName) throw Error('refusing_base_write');
-        const book = nativeBook(ticket), serialized=JSON.stringify(book);
+        const pin = pins.get(ticket.key);
+        const compactPin = !pin ? null : (o.io || root.__ARK_WORLD_REVISIONS__?.snapshotSupport) ? await snapshotStore.save(pin) : pin;
+        if (pin !== pins.get(ticket.key)) throw Error('snapshot_changed_during_commit');
+        if (!isCurrent(ticket)) throw Error('chat_changed_before_commit');
+        const book = nativeBook(ticket, compactPin), serialized=JSON.stringify(book);
         if(serializedBooks.get(ptr.book)!==serialized){
           await io.write(ptr.book, book);
           const readback = await io.read(ptr.book);

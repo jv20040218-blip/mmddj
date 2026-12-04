@@ -38,7 +38,7 @@ test('outbound memory rules require a visible affinity row and the matching hidd
  assert(envelope.chat.some(m=>m.content.includes('【独立角色记忆名单】')));
 });
 test('one independent chat book, pinned complete published content including custom characters and places',async()=>{
- const f=fixture();await Promise.all([f.m.openCurrent('A'),f.m.openCurrent('A')]);assert.equal(f.books.size,1);assert.equal(f.reads(),1);
+ const f=fixture();await Promise.all([f.m.openCurrent('A'),f.m.openCurrent('A')]);assert.equal([...f.books.keys()].filter(n=>n.startsWith('ARK-ChatLore-')).length,1);assert.equal(f.reads(),1);
  assert(f.m.listCharacters().characters.some(a=>a.name==='爱理'));assert(!f.m.listCharacters().characters.some(a=>a.name.includes('村镇')));
  f.live.entries[4]=row(4,'[角色]:忒提斯','新人物');f.live.entries[3].content='新的地形';
  const reopened=f.session();await reopened.m.openCurrent('A');assert.equal(f.reads(),1);

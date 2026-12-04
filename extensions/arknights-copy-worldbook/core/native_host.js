@@ -1,6 +1,7 @@
 'use strict';
 // The synchronous core uses a hydrated cache; only flush() acknowledges a native save.
 const Snapshot = require('./book_snapshot');
+const SnapshotStore = require('./snapshot_store');
 const PIN_UID = 2147482999, PIN_COMMENT = 'ARK::ChatLore::BookSnapshot::v1';
 const META_UID = 2147483000;
 const META_COMMENT = 'ARK::ChatLore::Sidecar::v2';
@@ -51,17 +52,29 @@ function createNativeHost(root, options) {
   async function post(endpoint, body) {
     const headers = context().getRequestHeaders?.();
     if (!headers) throw Error('missing_native_request_headers');
-    const response = await root.fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), cache: 'no-store' });
+    const response = await root.fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), cache: 'no-store', arkWorldName:body.name, arkCompactSnapshot:true });
     if (!response.ok) throw Error('native_http_' + response.status);
     return response.json();
   }
   const io = o.io || {
+    async digest(content) {
+      if (!root.Worker) return require('./hash').sha256(content);
+      const base = root.__ARK_CWB_BASE__ || '/scripts/extensions/third-party/arknights-copy-worldbook/';
+      const url = new URL('hash.worker.js?v=1.0.16', new URL(base, root.location.href));
+      return new Promise((resolve,reject) => {
+        const worker = new root.Worker(url.href);
+        worker.onmessage = e => {worker.terminate();resolve(e.data);};
+        worker.onerror = () => {worker.terminate();reject(Error('快照校验线程无法启动，请刷新后重试'));};
+        worker.postMessage(content);
+      });
+    },
     async read(name) { const staged=root.__ARK_TABLET_SYNC__?.readStaged(name); return staged || post('/api/worldinfo/get', { name }); },
     async write(name, data) {
       if (root.__ARK_TABLET_SYNC__ && await root.__ARK_TABLET_SYNC__.stageBook(name, data)) return;
       await post('/api/worldinfo/edit', { name, data });
       const wi = await import('/scripts/world-info.js');
-      wi.worldInfoCache?.delete(name); await wi.updateWorldInfoList();
+      wi.worldInfoCache?.delete(name);
+      if (!serializedBooks.has(name) && !name.startsWith(SnapshotStore.PREFIX)) await wi.updateWorldInfoList();
     },
     async live(name) { return post('/api/worldinfo/get', {name}); },
     async baseline() {
@@ -71,6 +84,7 @@ function createNativeHost(root, options) {
     },
     async saveChat() { const result = await context().saveChat?.(); if (result === false) throw Error('native_chat_save_rejected'); }
   };
+  const snapshotStore = SnapshotStore.createStore(io);
   function rows(book) { return Object.values(book?.entries || {}).map(e => ({ ...e, name: e.comment || e.name, keys: e.key || e.keys || [], enabled: !e.disable })); }
   async function prepare(chat) {
     const id = identity(); if (String(chat) !== id.chat || !id.chat || !id.avatar) throw Error('no_current_chat');
@@ -93,16 +107,17 @@ function createNativeHost(root, options) {
       books.set(ptr.book, rows(raw).filter(e => e.comment !== META_COMMENT && e.comment !== PIN_COMMENT));
       const rec = Object.values(raw.entries || {}).find(e => e.comment === META_COMMENT);
       const pinned = raw.entries?.[PIN_UID];
-      if (pinned?.comment === PIN_COMMENT) pins.set(key,JSON.parse(pinned.content));
+      if (pinned?.comment === PIN_COMMENT) pins.set(key,await snapshotStore.load(JSON.parse(pinned.content)));
       if (pinned && pinned.comment !== PIN_COMMENT) throw Error('专属世界书保留编号冲突');
       if (rec) stores.set(key, JSON.parse(rec.content));
     }
+    if (identity().key !== key) throw Error('chat_changed_during_prepare');
     selectView(pins.get(key));
     pointers.set(key, ptr); hydrated = key;
     return { ...ptr };
   }
   function schedule(chat) { const id = check(chat); dirty.set(id.key, { ...capture(chat), version: ++revision }); }
-  function nativeBook(ticket) {
+  function nativeBook(ticket, compactPin) {
     const ptr = pointers.get(ticket.key), entries = {};
     for (const e of books.get(ptr.book) || []) {
       const uid = Number(e.uid); if (!Number.isInteger(uid) || uid === META_UID || entries[uid]) throw Error('invalid_clone_uid');
@@ -115,18 +130,22 @@ function createNativeHost(root, options) {
     if (pins.has(ticket.key)) {
       if (entries[PIN_UID]) throw Error('专属世界书保留编号冲突');
       entries[PIN_UID] = {uid:PIN_UID,comment:PIN_COMMENT,key:[],keysecondary:[],disable:true,constant:false,
-        content:JSON.stringify(pins.get(ticket.key)),order:0,position:0};
+        content:JSON.stringify(compactPin),order:0,position:0};
     }
     return { entries, ark_chat_scope: ticket.key, ark_schema: 2 };
   }
   async function flush() {
-    const pending = [...dirty.values()].filter(t => t.key === identity().key);
     const task = tail.catch(() => {}).then(async () => {
+      const pending = [...dirty.values()].filter(t => t.key === identity().key);
       for (const ticket of pending) {
         if (!isCurrent(ticket)) throw Error('chat_changed_before_commit');
         const ptr = pointers.get(ticket.key);
         if (!ptr?.book || !/^ARK-ChatLore-/.test(ptr.book) || ptr.book === baselineName) throw Error('refusing_base_write');
-        const book = nativeBook(ticket), serialized=JSON.stringify(book);
+        const pin = pins.get(ticket.key);
+        const compactPin = !pin ? null : (o.io || root.__ARK_WORLD_REVISIONS__?.snapshotSupport) ? await snapshotStore.save(pin) : pin;
+        if (pin !== pins.get(ticket.key)) throw Error('snapshot_changed_during_commit');
+        if (!isCurrent(ticket)) throw Error('chat_changed_before_commit');
+        const book = nativeBook(ticket, compactPin), serialized=JSON.stringify(book);
         if(serializedBooks.get(ptr.book)!==serialized){
           await io.write(ptr.book, book);
           const readback = await io.read(ptr.book);

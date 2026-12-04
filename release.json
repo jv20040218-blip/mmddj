@@ -148,5 +148,11 @@
     "max_characters": 8,
     "preset_marker": "<ark_voice_plugin v=\"1\"/>",
     "enabled": false
+  },
+  "snapshot_performance": {
+    "memory_extension": "1.0.16",
+    "shared_immutable_snapshot": true,
+    "native_export_embedded_snapshot": true,
+    "installer": "maintenance/install_snapshot_performance_20261204.py"
   }
 }

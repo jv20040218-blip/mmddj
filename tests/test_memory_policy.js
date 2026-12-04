@@ -9,7 +9,7 @@ function fixture(){
  const baseline={entries:{1:{uid:1,comment:'[角色]:奥尔佳',content:'奥尔佳的官方资料',key:['奥尔佳'],disable:false},2:{uid:2,comment:'[角色]:奥尔佳（学生）',content:'学生形态资料',key:['奥尔佳'],disable:true}}};
  const chat=[{is_user:true,mes:'公爵委托诺亚担任奥尔佳的私人护卫。'},{is_user:false,mes:'奥尔佳接过蜂蜜热茶。'}];
  const root={SillyTavern:{getContext:()=>({characters:[{avatar:'ark.png',data:{extensions:{world:'BASE'}}}],characterId:0,getCurrentChatId:()=>current,chatMetadata:meta[current],chat:current==='A'?chat:[]})}};
- const io={baseline:async()=>clone(baseline),read:async n=>clone(db.get(n)),write:async(n,d)=>db.set(n,clone(d)),saveChat:async()=>{}};
+ const io={baseline:async()=>clone(baseline),read:async n=>clone(db.get(n)||{entries:{}}),write:async(n,d)=>db.set(n,clone(d)),saveChat:async()=>{}};
  const host=createNativeHost(root,{io}),plugin=F.createCopyWorldbookPlugin(host),manager=createManager(plugin,host);
  manager.setData({data_version:'test',actors:{actors:[{actor_id:'olga',canonical_name:'奥尔佳',states:[{entry_id:1,label:'本格'},{entry_id:2,label:'学生'}]}]},routes:{routes:[]}});
  return{host,plugin,manager,baseline,db,meta,setCurrent:x=>current=x};

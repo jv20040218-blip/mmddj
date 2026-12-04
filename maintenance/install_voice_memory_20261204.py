@@ -69,11 +69,11 @@ def install(target):
         pending[destination] = data
     cwb = user / 'extensions/arknights-copy-worldbook'
     assert cwb.is_dir(), 'Existing memory extension missing'
-    for name in ('index.js', 'core.bundle.js', 'manifest.json'):
+    for name in ('index.js', 'core.bundle.js', 'manifest.json', 'hash.worker.js'):
         relative = 'extensions/arknights-copy-worldbook/' + name
         data = pending[extension / relative]
-        current = (cwb / name).read_bytes()
-        assert digest(current) in set(manifest['files'][relative]['before']) | {digest(data)}, 'Live memory extension changed: ' + name
+        current = (cwb / name).read_bytes() if (cwb / name).exists() else None
+        assert (current is None and name == 'hash.worker.js') or (current is not None and digest(current) in set(manifest['files'][relative]['before']) | {digest(data)}), 'Live memory extension changed: ' + name
         pending[cwb / name] = data
     pending[card] = patch_card(card.read_bytes(), runtime)
     originals = {path: path.read_bytes() if path.exists() else None for path in pending}
