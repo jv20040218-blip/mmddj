@@ -254,7 +254,7 @@ function createManager(plugin, host) {
       return {...result,stamp:details.stamp};
     },
     async enable() { const chat=host.chatId();await host.prepare(chat);plugin.enableCloneMode(chat);await host.flush();return manager.currentSave(); },
-    async createIndependent(name, content) {
+    async createIndependent(name, content, selectedFormId) {
       name=String(name||'').trim();
       if(!name)throw Error('请填写角色姓名');
       const chat=host.chatId();
@@ -269,7 +269,9 @@ function createManager(plugin, host) {
       const id=existing?.[0]||actor?.actor_id||'manual_'+Array.from(name).map(c=>c.codePointAt(0).toString(16)).join('_');
       const rec=store.characters[id];
       const all=[...(actor?.forms||[]),...(actor?.chapter_entries||[]),...Object.values(rec?.forms||{})];
-      const seed=rec?.forms?.[rec?.selection?.primary]||actor?.native_forms?.find(f=>f.enabled)||actor?.default_form||all[0];
+      const selected=selectedFormId==null?null:all.find(f=>String(f.form_id)===String(selectedFormId));
+      if(selectedFormId!=null&&!selected)throw Error('选择的形态已不存在，请重新选择');
+      const seed=selected||rec?.forms?.[rec?.selection?.primary]||actor?.native_forms?.find(f=>f.enabled)||actor?.default_form||all[0];
       const text=String(content||'').trim()||seed?.content;
       if(!text)throw Error('没有现成资料，请手动填写角色资料；不会自动编造');
       const result=plugin.createIndependentMemory(chat,{character_id:id,canonical_name:name,aliases:actor?.aliases||[name]},

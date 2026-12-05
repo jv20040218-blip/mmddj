@@ -201,10 +201,10 @@ function createStoryAdapter(opts) {
     if (!tokenValid(t) || t.routeId !== state.active_route?.route_id || !host.g.setChatMessages) return;
     const message = readMessage(-1);
     if (!message || message.role !== 'assistant' || !Number.isInteger(Number(message.message_id))) return;
-    if (String(message.message_id) === String(t.lastMessageId) && !['regenerate', 'swipe'].includes(t.generationType)) return;
+    if (String(message.message_id) === String(t.lastMessageId) && !['regenerate', 'swipe', 'continue'].includes(t.generationType)) return;
     const before = messageText(message);
     if (typeof before !== 'string') return;
-    const after = Protocol.repairDialogueParagraphs(before);
+    const after = Protocol.limitCurrentStatus(Protocol.repairDialogueParagraphs(before));
     if (after === before) return;
     const key = String(message.message_id), guard = loadedChatId + ':' + key + ':' + message.swipe_id;
     if (formattingMessages.has(guard)) return;
@@ -357,7 +357,7 @@ function createStoryAdapter(opts) {
       '',
       '',
       '# 本轮硬性收尾要求（必须执行，脚本校验）',
-      '先回应玩家最新行动，再结合聊天上下文续演；资料不要求逐字复读，长度服从当前预设和互动需要，台词使用成对引号，不截断句子。正文后输出一行玩家可见状态摘要：> **当前情况**｜时间：...｜当前剧情：...｜下一步剧情：...。必须依据本轮权威值；无日期写“暂无”。',
+      '先回应玩家最新行动，再结合聊天上下文续演；资料不要求逐字复读，长度服从当前预设和互动需要，台词使用成对引号，不截断句子。正文后输出一行玩家可见状态摘要：> **当前情况**｜时间：...｜当前剧情：...｜下一步剧情：...。时间、当前剧情/事件及下一步合计最多100字；只写本轮状态，不累积旧摘要，好感和角色记忆各自另起一行。必须依据本轮权威值；无日期写“暂无”。',
       '可见状态摘要后必须在同一条回复的结尾附上且仅附上一个控制块——无论正文长短，控制块都不可省略。控制块内是合法 JSON（双引号、无注释、无代码围栏），格式如下：',
       '<ark_turn>' + JSON.stringify(example) + '</ark_turn>',
       '上面仅为控制包的最小字段格式，不是正文模板；base_revision 必须是 ' + inj.base_revision + '，route_id 必须是 ' + inj.route_id + '，scene_id 必须是 ' + inj.scene_id + '。elapsed_minutes 按本轮实际经过填写（正常对话可为 0）；事件只在候选内结算。',
@@ -1177,7 +1177,7 @@ function createStoryAdapter(opts) {
               branchId,
               source: 'visible'
             });
-            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('有独立记忆超过30字，已跳过，可在存档条目中手工补记。');
+            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('有独立记忆已按30字保存；原始内容保留在来源记录。');
             if (ingestion && plugin.host?.flush) plugin.host.flush().catch(e=>note('warnings','archive_flush_failed:'+e.message));
           }
         } catch (e) {
@@ -1185,7 +1185,7 @@ function createStoryAdapter(opts) {
         }
         };
         const current=readMessage(-1);
-        if(current?.role==='assistant' && Protocol.repairDialogueParagraphs(messageText(current))!==messageText(current))
+        if(current?.role==='assistant' && Protocol.limitCurrentStatus(Protocol.repairDialogueParagraphs(messageText(current)))!==messageText(current))
           return repairLastDialogue(formatToken).then(ingest);
         return ingest();
       }

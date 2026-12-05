@@ -512,7 +512,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
 ;
 (async function(){
 'use strict';
-globalThis.__ARK_STORY_BUILD__="11d031c62fd9";
+
 globalThis.__ARK_STORY_CONFIG__={"worldbook_name":"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)","rules_entry":"ARK剧情运行规则","card_name":"明日方舟·剧情完整版（1.9.7）","route_guide_count":973,"extension_dir":"ark-story","data_file":"story_runtime.json","sparse_clone_only":true};
 
 const __reg={},__cache={};
@@ -4185,6 +4185,21 @@ function repairDialogueParagraphs(text) {
   });
 }
 
+
+// Bound only the visible status paragraph; never touch narrative, drafts or machine data.
+function limitCurrentStatus(text) {
+  if(typeof text!=='string')return text;
+  return text.split(/(<wave_plan>[\s\S]*?<\/wave_plan>|<ark_draft>[\s\S]*?<\/ark_draft>|<ark_turn>[\s\S]*?<\/ark_turn>|<!--[\s\S]*?-->)/g)
+    .map((part,i)=>i%2?part:part.replace(/(^|\n)[ \t>]*(?:\*\*)?\u5f53\u524d\u60c5\u51b5(?:\*\*)?[\uff1a:\uff5c|]([^\r\n]*)/g,(all,start,body)=>{
+      // Affinity and per-character memory have their own bounds and remain separate.
+      const at=body.search(/[\uff5c|][ \t]*(?:\u597d\u611f|\u89d2\u8272\u8bb0\u5fc6)[\uff5c|]/);
+      const suffix=at<0?'':body.slice(at).replace(/^[\uff5c|]\s*/,'');
+      const status='\u5f53\u524d\u60c5\u51b5\uff1a'+(at<0?body:body.slice(0,at)).replace(/\*\*/g,'').trim();
+      const chars=Array.from(status);
+      return start+(chars.length>100?chars.slice(0,99).join('')+'\u2026':status)+(suffix?'\n'+suffix:'');
+    })).join('');
+}
+
 function extractTurnBlock(text) {
   if (typeof text !== 'string') return { found: false, json: null, raw: null, cleanText: text || '' };
   const m = text.match(TURN_RE);
@@ -4199,7 +4214,7 @@ function stripTurnBlock(text) { return typeof text === 'string' ? text.replace(T
 // 供宿主导出的显示正则（匹配并隐藏控制块）。
 const DISPLAY_REGEX = { find: '<ark_turn>\\s*[\\s\\S]*?\\s*</ark_turn>', replace: '', flags: 'g', name: 'ARK剧情控制块隐藏' };
 
-const api = { TURN_RE, TURN_RE_G, extractTurnBlock, stripTurnBlock, repairDialogueParagraphs, DISPLAY_REGEX };
+const api = { TURN_RE, TURN_RE_G, extractTurnBlock, stripTurnBlock, repairDialogueParagraphs, limitCurrentStatus, DISPLAY_REGEX };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') { globalThis.__ARK_ADAPTER_PROTOCOL__ = api; }
 
@@ -4600,6 +4615,7 @@ const RULES_CONTENT = `# 剧情模块运行规则（连续角色线 · 时间 ·
 ## 每轮输出
 - 正文结束后、隐藏控制块之前，必须追加一段玩家可见状态摘要，固定格式：
   > **当前情况**｜时间：{当前场景时间或暂无}｜当前剧情：{篇章·角色线·第X/Y幕}｜下一步剧情：{当前完成条件；达成后进入的下一幕或本线收束}
+- 当前情况的时间、当前剧情/事件及下一步合计最多100字，只写本轮状态，不累积历史流水账。好感和角色记忆各自另起一行，不占这100字。
 - 可见状态摘要必须依据本轮注入包和正文实际结果；日期未知写“暂无”，不编造日期。
 - 可见状态摘要后，结尾追加且仅追加一个控制块：<ark_turn>{...}</ark_turn>（JSON，v2）。该块会被脚本解析并从显示中隐藏，不要向玩家解释它。
 - 每次玩家输入只回复一次，不自动连续生成、不刷完章节。
@@ -5206,10 +5222,10 @@ function createStoryAdapter(opts) {
     if (!tokenValid(t) || t.routeId !== state.active_route?.route_id || !host.g.setChatMessages) return;
     const message = readMessage(-1);
     if (!message || message.role !== 'assistant' || !Number.isInteger(Number(message.message_id))) return;
-    if (String(message.message_id) === String(t.lastMessageId) && !['regenerate', 'swipe'].includes(t.generationType)) return;
+    if (String(message.message_id) === String(t.lastMessageId) && !['regenerate', 'swipe', 'continue'].includes(t.generationType)) return;
     const before = messageText(message);
     if (typeof before !== 'string') return;
-    const after = Protocol.repairDialogueParagraphs(before);
+    const after = Protocol.limitCurrentStatus(Protocol.repairDialogueParagraphs(before));
     if (after === before) return;
     const key = String(message.message_id), guard = loadedChatId + ':' + key + ':' + message.swipe_id;
     if (formattingMessages.has(guard)) return;
@@ -5362,7 +5378,7 @@ function createStoryAdapter(opts) {
       '',
       '',
       '# 本轮硬性收尾要求（必须执行，脚本校验）',
-      '先回应玩家最新行动，再结合聊天上下文续演；资料不要求逐字复读，长度服从当前预设和互动需要，台词使用成对引号，不截断句子。正文后输出一行玩家可见状态摘要：> **当前情况**｜时间：...｜当前剧情：...｜下一步剧情：...。必须依据本轮权威值；无日期写“暂无”。',
+      '先回应玩家最新行动，再结合聊天上下文续演；资料不要求逐字复读，长度服从当前预设和互动需要，台词使用成对引号，不截断句子。正文后输出一行玩家可见状态摘要：> **当前情况**｜时间：...｜当前剧情：...｜下一步剧情：...。时间、当前剧情/事件及下一步合计最多100字；只写本轮状态，不累积旧摘要，好感和角色记忆各自另起一行。必须依据本轮权威值；无日期写“暂无”。',
       '可见状态摘要后必须在同一条回复的结尾附上且仅附上一个控制块——无论正文长短，控制块都不可省略。控制块内是合法 JSON（双引号、无注释、无代码围栏），格式如下：',
       '<ark_turn>' + JSON.stringify(example) + '</ark_turn>',
       '上面仅为控制包的最小字段格式，不是正文模板；base_revision 必须是 ' + inj.base_revision + '，route_id 必须是 ' + inj.route_id + '，scene_id 必须是 ' + inj.scene_id + '。elapsed_minutes 按本轮实际经过填写（正常对话可为 0）；事件只在候选内结算。',
@@ -6182,7 +6198,7 @@ function createStoryAdapter(opts) {
               branchId,
               source: 'visible'
             });
-            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('有独立记忆超过30字，已跳过，可在存档条目中手工补记。');
+            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('有独立记忆已按30字保存；原始内容保留在来源记录。');
             if (ingestion && plugin.host?.flush) plugin.host.flush().catch(e=>note('warnings','archive_flush_failed:'+e.message));
           }
         } catch (e) {
@@ -6190,7 +6206,7 @@ function createStoryAdapter(opts) {
         }
         };
         const current=readMessage(-1);
-        if(current?.role==='assistant' && Protocol.repairDialogueParagraphs(messageText(current))!==messageText(current))
+        if(current?.role==='assistant' && Protocol.limitCurrentStatus(Protocol.repairDialogueParagraphs(messageText(current)))!==messageText(current))
           return repairLastDialogue(formatToken).then(ingest);
         return ingest();
       }
@@ -6374,6 +6390,8 @@ function createStoryAdapter(opts) {
 const api = { createStoryAdapter, RULES_ENTRY_NAME, INJECTION_ID };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') { globalThis.__ARK_ADAPTER__ = api; }
+
+
 });
 __def("ui/styles",function(module,exports,require){
 'use strict';
@@ -8064,7 +8082,10 @@ const PANEL_CSS = `
 .ark-cb-empty{padding:16px;color:var(--cb-muted)}
 .ark-cb-error{margin:8px 12px;padding:10px 12px;border-radius:10px;border:1px solid #a34747;background:#2a1717;color:#ffd9d9}
 .ark-cb-ok{margin:8px 12px;padding:10px 12px;border-radius:10px;border:1px solid #2f7a5a;background:#12251d;color:#b8f0d5}
-.ark-cb-actor{display:flex;flex-direction:column;min-height:0;height:100%}
+.ark-cb-modal-layer{position:absolute;inset:0;z-index:10;background:#080d14;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.ark-cb-modal{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--cb-panel);border:2px solid var(--cb-accent);border-radius:14px;padding:20px;color:var(--cb-text)}
+.ark-cb-modal p{line-height:1.7}
+.ark-cb-actor{position:relative;display:flex;flex-direction:column;min-height:0;height:100%}
 .ark-cb-actorbody{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:12px;padding:12px;min-height:0;flex:1 1 auto;overflow:hidden}
 .ark-cb-figure{display:flex;flex-direction:column;gap:8px;min-height:0}
 .ark-cb-figure .ark-cb-big{position:relative;flex:1 1 auto;min-height:180px;border-radius:12px;background:#0c1419;overflow:hidden}
@@ -8074,7 +8095,7 @@ const PANEL_CSS = `
 .ark-cb-tabs button[aria-selected=true]{border-color:var(--cb-accent);color:var(--cb-accent)}
 .ark-cb-pane{overflow:auto;min-height:0;flex:1 1 auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
 .ark-cb-form{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--cb-line);border-radius:10px;background:var(--cb-panel);cursor:pointer;min-height:56px}
-.ark-cb-form[aria-checked=true]{border-color:var(--cb-accent)}
+.ark-cb-form[aria-current=true]{border-color:var(--cb-accent)}
 .ark-cb-form small{color:var(--cb-muted)}
 .ark-cb-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--cb-line);margin-top:8px}
 .ark-cb-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px}
@@ -8215,7 +8236,7 @@ function createCharacterBookPanel(options) {
     box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [
       input,
       h(doc, 'button', { type: 'button', text: '清空', onclick: () => { search = ''; render(); } }),
-      state.createIndependent ? h(doc, 'button', { type: 'button', text: '建立独立角色', onclick: () => { createDraft={name:search||'',content:''};view='create'; render(); } }) : null,
+      state.createIndependent ? h(doc, 'button', { type: 'button', text: '新建角色资料', onclick: () => { createDraft={name:search||'',content:''};view='create'; render(); } }) : null,
       h(doc, 'div', { class: 'ark-cb-chips' }, [
         chip('全部', 'all'), chip('当前剧情', 'story'), chip('已启用', 'enabled'), chip('手动', 'manual')
       ])
@@ -8347,35 +8368,16 @@ function createCharacterBookPanel(options) {
     const figure = h(doc, 'div', { class: 'ark-cb-figure' }, [big, h(doc, 'div', { class: 'ark-cb-kv' }, [
       h(doc, 'dt', { text: '当前形态' }), h(doc, 'dd', { text: actor.current_form || '无' }),
       h(doc, 'dt', { text: '默认形态' }), h(doc, 'dd', { text: actor.default_form || '无' }),
-      h(doc, 'dt', { text: '保护状态' }), h(doc, 'dd', { text: actor.influence || '普通' }),
-      h(doc, 'dt', { text: '切换方式' }), h(doc, 'dd', { text: actor.manual_locked ? '手动锁定' : '自动跟随剧情' })
+      h(doc, 'dt', { text: '保护状态' }), h(doc, 'dd', { text: actor.influence || '普通' })
     ])]);
     if (p.reason === 'variant_not_matched') figure.appendChild(h(doc, 'div', { class: 'ark-cb-note', text: '该形态没有精确立绘，显示的是同角色其它时期素材（仅作占位）。' }));
 
-    const tabs = h(doc, 'div', { class: 'ark-cb-tabs' }, [
-      tabBtn('形态切换', 'forms'), tabBtn('条目开关', 'entries'), tabBtn('档案与保护', 'archive')
-    ]);
     const pane = h(doc, 'div', { class: 'ark-cb-pane' }, []);
-    if (tab === 'forms') renderForms(actor, pane);
-    else if (tab === 'entries') renderEntries(actor, pane);
-    else renderArchive(actor, pane);
-
-    const actions = h(doc, 'div', { class: 'ark-cb-actions' }, []);
-    if (tab === 'forms' && !actor.memory_enabled) {
-      const apply = h(doc, 'button', { type: 'button', text: busy ? '正在写入…' : '应用切换', disabled: !pendingForm || busy });
-      apply.addEventListener('click', () => applyForm(actor));
-      actions.appendChild(apply);
-      if (pendingForm) actions.appendChild(h(doc, 'button', { type: 'button', text: '取消选择', onclick: () => { pendingForm = null; message = null; render(); } }));
-      if (lastSwitch && lastSwitch.actor === actor.name && lastSwitch.snapshot) {
-        actions.appendChild(h(doc, 'button', { type: 'button', text: '回退到 ' + lastSwitch.label, disabled: busy, onclick: () => run(async () => {
-          const r = await state.rollback(lastSwitch.snapshot);
-          if (r && r.ok === false) throw Error(r.error || 'rollback_failed');
-          lastSwitch = null; message = { kind: 'ok', text: '已回退并回读。' };
-        }) }));
-      }
-    }
-    pane.appendChild(actions);
-    box.appendChild(h(doc, 'div', { class: 'ark-cb-actorbody' }, [figure, h(doc, 'div', { class: 'ark-cb-panes' }, [tabs, pane])]));
+    renderForms(actor, pane);
+    box.appendChild(h(doc, 'div', { class: 'ark-cb-actorbody' }, [figure, h(doc, 'div', { class: 'ark-cb-panes' }, [
+      h(doc,'h3',{text:'形态切换'}),pane
+    ])]));
+    if(pendingForm)box.appendChild(renderFormDialog(actor));
     return box;
   }
 
@@ -8390,26 +8392,54 @@ function createCharacterBookPanel(options) {
   }
 
   function renderForms(actor, pane) {
-    if(actor.memory_enabled) {
-      pane.appendChild(h(doc,'div',{class:'ark-cb-note',text:'当前使用本聊天的独立记忆条目。同名原始形态已关闭，不再通过形态切换覆盖；可在“档案与保护”查看已记入内容。'}));
-      return;
-    }
-    pane.appendChild(h(doc, 'div', { class: 'ark-cb-note', text: '选择阶段不写书；只有点「应用切换」才建快照并写入当前聊天副本。' }));
-    const forms = actor.forms || [];
-    if (!forms.length) { pane.appendChild(h(doc, 'div', { class: 'ark-cb-empty', text: '该角色只有当前形态，没有其它可切换条目。' })); return; }
-    for (const form of forms) {
-      const checked = pendingForm ? pendingForm === form.id : String(form.id) === currentFormId(actor);
-      const row = h(doc, 'div', { class: 'ark-cb-form', role: 'radio', 'aria-checked': String(!!checked), tabindex: '0', 'data-form': form.id }, [
-        h(doc, 'div', {}, [
-          h(doc, 'div', { text: form.label + (form.label === actor.current_form ? '（当前）' : pendingForm === form.id ? '（待应用）' : '') }),
-          h(doc, 'small', { text: form.id })
-        ])
-      ]);
-      const pick = () => { pendingForm = form.id === currentFormId(actor) ? null : form.id; message = null; render(); };
-      row.addEventListener('click', pick);
-      row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    pane.appendChild(h(doc,'div',{class:'ark-cb-note',text:actor.memory_enabled
+      ? '当前由本聊天的独立记忆接管。记忆与资料仍在「存档条目」编辑。'
+      : '点击形态查看操作，确认后才切换并保存到当前聊天。'}));
+    for(const form of actor.forms||[]){
+      const current=String(form.id)===currentFormId(actor);
+      const row=h(doc,'button',{type:'button',class:'ark-cb-form','data-form':form.id,
+        'aria-current':String(current),text:form.label+(current?'（当前）':''),
+        disabled:busy,onclick:()=>{if(busy)return;pendingForm=form.id;message=null;render();}});
       pane.appendChild(row);
     }
+    if(!(actor.forms||[]).length)pane.appendChild(h(doc,'div',{class:'ark-cb-empty',text:'暂无可用形态。'}));
+  }
+  function renderFormDialog(actor) {
+    const form=(actor.forms||[]).find(f=>f.id===pendingForm);
+    const overlay=h(doc,'div',{class:'ark-cb-modal-layer'});
+    const cancel=()=>{if(busy)return;pendingForm=null;render();};
+    const box=h(doc,'section',{class:'ark-cb-modal',role:'dialog','aria-modal':'true','aria-label':'确认形态操作'});
+    box.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel();}
+      if(e.key==='Tab'){
+        const items=[...box.querySelectorAll('button:not([disabled])')];
+        const index=items.indexOf(doc.activeElement);
+        if(items.length&&(index<0||(!e.shiftKey&&index===items.length-1)||(e.shiftKey&&index===0))){
+          e.preventDefault();items[e.shiftKey?items.length-1:0].focus();
+        }
+      }
+    });
+    box.appendChild(h(doc,'h3',{text:actor.name+' · '+(form?.label||'形态已不存在')}));
+    box.appendChild(h(doc,'p',{text:actor.memory_enabled
+      ? '该角色已有独立记忆。为保留本档经历，这里不覆盖独立条目；请在「存档条目」修改资料与记忆。'
+      : '是否切换到此形态并保存？也可以以此形态资料创建本聊天的独立记忆。'}));
+    if(message?.kind==='err')box.appendChild(h(doc,'div',{class:'ark-cb-error',role:'alert',text:message.text}));
+    const actions=h(doc,'div',{class:'ark-cb-actions'});
+    if(form&&!actor.memory_enabled){
+      actions.appendChild(h(doc,'button',{type:'button',text:busy?'正在保存…':'确认切换并保存',
+        disabled:busy||String(form.id)===currentFormId(actor),onclick:()=>applyForm(actor)}));
+      if(state.createIndependent)actions.appendChild(h(doc,'button',{type:'button',text:'创建独立记忆并保存',disabled:busy,onclick:()=>run(async()=>{
+        const result=await state.createIndependent(actor.name,undefined,form.id);
+        if(result?.ok===false)throw Error(result.error||result.reason||'创建失败');
+        const refreshed=characters(),now=refreshed.ok&&refreshed.items.find(a=>a.name===actor.name);
+        if(!now?.memory_enabled)throw Error('保存后未读取到独立记忆，请重试');
+        pendingForm=null;message={kind:'ok',text:'已创建本聊天独立记忆，同名原始形态已关闭。'};
+      })}));
+    }
+    actions.appendChild(h(doc,'button',{type:'button',text:'取消',disabled:busy,onclick:cancel}));
+    box.appendChild(actions);overlay.appendChild(box);
+    overlay.addEventListener('click',e=>{if(e.target===overlay)cancel();});
+    return overlay;
   }
 
   function applyForm(actor) {
@@ -8417,72 +8447,14 @@ function createCharacterBookPanel(options) {
     const form = (actor.forms || []).find(f => f.id === pendingForm);
     return run(async () => {
       const before = actor.current_form || '（无）';
-      const snap = state.snapshot ? await state.snapshot('manual_form:' + actor.name) : null;
       const r = await state.selectForm(actor.name, pendingForm);
       if (r && r.ok === false) throw Error(r.error || r.reason || 'switch_failed');
       const after = characters();
       const now = after.ok ? (after.items.find(a => a.name === actor.name) || {}).current_form : null;
       if (!now || now !== (form && form.label)) throw Error('写入后回读不一致：当前仍为 ' + (now || '未知'));
-      lastSwitch = { actor: actor.name, label: before, snapshot: snap && (snap.id || snap.snapshot_id) };
       pendingForm = null;
       message = { kind: 'ok', text: '已切换到「' + now + '」，并回读确认。' };
     });
-  }
-
-  function renderEntries(actor, pane) {
-    pane.appendChild(h(doc, 'div', { class: 'ark-cb-note', text: '只列该角色相关条目；互斥形态不能同时启用，操作走同一事务入口。' }));
-    const entries = actor.entries || (actor.forms || []).map(f => ({ id: f.id, label: f.label, kind: 'form', enabled: f.label === actor.current_form }));
-    if (!entries.length) { pane.appendChild(h(doc, 'div', { class: 'ark-cb-empty', text: '没有可列出的条目。' })); return; }
-    for (const entry of entries) {
-      const isChapter = entry.kind === 'chapter';
-      pane.appendChild(h(doc, 'div', { class: 'ark-cb-form', 'aria-checked': String(!!entry.enabled) }, [
-        h(doc, 'div', { style: 'flex:1 1 auto;min-width:0' }, [
-          h(doc, 'div', { text: entry.label }),
-          h(doc, 'small', { text: (isChapter ? '剧情条目' : '形态条目') + ' · ' + (entry.enabled ? '已启用' : '未启用') + (isChapter ? ' · 由剧情自动开关' : '') })
-        ]),
-        isChapter ? h(doc, 'span', { class: 'ark-cb-tag', text: '受保护' })
-          : h(doc, 'button', { type: 'button', text: actor.memory_enabled ? (entry.enabled ? '当前独立条目' : '独立记忆已接管') : String(entry.id)===currentFormId(actor) ? '当前形态' : '切换到该形态', disabled: actor.memory_enabled || String(entry.id)===currentFormId(actor) || busy, onclick: () => run(async () => {
-              const r = await state.selectForm(actor.name, entry.id);
-              if (r && r.ok === false) throw Error(r.error || r.reason || 'switch_failed');
-              message = { kind: 'ok', text: '已启用「' + entry.label + '」并回读确认。' };
-            }) })
-      ]));
-    }
-    pane.appendChild(h(doc, 'div', { class: 'ark-cb-note', text: '剧情条目按原节点自动启停；有动态档案或独立条目时不会被自动覆盖。' }));
-  }
-
-  function renderArchive(actor, pane) {
-    pane.appendChild(h(doc, 'div', { class: 'ark-cb-kv' }, [
-      h(doc, 'dt', { text: '自动/手动' }), h(doc, 'dd', { text: actor.manual_locked ? '手动锁定（剧情不自动切换）' : '自动（跟随剧情节点）' }),
-      h(doc, 'dt', { text: '动态档案' }), h(doc, 'dd', { text: actor.influence || '普通' })
-    ]));
-    pane.appendChild(h(doc, 'div', { class: 'ark-cb-note', text: '有动态档案或独立条目时，自动剧情不会覆盖经历；人工明确切换沿用现有快照流程。' }));
-    pane.appendChild(h(doc, 'div', { class: 'ark-cb-actions' }, [
-      state.createIndependent ? h(doc, 'button', { type: 'button', text: actor.memory_enabled ? '独立记忆已启用' : '建立独立记忆', disabled: busy || actor.memory_enabled, onclick: () => run(async () => {
-        await state.createIndependent(actor.name);
-        message={kind:'ok',text:'已建立独立记忆并关闭同名原始条目。以后回复会检查该角色的新记忆。'};
-      }) }) : null,
-      h(doc, 'button', { type: 'button', text: actor.memory_enabled ? '独立记忆已保护' : actor.manual_locked ? '取消手动锁定' : '设为手动锁定', disabled: busy || actor.memory_enabled, onclick: () => run(async () => {
-        await state.setManual(actor.name, actor.manual_locked ? false : { locked: true });
-        message = { kind: 'ok', text: actor.manual_locked ? '已取消手动锁定。' : '已设为手动锁定。' };
-      }) }),
-      h(doc, 'button', { type: 'button', text: '创建快照', disabled: busy, onclick: () => run(() => state.snapshot('manual:' + actor.name)) })
-    ]));
-    if (actor.memory_enabled) {
-      pane.appendChild(h(doc,'div',{class:'ark-cb-note',text:'独立记忆只属于当前聊天；原始形态不再参与自动切换。最近记忆楼层：'+(actor.memory_last_message>=0?actor.memory_last_message:'尚未录入')+'。'}));
-      pane.appendChild(h(doc,'pre',{style:'white-space:pre-wrap;overflow-wrap:anywhere',text:JSON.stringify(actor.memory||{},null,2)}));
-    }
-    const cur = state.currentSave ? state.currentSave() : null;
-    if (cur && cur.ok && cur.save && cur.save.snapshots && cur.save.snapshots.length) {
-      const last = cur.save.snapshots[cur.save.snapshots.length - 1];
-      pane.appendChild(h(doc, 'div', { class: 'ark-cb-actions' }, [
-        h(doc, 'button', { type: 'button', text: '回退到 ' + (last.label || last.id), disabled: busy, onclick: () => run(async () => {
-          const r = await state.rollback(last.id);
-          if (r && r.ok === false) throw Error(r.error || 'rollback_failed');
-          message = { kind: 'ok', text: '已回退。' };
-        }) })
-      ]));
-    }
   }
 
   function renderCreate() {
@@ -8513,6 +8485,7 @@ function createCharacterBookPanel(options) {
     }
     while (inner.firstChild) inner.removeChild(inner.firstChild);
     inner.appendChild(view === 'actor' ? renderActor() : view === 'create' ? renderCreate() : renderOverview());
+    inner.querySelector('[role=dialog] button:not([disabled])')?.focus();
   }
 
   return { mount(host) { root = host; render(); return { ok: true }; }, render, getSelected: () => selected, getView: () => view };
@@ -9103,3 +9076,4 @@ for(const [el,item] of __pending){
 __pending.clear();
 
 })();
+globalThis.__ARK_STORY_BUILD__="1b5f87293862";

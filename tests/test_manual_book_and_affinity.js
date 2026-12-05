@@ -76,7 +76,15 @@ test('affinity is scoped, source-based, capped, independent of memory and dedupl
 });
 test('an oversized memory and a valid affinity increment are handled separately; no follow-up AI',async()=>{
  const f=fixture();await f.m.openCurrent('A');const id=(await f.m.createIndependent('爱理')).character_id;
- const r=f.reply(1,[{character_id:id,memory:'字'.repeat(31),affinity_delta:2}]);assert.equal(r.overLimit,1);f.reply(3,[]);
- const d=f.m.memoryDetails(id);assert.equal(d.affinity,2);assert.deepEqual(d.pending,[]);assert.deepEqual(d.rows,[]);
+ const r=f.reply(1,[{character_id:id,memory:'字'.repeat(31),affinity_delta:2}]);assert.equal(r.shortened,1);f.reply(3,[]);
+ const d=f.m.memoryDetails(id);assert.equal(d.affinity,2);assert.deepEqual(d.pending,[]);assert.equal(d.rows.length,1);assert.equal(Array.from(d.rows[0].sections['经历']).length,30);
  assert.match(f.p.independentMemoryPrompt('A'),/生成本次正文.*30字/);assert.equal(f.m.refineShortMemories,undefined);
+});
+
+test('independent creation uses the clicked native form without first switching it',async()=>{
+ const f=fixture();await f.m.openCurrent('A');
+ const actor=f.m.listCharacters().characters.find(a=>a.name==='爱理');
+ const result=await f.m.createIndependent('爱理',undefined,actor.forms[0].id);
+ assert(f.m.memoryDetails(result.character_id).content.includes('初见'));
+ await assert.rejects(f.m.createIndependent('塔露拉',undefined,'nonexistent-form'),/已不存在/);
 });

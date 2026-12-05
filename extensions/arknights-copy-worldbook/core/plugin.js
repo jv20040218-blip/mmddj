@@ -17,6 +17,23 @@ const Influence = (typeof require === 'function' && require('./influence')) || (
 const SummaryIngest = (typeof require === 'function' && require('./summary_ingest')) || (typeof globalThis !== 'undefined' && globalThis.__ARK_CWB_SUMMARY_INGEST__);
 const CharacterActions = (typeof require === 'function' && require('./character_actions')) || (typeof globalThis !== 'undefined' && globalThis.__ARK_CWB_CHARACTER_ACTIONS__);
 
+// Local fallback: generation is asked to write short; a length violation must not discard a valid memory.
+function limitMemoryText(text, max = 30) {
+  const value=String(text??'').trim(), chars=Array.from(value);
+  if(chars.length<=max)return value;
+  const head=chars.slice(0,max-1).join('');
+  return head+'…';
+}
+function limitMemoryPatch(sections) {
+  const out={};let remaining=30;
+  for(const [key,value] of Object.entries(sections)){
+    if(!remaining)break;
+    const short=limitMemoryText(value,remaining);
+    if(short){out[key]=short;remaining-=Array.from(short).length;}
+  }
+  return out;
+}
+
 const STORY_CHAPTER = {
   story_0f447c9b9b: '雪原线',
   story_c579b90d26: '时间啊，向前！',
@@ -210,8 +227,7 @@ function createCopyWorldbookPlugin(host, options) {
   function requireShortMemory(text){
     const value=String(text??'').trim();
     if(!value)throw Error('记忆不能为空');
-    if([...value].length>30)throw Error('每条独立记忆最多30字（含标点）');
-    return value;
+    return limitMemoryText(value);
   }
   async function compressIndependent(details,api) {
     // Compact wire IDs reduce generated tokens while preserving exact persisted source keys.
@@ -1126,7 +1142,8 @@ function createCopyWorldbookPlugin(host, options) {
     });
     const lines=[
       '【独立角色记忆名单】',JSON.stringify(records),
-      '生成本次正文时同时完成记忆提炼。硬限制：每人每轮最多一条，含标点最多30字。输出前自行数清并改短；没有足够确定的短句就不写。正文长度不受影响。可见摘要与隐藏记忆填写同一短句。',
+      '回复底部当前情况只写本轮状态，不累积历史流水账；时间、当前事件和下一步合计最多100字。好感与角色记忆在后面各自另起一行，不算入这100字。',
+      '生成本次正文时同时完成记忆提炼。硬限制：每人每轮最多一条，含标点最多30字。输出前自行数清并改短；只要有确定的新增持久事实就用30字内短句记录，不因篇幅限制漏记。正文长度不受影响。可见摘要与隐藏记忆填写同一短句。',
       '好感表示名单角色对玩家本人当前的好感（0至100），仅供演出参考。仅按本轮已发生的双方互动判断：未互动、客套或没有增进为0，普通积极接触1–2，明确帮助或信任3–4，重大关系推进5。不能因重复描述或开局补录再次加分。不影响角色立场、意愿和既有事实。',
       '在 memory_updates 或 ARK_ARCHIVE_SUMMARY 的对应角色对象中写整数 affinity_delta（0到5）。只增加好感、没有新记忆时可只写 character_id 和 affinity_delta。',
       '名单中本轮实际出场或受到互动影响的角色，在结尾当前情况内各写一行“好感｜姓名：本轮结算值/100（本轮+增量）”。结算值为名单当前好感加本轮0至5点，最多100；没有增进写+0。此行用于玩家查看，持久记录仍以隐藏控制字段为准。未出场角色不列出。',
@@ -1202,7 +1219,7 @@ function createCopyWorldbookPlugin(host, options) {
     const known = new Set(targets.map(t=>t.character_id));
     let changed = 0;
     let appended = 0;
-    let rejected = 0, overLimit = 0;
+    let rejected = 0, overLimit = 0, shortened = 0;
     const scored=new Set(), recorded=new Set();
     const current = host.identity?.();
     const visibleMessage = source==='visible' && current?.chat===chatId && messageId!=null
@@ -1222,7 +1239,7 @@ function createCopyWorldbookPlugin(host, options) {
       const ch = Sidecar.ensureCharacter(store, id);
       if (!ch) { rejected++; continue; }
       if (!ch.dynamic) ch.dynamic = {};
-      const patch = {};
+      let patch = {};
       let touched = false;
       for (const k of ['经历', '人际关系', '特点', '备注']) {
         if (sections[k] != null && String(sections[k]).length) {
@@ -1230,7 +1247,8 @@ function createCopyWorldbookPlugin(host, options) {
           touched = true;
         }
       }
-      if (touched && [...Object.values(patch).join('')].length>30) {overLimit++;rejected++;touched=false;}
+      const originalSections = touched && [...Object.values(patch).join('')].length>30 ? {...patch} : null;
+      if(originalSections) {patch=limitMemoryPatch(patch);shortened++;}
       if (touched && !recorded.has(id)) {
         recorded.add(id);
         ch.memory_base ||= JSON.parse(JSON.stringify(ch.dynamic||{}));
@@ -1252,7 +1270,7 @@ function createCopyWorldbookPlugin(host, options) {
               typeof change.evidence==='string'&&change.evidence.length>=4&&visible.includes(change.evidence))profileChanges.push({from:change.from,to:change.to,evidence:change.evidence});
           }
         }catch(_){}
-        ch.memory_contributions[key]={message_id:messageId,branch_id:branchId,swipe_id:swipeId,sections:patch,profile_changes:profileChanges,active:source!=='visible',pending_refinement:false,
+        ch.memory_contributions[key]={message_id:messageId,branch_id:branchId,swipe_id:swipeId,sections:patch,...(originalSections?{original_sections:originalSections,locally_limited:true}:{}),profile_changes:profileChanges,active:source!=='visible',pending_refinement:false,
           deferred_memory:source==='visible',pending_commit:source==='visible',
           ...(sourceMessage?{source_id:sourceId,source_hash:memorySourceHash(sourceMessage)}:{})};
         // Existing groups remain valid for unchanged sources.
@@ -1289,7 +1307,7 @@ function createCopyWorldbookPlugin(host, options) {
       const written = recompileAndWrite(chatId, store);
       if (!written.ok) return { ok:false, reason:written.reason || 'memory_write_failed', changed, appended, rejected };
     } catch (e) { return { ok:false, reason:'memory_write_failed', error:e.message }; }
-    return { ok: true, changed, appended, rejected, overLimit, idempotency_key: idemKey };
+    return { ok: true, changed, appended, rejected, overLimit, shortened, idempotency_key: idemKey };
   }
 
   function invalidateArchiveContributions(chatId, info) {
@@ -1385,7 +1403,7 @@ function createMemoryHost(options) {
 }
 
 const api = {
-  createCopyWorldbookPlugin, createMemoryHost,
+  createCopyWorldbookPlugin, createMemoryHost, limitMemoryText, limitMemoryPatch,
   resolveChapter, STORY_CHAPTER,
   Schema, Hash, Keys, Compiler, Sidecar, LoreBind, PromptFilter, AutoToggle, AutoSwitch, Llm, Plot, TavernApi
 };

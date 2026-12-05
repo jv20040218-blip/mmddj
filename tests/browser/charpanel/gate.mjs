@@ -59,7 +59,7 @@ const q = page => page.evaluate(() => {
     missing: cards.filter(c => c.getAttribute('data-portrait') === 'missing').length,
     names: cards.map(c => c.querySelector('.ark-cb-name').textContent),
     actorTitle: (document.querySelector('.ark-cb-title') || {}).textContent,
-    applyDisabled: (() => { const b = [...document.querySelectorAll('.ark-cb-actions button')].find(x => /应用切换/.test(x.textContent)); return b ? b.disabled : null; })(),
+    applyDisabled: (() => { const b = [...document.querySelectorAll('.ark-cb-actions button')].find(x => /确认切换并保存/.test(x.textContent)); return b ? b.disabled : null; })(),
     ok: (document.querySelector('.ark-cb-ok') || {}).textContent || null,
     err: (document.querySelector('.ark-cb-error') || {}).textContent || null
   };
@@ -95,7 +95,7 @@ try {
     const s3 = await q(page);
     assert('P8 portrait click opens the actor page', s3.view === 'actor' && /塔露拉/.test(s3.actorTitle || ''), { view: s3.view, title: s3.actorTitle });
     assert('P9 opening the page writes nothing', s3.writes === 0, { writes: s3.writes });
-    assert('P10 apply is disabled before a choice', s3.applyDisabled === true, { disabled: s3.applyDisabled });
+    assert('P10 no confirmation action is shown before choosing a form', s3.applyDisabled === null, { disabled: s3.applyDisabled });
 
     // choose another form -> still no write, apply enabled
     await page.click('.ark-cb-form[data-form="entry_0_2"]');
@@ -105,7 +105,7 @@ try {
     assert('P12 apply becomes available', s4.applyDisabled === false, { disabled: s4.applyDisabled });
 
     // apply -> exactly one write, success message, readback
-    await page.click('.ark-cb-actions button:has-text("应用切换")');
+    await page.click('.ark-cb-actions button:has-text("确认切换并保存")');
     await page.waitForTimeout(400);
     const s5 = await q(page);
     assert('P13 apply writes exactly once', s5.writes === 1, { writes: s5.writes });
@@ -117,29 +117,26 @@ try {
     await page.evaluate(() => { window.__fakeBook.state.lastError = 'native_readback_mismatch'; });
     await page.click('.ark-cb-form[data-form="entry_0_1"]');
     await page.waitForTimeout(120);
-    await page.click('.ark-cb-actions button:has-text("应用切换")');
+    await page.click('.ark-cb-actions button:has-text("确认切换并保存")');
     await page.waitForTimeout(400);
     const s6 = await q(page);
     assert('P16 failure is reported, not faked', !!s6.err && /readback/.test(s6.err), { err: s6.err });
     const afterFail = await page.evaluate(() => window.__fakeBook.actors.find(a => a.name === '塔露拉').current_form);
     assert('P17 failed switch keeps the old form', afterFail === '新整合运动', { afterFail });
 
-    // tabs
-    await page.click('.ark-cb-tabs button:has-text("条目开关")');
-    await page.waitForTimeout(150);
-    const entries = await page.evaluate(() => document.querySelectorAll('.ark-cb-pane .ark-cb-form').length);
-    assert('P18 entries tab lists the actor entries', entries >= 3, { entries });
-    await page.click('.ark-cb-tabs button:has-text("档案与保护")');
-    await page.waitForTimeout(150);
-    const archive = await page.evaluate(() => (document.querySelector('.ark-cb-pane') || {}).textContent || '');
-    assert('P19 archive tab shows protection state', /动态档案|自动|手动/.test(archive), { len: archive.length });
-    await page.getByRole('button',{name:'建立独立记忆',exact:true}).click();
+    // The single form page replaces the former switches and archive tabs.
+    await page.getByRole('button',{name:'取消',exact:true}).click();
+    assert('P18 removed entry switches are absent',await page.getByRole('button',{name:'条目开关',exact:true}).count()===0);
+    assert('P19 manual snapshot and lock controls are absent',await page.getByRole('button',{name:'创建快照',exact:true}).count()===0 &&
+      await page.getByRole('button',{name:'设为手动锁定',exact:true}).count()===0);
+    await page.click('.ark-cb-form[data-form="entry_0_1"]');
+    await page.getByRole('button',{name:'创建独立记忆并保存',exact:true}).click();
     await page.waitForFunction(()=>window.__fakeBook.actors[0].memory_enabled);
-    assert('P26 independent memory creation has visible confirmation',await page.getByRole('button',{name:'独立记忆已启用'}).isDisabled());
-    await page.getByRole('button',{name:'形态切换',exact:true}).click();
-    assert('P27 independent memory hides obsolete form controls',await page.locator('.ark-cb-pane [role=radio]').count()===0);
-    await page.getByRole('button',{name:'条目开关',exact:true}).click();
-    assert('P28 original entries cannot be switched on after takeover',await page.locator('.ark-cb-pane button:not([disabled])').count()===0);
+    await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
+    assert('P26 independent creation has visible confirmation',await page.locator('.ark-cb-ok').count()===1);
+    await page.click('.ark-cb-form[data-form="entry_0_2"]');
+    assert('P27 independent memory blocks original form overwrites',await page.getByRole('button',{name:'确认切换并保存',exact:true}).count()===0);
+    await page.getByRole('button',{name:'取消',exact:true}).click();
 
     // back to list keeps state
     await page.click('.ark-cb-top button:has-text("返回角色列表")');
@@ -156,7 +153,7 @@ try {
     await page.waitForTimeout(200);
     const s8 = await q(page);
     assert('P21 drag over 8px does not open the actor page', s8.view === 'overview', { view: s8.view });
-    await page.getByRole('button',{name:'建立独立角色',exact:true}).click();
+    await page.getByRole('button',{name:'新建角色资料',exact:true}).click();
     await page.getByLabel('角色姓名',{exact:true}).fill('测试角色');
     await page.getByLabel('角色资料',{exact:true}).fill('玩家填写的资料');
     await page.evaluate(()=>window.__fakeBook.state.failCreate=true);

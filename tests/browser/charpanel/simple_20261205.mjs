@@ -1,0 +1,52 @@
+import {spawn} from 'node:child_process';
+import path from 'node:path';
+import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const ROOT=process.cwd();
+const pw=path.resolve(ROOT,'../08_运维与验收/browser_test_deps/node_modules/playwright-core/index.mjs');
+const {chromium}=await import(pathToFileURL(pw));
+const server=spawn(process.execPath,['tests/browser/p0/server.cjs'],{cwd:ROOT,stdio:['ignore','pipe','pipe']});
+const port=await new Promise((res,rej)=>{let s='';server.stdout.on('data',x=>{s+=x;try{res(JSON.parse(s.trim()).port);}catch{}});server.on('error',rej);});
+let browser;const results=[];
+try{
+ browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+ for(const size of [{width:1280,height:800},{width:768,height:1024},{width:390,height:844}]){
+  const page=await browser.newPage({viewport:size});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:'+port+'/tests/browser/charpanel/index.html');
+  await page.waitForFunction(()=>window.__ready);
+  await page.locator('.ark-cb-card[data-actor="塔露拉"]').click();
+  assert.equal(await page.getByRole('button',{name:'条目开关',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'创建快照',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'设为手动锁定',exact:true}).count(),0);
+  await page.locator('[data-form="entry_0_2"]').click();
+  assert.equal(await page.getByRole('dialog').count(),1);
+  assert.equal(await page.evaluate(()=>window.__fakeBook.state.writes),0);
+  const bounds=await page.getByRole('dialog').boundingBox();
+  assert(bounds.x>=0&&bounds.x+bounds.width<=size.width+1);
+  await page.getByRole('button',{name:'取消',exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.__fakeBook.state.writes),0);
+  await page.locator('[data-form="entry_0_2"]').click();
+  await page.getByRole('button',{name:'确认切换并保存',exact:true}).click();
+  await page.waitForFunction(()=>!!document.querySelector('.ark-cb-ok'));
+  assert.equal(await page.evaluate(()=>window.__fakeBook.state.writes),1);
+  assert.equal(await page.getByRole('dialog').count(),0);
+  await page.evaluate(()=>window.__fakeBook.state.lastError='保存失败');
+  await page.locator('[data-form="entry_0_1"]').click();
+  await page.getByRole('button',{name:'确认切换并保存',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('[role=dialog] .ark-cb-error'));
+  assert.equal(await page.evaluate(()=>window.__fakeBook.state.writes),1);
+  await page.getByRole('button',{name:'创建独立记忆并保存',exact:true}).click();
+  await page.waitForFunction(()=>window.__fakeBook.actors[0].memory_enabled);
+  assert.equal(await page.evaluate(()=>window.__fakeBook.state.createdFrom),'entry_0_1');
+  await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
+  await page.locator('[data-form="entry_0_2"]').click();
+  assert.equal(await page.getByRole('button',{name:'确认切换并保存',exact:true}).count(),0);
+  assert.deepEqual(errors,[]);
+  await page.screenshot({path:'tests/browser/charpanel/simple-'+size.width+'.png'});
+  results.push({viewport:size,checks:13,passed:true});
+  await page.close();
+ }
+ console.log(JSON.stringify({passed:39,results}));
+ fs.writeFileSync('tests/browser/charpanel/simple-result.json',JSON.stringify({passed:39,results},null,2));
+}finally{await browser?.close();server.kill();}

@@ -5,9 +5,9 @@
   "unreleased": false,
   "repository": "https://github.com/jv20040218-blip/mmddj",
   "branch": "release/1.9.7",
-  "build_id": "11d031c62fd9",
+  "build_id": "1b5f87293862",
   "data_version": "56f879902aa1",
-  "card_script_sha256": "e2982dbfa1dba25d1f89c9b469c1cc00cf35309b48448a5ee590dec1913ff9bd",
+  "card_script_sha256": "8a51d8bf9985331d8add9a90530516fcbd47c1d94886251b3f2aa5cbf508900b",
   "data": {
     "path": "data/story_runtime.json",
     "bytes": 80784531,
@@ -28,21 +28,24 @@
     "name": "明日方舟·剧情完整版（1.9.7）",
     "filename": "ark-story-v1.9.7.png",
     "path": "cards/ark-story-v1.9.7.png",
-    "sha256": "060d7ebad974d878e35d9de0d70d7bde702446247e23ace9a4414a7ae0661343",
-    "script_sha256": "e2982dbfa1dba25d1f89c9b469c1cc00cf35309b48448a5ee590dec1913ff9bd",
-    "bytes": 16400915,
+    "sha256": "e6c08eeaa05c01275f66f5296bcc44e03013c25ad36946d62d1f45a1c623715d",
+    "script_sha256": "8a51d8bf9985331d8add9a90530516fcbd47c1d94886251b3f2aa5cbf508900b",
+    "bytes": 16397875,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2049
   },
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.15"
+      "manifest_version": "1.0.17"
     }
   },
   "installer": "maintenance/install_1_9_7.py",
   "runtime": "runtime-v1.9.7.mjs",
   "changes": [
+    "2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。",
+    "2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。",
+    "2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。",
     "2026-12-04：按玩家要求暂停声口模块加载与自动原句筛选，继续保留剧情和独立记忆。",
     "2026-12-04：剧情扩展集成按本轮选择的原文声口参考；非角色发言书面化；副本扩展1.0.15补齐结尾好感显示和隐藏增量格式，配合普通聊天记忆数组修复。",
     "1.9.7：新增按存档暂停自动推进、常驻跳转、并列角色线与专属条目页。修复开局切换后控制台全部按钮无响应（卸载旧控制台实例/不再清空消息0正文/切换串行）；主线整合为雪原独立+三大连续篇章；全库路线收敛为一篇一个完整主轴；角色管理两排立绘+操纵页；八篇支线归入国家。",

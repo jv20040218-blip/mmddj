@@ -55,7 +55,8 @@
       state.writes += 1;
       return { ok: true };
     },
-    async createIndependent(name, content) {
+    async createIndependent(name, content, selectedFormId) {
+      state.createdFrom=selectedFormId;
       if(state.failCreate){state.failCreate=false;throw Error('保存失败，请重试');}
       let actor=actors.find(a=>a.name===name);
       if(!actor) {
