@@ -37,12 +37,13 @@
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.17"
+      "manifest_version": "1.0.18"
     }
   },
   "installer": "maintenance/install_1_9_7.py",
   "runtime": "runtime-v1.9.7.mjs",
   "changes": [
+    "2026-12-05追加：记忆30字仅作生成目标，超长新增记忆原样完整保存，不截断、不拒收。",
     "2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。",
     "2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。",
     "2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。",

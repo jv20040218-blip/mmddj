@@ -14,11 +14,11 @@ test('status limiter never alters protected reference/draft/control text',()=>{
  const s='<ark_draft>\n\u5f53\u524d\u60c5\u51b5\uff1a'+ '\u65e7'.repeat(150)+'</ark_draft><wave_plan>\n\u5f53\u524d\u60c5\u51b5\uff1a\u65e7</wave_plan>\n<ark_turn>{"x":"\u5f53\u524d\u60c5\u51b5\uff1a\u65e7"}</ark_turn>';
  assert.equal(P.limitCurrentStatus(s),s);
 });
-test('emoji boundaries and exact30 remain valid',()=>{
- assert.equal(F.limitMemoryText('\ud83d\ude00'.repeat(30)),'\ud83d\ude00'.repeat(30));
- assert.equal(Array.from(F.limitMemoryText('\ud83d\ude00'.repeat(31))).length,30);
-});
-test('multiple fields share a total30 budget and keep ordering',()=>{
- const out=F.limitMemoryPatch({'\u7ecf\u5386':'\u7532'.repeat(20),'\u4eba\u9645\u5173\u7cfb':'\u4e59'.repeat(20)});
- assert.equal(Array.from(Object.values(out).join('')).length,30);
+
+test('long generated memory is saved verbatim, including negation',()=>{
+ const p=F.createCopyWorldbookPlugin(F.createMemoryHost());p.enableCloneMode('A');
+ p.createIndependentMemory('A',{character_id:'tal',canonical_name:'塔露拉'},{content:'原始资料',keys:['塔露拉']},[]);
+ const memory='未答应解除约定，必须等对方确认。'+'完整事实'.repeat(30);
+ const result=p.onVisibleGenerationComplete('A',{messageId:1,rawText:'<ark_turn>'+JSON.stringify({memory_updates:[{character_id:'tal',memory}]})+'</ark_turn>'});
+ assert.equal(result.rejected,0);assert.equal(p.memoryDetails('A','tal').rows[0].sections['经历'],memory);
 });

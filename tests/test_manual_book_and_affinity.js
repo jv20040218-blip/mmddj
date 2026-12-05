@@ -76,8 +76,8 @@ test('affinity is scoped, source-based, capped, independent of memory and dedupl
 });
 test('an oversized memory and a valid affinity increment are handled separately; no follow-up AI',async()=>{
  const f=fixture();await f.m.openCurrent('A');const id=(await f.m.createIndependent('爱理')).character_id;
- const r=f.reply(1,[{character_id:id,memory:'字'.repeat(31),affinity_delta:2}]);assert.equal(r.shortened,1);f.reply(3,[]);
- const d=f.m.memoryDetails(id);assert.equal(d.affinity,2);assert.deepEqual(d.pending,[]);assert.equal(d.rows.length,1);assert.equal(Array.from(d.rows[0].sections['经历']).length,30);
+ const r=f.reply(1,[{character_id:id,memory:'字'.repeat(31),affinity_delta:2}]);assert.equal(r.shortened,0);f.reply(3,[]);
+ const d=f.m.memoryDetails(id);assert.equal(d.affinity,2);assert.deepEqual(d.pending,[]);assert.equal(d.rows.length,1);assert.equal(Array.from(d.rows[0].sections['经历']).length,31);
  assert.match(f.p.independentMemoryPrompt('A'),/生成本次正文.*30字/);assert.equal(f.m.refineShortMemories,undefined);
 });
 

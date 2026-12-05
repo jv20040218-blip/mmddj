@@ -29,7 +29,7 @@ if(JSON.stringify(restored)!==JSON.stringify(original.card))throw Error('card sc
 const png=codec.writeCard(original.buffer,original.chunk,card,cardPath);
 const rel=JSON.parse(fs.readFileSync(path.join(root,'release.json'),'utf8'));
 rel.build_id=build;rel.card_script_sha256=sha(text);Object.assign(rel.card,{sha256:sha(png),script_sha256:sha(text),bytes:png.length});
-rel.extensions['arknights-copy-worldbook'].manifest_version='1.0.17';
+rel.extensions['arknights-copy-worldbook'].manifest_version=JSON.parse(fs.readFileSync(path.join(root,'extensions/arknights-copy-worldbook/manifest.json'),'utf8')).version;
 rel.changes.unshift('2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。');
 fs.writeFileSync(path.join(root,'release.json'),JSON.stringify(rel,null,2)+'\n');
 console.log(JSON.stringify({build,runtime_sha256:sha(text),card_sha256:sha(png),card_bytes:png.length}));
