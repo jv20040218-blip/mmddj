@@ -1,9 +1,10 @@
 'use strict';
+const CharacterNames=require('./character_names');
 function buildCatalog(data, rows) {
   const byUid=new Map(rows.map(e=>[String(e.uid),e])),used=new Set();
   const actors=data?.actorById ? Object.values(data.actorById)
     : [...(data?.actors?.actors || []), ...(data?.actors?.generic_actors || [])];
-  const records=actors.map(actor=>{
+  const records=actors.map(CharacterNames.actor).map(actor=>{
     const all=[].concat(actor.states||[],actor.profile_variants||[]).map(f=>{
       const e=byUid.get(String(f.entry_id));if(!e)return null;used.add(String(e.uid));
       return {...e,entry_id:e.uid,source_uid:e.uid,form_id:String(e.uid),comment_pk:e.comment||e.name,label:f.label||e.comment,keys:e.keys||e.key||[],enabled:e.enabled??!e.disable};
@@ -17,7 +18,7 @@ function buildCatalog(data, rows) {
     if(used.has(String(e.uid)))continue;
     const pk=(e.comment||e.name||'').trim(),match=pk.match(/^\[角色\]\s*[:：]\s*(.+?)(?:[（(](.*)[）)])?$/);
     if(!match)continue;
-    const name=match[1].trim();let rec=records.find(a=>a.canonical_name===name);
+    const name=CharacterNames.displayName(match[1].trim());let rec=records.find(a=>a.canonical_name===name);
     if(!rec){rec={actor_id:'native_'+e.uid,character_id:'native_'+e.uid,canonical_name:name,aliases:[name],forms:[],chapter_entries:[],default_form:null};records.push(rec);}
     const form={...e,entry_id:e.uid,source_uid:e.uid,form_id:String(e.uid),comment_pk:pk,label:match[2]||pk,keys:e.key||e.keys||[],enabled:e.enabled??!e.disable};
     if(/剧情[·・]/.test(match[2]||''))rec.chapter_entries.push(form);else{rec.forms.push(form);if(form.enabled&&!rec.default_form)rec.default_form=form;}
@@ -123,10 +124,10 @@ function createManager(plugin, host) {
   }
   const find = name => {
     const actor = currentCatalog().find(a =>
-      (a.canonical_name === name || a.actor_id === name) && (a.forms.length || a.chapter_entries.length));
+      (a.canonical_name === CharacterNames.displayName(name) || a.actor_id === name) && (a.forms.length || a.chapter_entries.length));
     if (actor) return actor;
     const { store } = context();
-    const entry = Object.entries(store.characters || {}).find(([id, rec]) => id === name || rec.canonical_name === name);
+    const entry = Object.entries(store.characters || {}).find(([id, rec]) => id === name || rec.canonical_name === CharacterNames.displayName(name));
     return entry ? { ...entry[1], actor_id: entry[0], forms: Object.values(entry[1].forms || {}), chapter_entries: [] } : null;
   };
   function forms(actor) {
@@ -255,7 +256,7 @@ function createManager(plugin, host) {
     },
     async enable() { const chat=host.chatId();await host.prepare(chat);plugin.enableCloneMode(chat);await host.flush();return manager.currentSave(); },
     async createIndependent(name, content, selectedFormId) {
-      name=String(name||'').trim();
+      name=CharacterNames.displayName(String(name||'').trim());
       if(!name)throw Error('请填写角色姓名');
       const chat=host.chatId();
       if(!chat)throw Error('请先打开聊天');

@@ -5,9 +5,9 @@
   "unreleased": false,
   "repository": "https://github.com/jv20040218-blip/mmddj",
   "branch": "release/1.9.7",
-  "build_id": "5e2c96c8bf83",
+  "build_id": "0fc0b365687c",
   "data_version": "56f879902aa1",
-  "card_script_sha256": "80d4fcce0ba78d588959b070f52785056eb0135e04bfac0744920b339f40690a",
+  "card_script_sha256": "66d280682a65bc1a21a1ded46e79de8601936f5411a5c6f7d4246a83c8b47474",
   "data": {
     "path": "data/story_runtime.json",
     "bytes": 80784531,
@@ -28,21 +28,22 @@
     "name": "明日方舟·剧情完整版（1.9.7）",
     "filename": "ark-story-v1.9.7.png",
     "path": "cards/ark-story-v1.9.7.png",
-    "sha256": "a1a1242aa26044e9d9c08dc78fefc9a1bf6d4398d95e8e637222f07383ac235f",
-    "script_sha256": "80d4fcce0ba78d588959b070f52785056eb0135e04bfac0744920b339f40690a",
-    "bytes": 16398723,
+    "sha256": "28a469a736c723dd38f05c91baf49c2aa3ccfd832e79f36d364d9b4d619e613d",
+    "script_sha256": "66d280682a65bc1a21a1ded46e79de8601936f5411a5c6f7d4246a83c8b47474",
+    "bytes": 16399491,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2049
   },
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.19"
+      "manifest_version": "1.0.20"
     }
   },
   "installer": "maintenance/install_1_9_7.py",
   "runtime": "runtime-v1.9.7.mjs",
   "changes": [
+    "2026-12-07：苇草显示名统一为拉芙希妮；旧名兼容，存档改名保留ID、记忆及好感；立绘按稳定角色ID匹配。",
     "2026-12-07：存档条目新增0–100好感度编辑，与资料及记忆一并保存，后续增量从手动值继续累计。",
     "2026-12-05追加：记忆30字仅作生成目标，超长新增记忆原样完整保存，不截断、不拒收。",
     "2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。",

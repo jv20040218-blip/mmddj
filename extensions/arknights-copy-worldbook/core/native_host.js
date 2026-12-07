@@ -208,6 +208,7 @@ function createNativeHost(root, options) {
       for (const rec of Object.values(stores.get(id.key)?.characters || {})) {
         if (!rec.memory_enabled) continue;
         names.add(rec.canonical_name);
+        if(rec.canonical_name==='拉芙希妮')names.add('苇草');
         for (const form of rec.memory_replaced_forms || []) uids.add(String(form.entry_id));
       }
       Snapshot.project(lores,baselineName,selectedRows,names,uids);

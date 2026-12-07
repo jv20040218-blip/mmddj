@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const root=path.resolve(__dirname,'..'),codec=require('./png_card.cjs');
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const rt=path.join(root,'runtime-v1.9.7.mjs');let text=fs.readFileSync(rt,'utf8');
-const ids=['ui/CharacterBookPanel','adapter/protocol','adapter/index','adapter/rules'];
+const ids=['ui/CharacterBookPanel','adapter/protocol','adapter/index','adapter/rules','core/data'];
 for(const id of ids){
  // Locate using string anchors to avoid interpreting module code as a replacement.
  const marker='__def('+JSON.stringify(id)+',function(module,exports,require){\n';
@@ -27,14 +27,18 @@ const rules=require('../maintenance/runtime-src/adapter/rules');
 const entry=card.data.character_book.entries.find(e=>(e.comment||e.name)===rules.RULES_ENTRY_NAME);
 if(!entry)throw Error('rules entry missing');
 const oldRules=entry.content;entry.content=rules.RULES_CONTENT;
+const oldRegex=structuredClone(card.data.extensions.regex_scripts);
+const renameRule={id:'ark-reed-name-footer-display-v1',scriptName:'拉芙希妮｜旧名状态标题兼容',findRegex:'/(好感|角色记忆)(\\s*[｜|]\\s*)苇草(?=\\s*[：:])/g',replaceString:'$1$2拉芙希妮',trimStrings:[],placement:[2],disabled:false,markdownOnly:true,promptOnly:false,runOnEdit:true,substituteRegex:0,minDepth:null,maxDepth:null};
+card.data.extensions.regex_scripts=(card.data.extensions.regex_scripts||[]).filter(r=>r.id!==renameRule.id).concat(renameRule);
 const restored=structuredClone(card);restored.data.extensions.tavern_helper.scripts.find(s=>String(s.name).startsWith('ARK_UI')).content=oldScript;
 restored.data.character_book.entries.find(e=>(e.comment||e.name)===rules.RULES_ENTRY_NAME).content=oldRules;
+if(oldRegex===undefined)delete restored.data.extensions.regex_scripts;else restored.data.extensions.regex_scripts=oldRegex;
 if(JSON.stringify(restored)!==JSON.stringify(original.card))throw Error('card scope mismatch');
 const png=codec.writeCard(original.buffer,original.chunk,card,cardPath);
 const rel=JSON.parse(fs.readFileSync(path.join(root,'release.json'),'utf8'));
 rel.build_id=build;rel.card_script_sha256=sha(text);Object.assign(rel.card,{sha256:sha(png),script_sha256:sha(text),bytes:png.length});
 rel.extensions['arknights-copy-worldbook'].manifest_version=JSON.parse(fs.readFileSync(path.join(root,'extensions/arknights-copy-worldbook/manifest.json'),'utf8')).version;
-const change='2026-12-07：存档条目新增0–100好感度编辑，与资料及记忆一并保存，后续增量从手动值继续累计。';
+const change='2026-12-07：苇草显示名统一为拉芙希妮；旧名兼容，存档改名保留ID、记忆及好感；立绘按稳定角色ID匹配。';
 if(!rel.changes.includes(change))rel.changes.unshift(change);
 fs.writeFileSync(path.join(root,'release.json'),JSON.stringify(rel,null,2)+'\n');
 console.log(JSON.stringify({build,runtime_sha256:sha(text),card_sha256:sha(png),card_bytes:png.length}));

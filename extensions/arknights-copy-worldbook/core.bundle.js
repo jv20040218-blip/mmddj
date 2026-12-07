@@ -14,6 +14,40 @@ function require(spec) {
   throw new Error('arknights-copy-worldbook: missing module ' + spec);
 }
 
+// ---- core/character_names ----
+(function(){
+var module={exports:{}};var exports=module.exports;
+'use strict';
+const OLD='苇草',CURRENT='拉芙希妮';
+const displayName=name=>name===OLD?CURRENT:name;
+function actor(record){
+ if(!record||record.canonical_name!==OLD)return record;
+ return {...record,canonical_name:CURRENT,aliases:[...new Set([...(record.aliases||[]),OLD,CURRENT])]};
+}
+function migrateStore(store){
+ let changed=false;
+ for(const record of Object.values(store?.characters||{})){
+  if(record.canonical_name!==OLD)continue;
+  record.canonical_name=CURRENT;record.aliases=[...new Set([...(record.aliases||[]),OLD,CURRENT])];
+  for(const form of Object.values(record.forms||{})){
+   for(const field of ['comment_pk','label']){
+    if(form[field]==='[独立角色]:'+OLD)form[field]='[独立角色]:'+CURRENT;
+   }
+   if(Array.isArray(form.keys)&&form.keys.includes(OLD)&&!form.keys.includes(CURRENT))form.keys.push(CURRENT);
+  }
+  changed=true;
+ }
+ if(store?.manual?.[OLD]){
+  store.manual[CURRENT] ||= store.manual[OLD];delete store.manual[OLD];changed=true;
+ }
+ if(changed)store.rev=(store.rev||0)+1;
+ return changed;
+}
+module.exports={OLD,CURRENT,displayName,actor,migrateStore};
+
+__cwb_modules["core/character_names"]=module.exports;
+__cwb_modules["character_names"]=module.exports;
+})();
 // ---- core/book_snapshot ----
 (function(){
 var module={exports:{}};var exports=module.exports;
@@ -4275,6 +4309,7 @@ __cwb_modules["plot_direction"]=module.exports;
 (function(){
 var module={exports:{}};var exports=module.exports;
 'use strict';
+const CharacterNames=require('./character_names');
 
 const Schema = (typeof require === 'function' && require('./schema')) || (typeof globalThis !== 'undefined' && globalThis.__ARK_CWB_SCHEMA__);
 const Hash = (typeof require === 'function' && require('./hash')) || (typeof globalThis !== 'undefined' && globalThis.__ARK_CWB_HASH__);
@@ -4359,6 +4394,8 @@ function createCopyWorldbookPlugin(host, options) {
       banners.set(chatId, [{ kind: 'degraded', message: '克隆世界书缺失或无法绑定，已降级为底板只读投影，不会改写底板。' }]);
     } else if (result.mode === 'clone') {
       banners.delete(chatId);
+      const saved=host.readSidecar(chatId);
+      if(saved&&CharacterNames.migrateStore(saved))recompileAndWrite(chatId,saved);
     }
     metrics.meta_writes += result.meta_writes || 0;
     return result;
@@ -4405,6 +4442,7 @@ function createCopyWorldbookPlugin(host, options) {
   }
 
   function recompileAndWrite(chatId, store) {
+    CharacterNames.migrateStore(store);
     const ptr = meta(chatId);
     if (ptr.lore_mode !== 'clone' || !ptr.book || !host.bookExists(ptr.book)) {
       return { ok: false, reason: ptr.lore_mode === 'clone' ? 'missing_clone_book' : 'not_in_clone_mode', writes: 0 };
@@ -4465,6 +4503,7 @@ function createCopyWorldbookPlugin(host, options) {
       .map(([id,rec])=>({character_id:id,...rec}));
   }
   function createIndependentMemory(chatId, character, form, replacedForms) {
+    character=CharacterNames.actor(character);
     const store=loadSidecar(host,chatId);
     const existing=store.characters[character.character_id];
     if(existing?.memory_enabled) return {ok:true,already_exists:true,character_id:character.character_id};
@@ -5472,7 +5511,7 @@ function createCopyWorldbookPlugin(host, options) {
         .replace(/<ark_turn>[\s\S]*?<\/ark_turn>/g,'').replace(/<!--[\s\S]*?-->/g,'');
       const characters=[];
       for(const rec of targets) {
-        const name=String(rec.canonical_name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+        const name='(?:'+[...new Set([rec.canonical_name,...(rec.aliases||[])])].map(value=>String(value).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')';
         const re=new RegExp('(?:^|\\n)[ \\t>*-]*角色记忆\\s*[｜|]\\s*'+name+'(?:\\*\\*)?\\s*[：:]\\s*([^\\n]+)','g');
         const memories=[...visible.matchAll(re)].map(m=>m[1].trim()).filter(Boolean);
         if(memories.length)characters.push({character_id:rec.character_id,sections:{'经历':memories.join('\n')}});
@@ -5962,6 +6001,7 @@ function createNativeHost(root, options) {
       for (const rec of Object.values(stores.get(id.key)?.characters || {})) {
         if (!rec.memory_enabled) continue;
         names.add(rec.canonical_name);
+        if(rec.canonical_name==='拉芙希妮')names.add('苇草');
         for (const form of rec.memory_replaced_forms || []) uids.add(String(form.entry_id));
       }
       Snapshot.project(lores,baselineName,selectedRows,names,uids);
@@ -5986,11 +6026,12 @@ __cwb_modules["native_host"]=module.exports;
 (function(){
 var module={exports:{}};var exports=module.exports;
 'use strict';
+const CharacterNames=require('./character_names');
 function buildCatalog(data, rows) {
   const byUid=new Map(rows.map(e=>[String(e.uid),e])),used=new Set();
   const actors=data?.actorById ? Object.values(data.actorById)
     : [...(data?.actors?.actors || []), ...(data?.actors?.generic_actors || [])];
-  const records=actors.map(actor=>{
+  const records=actors.map(CharacterNames.actor).map(actor=>{
     const all=[].concat(actor.states||[],actor.profile_variants||[]).map(f=>{
       const e=byUid.get(String(f.entry_id));if(!e)return null;used.add(String(e.uid));
       return {...e,entry_id:e.uid,source_uid:e.uid,form_id:String(e.uid),comment_pk:e.comment||e.name,label:f.label||e.comment,keys:e.keys||e.key||[],enabled:e.enabled??!e.disable};
@@ -6004,7 +6045,7 @@ function buildCatalog(data, rows) {
     if(used.has(String(e.uid)))continue;
     const pk=(e.comment||e.name||'').trim(),match=pk.match(/^\[角色\]\s*[:：]\s*(.+?)(?:[（(](.*)[）)])?$/);
     if(!match)continue;
-    const name=match[1].trim();let rec=records.find(a=>a.canonical_name===name);
+    const name=CharacterNames.displayName(match[1].trim());let rec=records.find(a=>a.canonical_name===name);
     if(!rec){rec={actor_id:'native_'+e.uid,character_id:'native_'+e.uid,canonical_name:name,aliases:[name],forms:[],chapter_entries:[],default_form:null};records.push(rec);}
     const form={...e,entry_id:e.uid,source_uid:e.uid,form_id:String(e.uid),comment_pk:pk,label:match[2]||pk,keys:e.key||e.keys||[],enabled:e.enabled??!e.disable};
     if(/剧情[·・]/.test(match[2]||''))rec.chapter_entries.push(form);else{rec.forms.push(form);if(form.enabled&&!rec.default_form)rec.default_form=form;}
@@ -6110,10 +6151,10 @@ function createManager(plugin, host) {
   }
   const find = name => {
     const actor = currentCatalog().find(a =>
-      (a.canonical_name === name || a.actor_id === name) && (a.forms.length || a.chapter_entries.length));
+      (a.canonical_name === CharacterNames.displayName(name) || a.actor_id === name) && (a.forms.length || a.chapter_entries.length));
     if (actor) return actor;
     const { store } = context();
-    const entry = Object.entries(store.characters || {}).find(([id, rec]) => id === name || rec.canonical_name === name);
+    const entry = Object.entries(store.characters || {}).find(([id, rec]) => id === name || rec.canonical_name === CharacterNames.displayName(name));
     return entry ? { ...entry[1], actor_id: entry[0], forms: Object.values(entry[1].forms || {}), chapter_entries: [] } : null;
   };
   function forms(actor) {
@@ -6242,7 +6283,7 @@ function createManager(plugin, host) {
     },
     async enable() { const chat=host.chatId();await host.prepare(chat);plugin.enableCloneMode(chat);await host.flush();return manager.currentSave(); },
     async createIndependent(name, content, selectedFormId) {
-      name=String(name||'').trim();
+      name=CharacterNames.displayName(String(name||'').trim());
       if(!name)throw Error('请填写角色姓名');
       const chat=host.chatId();
       if(!chat)throw Error('请先打开聊天');

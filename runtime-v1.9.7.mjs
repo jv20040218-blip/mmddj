@@ -3189,7 +3189,8 @@ __def("core/data",function(module,exports,require){
 function buildIndexes(raw) {
   const actors = (raw.actors && raw.actors.actors) || [];
   const generic = (raw.actors && raw.actors.generic_actors) || [];
-  const allActors = actors.concat(generic);
+  const allActors = actors.concat(generic).map(actor=>actor.canonical_name==='苇草'
+    ? {...actor,canonical_name:'拉芙希妮',aliases:[...new Set([...(actor.aliases||[]),'苇草','拉芙希妮'])]} : actor);
   const actorById = {};
   for (const a of allActors) actorById[a.actor_id] = a;
   const nameIndex = {};
@@ -8149,9 +8150,10 @@ function makePortraitResolver(data) {
   const portraits = Array.isArray(data?.portraits) ? data.portraits : data?.portraits?.portraits || [];
   const byName = new Map();
   for (const p of portraits) {
-    const key = p.canonical_name || p.actor_id;
-    if (!byName.has(key)) byName.set(key, []);
-    byName.get(key).push(p);
+    for(const key of new Set([p.canonical_name,p.actor_id].filter(Boolean))){
+      if (!byName.has(key)) byName.set(key, []);
+      byName.get(key).push(p);
+    }
   }
   const rank = p => (p.applicability && p.applicability.kind === '立绘' ? 0 : 10) +
     ((p.variant || p.applicability?.variant_label) === '默认' ? 0 : 1);
@@ -9081,4 +9083,4 @@ for(const [el,item] of __pending){
 __pending.clear();
 
 })();
-globalThis.__ARK_STORY_BUILD__="5e2c96c8bf83";
+globalThis.__ARK_STORY_BUILD__="0fc0b365687c";

@@ -99,9 +99,10 @@ function makePortraitResolver(data) {
   const portraits = Array.isArray(data?.portraits) ? data.portraits : data?.portraits?.portraits || [];
   const byName = new Map();
   for (const p of portraits) {
-    const key = p.canonical_name || p.actor_id;
-    if (!byName.has(key)) byName.set(key, []);
-    byName.get(key).push(p);
+    for(const key of new Set([p.canonical_name,p.actor_id].filter(Boolean))){
+      if (!byName.has(key)) byName.set(key, []);
+      byName.get(key).push(p);
+    }
   }
   const rank = p => (p.applicability && p.applicability.kind === '立绘' ? 0 : 10) +
     ((p.variant || p.applicability?.variant_label) === '默认' ? 0 : 1);

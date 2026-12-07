@@ -5,7 +5,7 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def patch_card(blob,runtime,rules):
  assert blob[:8]==b'\x89PNG\r\n\x1a\n'
  parts=[blob[:8]];pos=8;count=0
- for_expected={'8a51d8bf9985331d8add9a90530516fcbd47c1d94886251b3f2aa5cbf508900b','e2982dbfa1dba25d1f89c9b469c1cc00cf35309b48448a5ee590dec1913ff9bd',sha(runtime.encode())}
+ for_expected={'80d4fcce0ba78d588959b070f52785056eb0135e04bfac0744920b339f40690a','8a51d8bf9985331d8add9a90530516fcbd47c1d94886251b3f2aa5cbf508900b','e2982dbfa1dba25d1f89c9b469c1cc00cf35309b48448a5ee590dec1913ff9bd',sha(runtime.encode())}
  while pos<len(blob):
   n=struct.unpack('>I',blob[pos:pos+4])[0];kind=blob[pos+4:pos+8];data=blob[pos+8:pos+8+n];end=pos+n+12
   assert end<=len(blob)
@@ -18,9 +18,14 @@ def patch_card(blob,runtime,rules):
    entries=card['data']['character_book']['entries'];rules_entries=[e for e in entries if (e.get('comment') or e.get('name'))=='ARK\u5267\u60c5\u8fd0\u884c\u89c4\u5219']
    assert len(rules_entries)==1,'Rule layout changed'
    old_rules=rules_entries[0]['content'];rules_entries[0]['content']=rules
+   old_regex=copy.deepcopy(card['data']['extensions'].get('regex_scripts'))
+   rule={'id':'ark-reed-name-footer-display-v1','scriptName':'拉芙希妮｜旧名状态标题兼容','findRegex':r'/(好感|角色记忆)(\s*[｜|]\s*)苇草(?=\s*[：:])/g','replaceString':'$1$2拉芙希妮','trimStrings':[],'placement':[2],'disabled':False,'markdownOnly':True,'promptOnly':False,'runOnEdit':True,'substituteRegex':0,'minDepth':None,'maxDepth':None}
+   card['data']['extensions']['regex_scripts']=[r for r in old_regex or [] if r.get('id')!=rule['id']]+[rule]
    check=copy.deepcopy(card)
    next(s for s in check['data']['extensions']['tavern_helper']['scripts'] if str(s.get('name','')).startswith('ARK_UI'))['content']=old
    next(e for e in check['data']['character_book']['entries'] if (e.get('comment') or e.get('name'))=='ARK\u5267\u60c5\u8fd0\u884c\u89c4\u5219')['content']=old_rules
+   if old_regex is None:check['data']['extensions'].pop('regex_scripts',None)
+   else:check['data']['extensions']['regex_scripts']=old_regex
    assert check==before
    data=keyword+b'\0'+base64.b64encode(json.dumps(card,ensure_ascii=False,separators=(',',':')).encode())
    parts.append(struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff));count+=1

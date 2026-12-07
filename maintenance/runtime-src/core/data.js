@@ -6,7 +6,8 @@
 function buildIndexes(raw) {
   const actors = (raw.actors && raw.actors.actors) || [];
   const generic = (raw.actors && raw.actors.generic_actors) || [];
-  const allActors = actors.concat(generic);
+  const allActors = actors.concat(generic).map(actor=>actor.canonical_name==='苇草'
+    ? {...actor,canonical_name:'拉芙希妮',aliases:[...new Set([...(actor.aliases||[]),'苇草','拉芙希妮'])]} : actor);
   const actorById = {};
   for (const a of allActors) actorById[a.actor_id] = a;
   const nameIndex = {};

@@ -1,4 +1,5 @@
 'use strict';
+const CharacterNames=require('./character_names');
 
 const Schema = (typeof require === 'function' && require('./schema')) || (typeof globalThis !== 'undefined' && globalThis.__ARK_CWB_SCHEMA__);
 const Hash = (typeof require === 'function' && require('./hash')) || (typeof globalThis !== 'undefined' && globalThis.__ARK_CWB_HASH__);
@@ -83,6 +84,8 @@ function createCopyWorldbookPlugin(host, options) {
       banners.set(chatId, [{ kind: 'degraded', message: '克隆世界书缺失或无法绑定，已降级为底板只读投影，不会改写底板。' }]);
     } else if (result.mode === 'clone') {
       banners.delete(chatId);
+      const saved=host.readSidecar(chatId);
+      if(saved&&CharacterNames.migrateStore(saved))recompileAndWrite(chatId,saved);
     }
     metrics.meta_writes += result.meta_writes || 0;
     return result;
@@ -129,6 +132,7 @@ function createCopyWorldbookPlugin(host, options) {
   }
 
   function recompileAndWrite(chatId, store) {
+    CharacterNames.migrateStore(store);
     const ptr = meta(chatId);
     if (ptr.lore_mode !== 'clone' || !ptr.book || !host.bookExists(ptr.book)) {
       return { ok: false, reason: ptr.lore_mode === 'clone' ? 'missing_clone_book' : 'not_in_clone_mode', writes: 0 };
@@ -189,6 +193,7 @@ function createCopyWorldbookPlugin(host, options) {
       .map(([id,rec])=>({character_id:id,...rec}));
   }
   function createIndependentMemory(chatId, character, form, replacedForms) {
+    character=CharacterNames.actor(character);
     const store=loadSidecar(host,chatId);
     const existing=store.characters[character.character_id];
     if(existing?.memory_enabled) return {ok:true,already_exists:true,character_id:character.character_id};
@@ -1196,7 +1201,7 @@ function createCopyWorldbookPlugin(host, options) {
         .replace(/<ark_turn>[\s\S]*?<\/ark_turn>/g,'').replace(/<!--[\s\S]*?-->/g,'');
       const characters=[];
       for(const rec of targets) {
-        const name=String(rec.canonical_name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+        const name='(?:'+[...new Set([rec.canonical_name,...(rec.aliases||[])])].map(value=>String(value).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')';
         const re=new RegExp('(?:^|\\n)[ \\t>*-]*角色记忆\\s*[｜|]\\s*'+name+'(?:\\*\\*)?\\s*[：:]\\s*([^\\n]+)','g');
         const memories=[...visible.matchAll(re)].map(m=>m[1].trim()).filter(Boolean);
         if(memories.length)characters.push({character_id:rec.character_id,sections:{'经历':memories.join('\n')}});
