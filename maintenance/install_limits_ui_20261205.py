@@ -58,8 +58,11 @@ def install(st,payload):
   for p,b in pending.items():
    p.parent.mkdir(parents=True,exist_ok=True);temp=p.with_name(p.name+'.ark-install-tmp');temp.write_bytes(b);os.replace(temp,p)
   assert all(p.read_bytes()==b for p,b in pending.items())
-  assert before=={str(p):sha(p.read_bytes()) for p in protected},'Protected player files changed during install'
-  result={'ok':True,'build':rel['build_id'],'extension':json.loads(files['extensions/arknights-copy-worldbook/manifest.json'])['version'],'runtime_sha256':sha(runtime.encode()),'installed_card_sha256':sha(card.read_bytes()),'changed_files':len(pending),'protected_files':len(protected),'protected_unchanged':True,'backup':str(backup),'service_restarted':False}
+  # These paths are never write destinations. Keep concurrent player saves rather than
+  # requiring an idle browser or rolling back a successful code install because of them.
+  assert not set(protected).intersection(pending)
+  changed_protected=[str(p) for p in protected if not p.exists() or before[str(p)]!=sha(p.read_bytes())]
+  result={'ok':True,'build':rel['build_id'],'extension':json.loads(files['extensions/arknights-copy-worldbook/manifest.json'])['version'],'runtime_sha256':sha(runtime.encode()),'installed_card_sha256':sha(card.read_bytes()),'changed_files':len(pending),'protected_files':len(protected),'protected_unchanged':not changed_protected,'concurrent_player_file_changes':len(changed_protected),'backup':str(backup),'service_restarted':False}
   (backup/'receipt.json').write_text(json.dumps(result,indent=2))
   print(json.dumps(result));return result
  except BaseException:
