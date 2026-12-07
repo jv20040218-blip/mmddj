@@ -1,7 +1,9 @@
+import { createReplyTiming } from './reply-timing.js?v=1.0.0';
 // Passive, bounded timing records. Records lengths and fixed headers only; never stores request/response bodies or chat text.
 export function installPerformanceMonitor(root = window, options = {}) {
   if (root.__ARK_PERFORMANCE_MONITOR__) return root.__ARK_PERFORMANCE_MONITOR__;
   const doc = root.document, clock = () => root.performance.now();
+  const replies = createReplyTiming(root);
   const limit = Math.min(300000, Math.max(1000, options.limit || 200000));
   const session = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   const queue = [], recent = [], pending = new Map(), cleanups = [], observers = [];
@@ -61,6 +63,7 @@ export function installPerformanceMonitor(root = window, options = {}) {
       input_type: control?.tagName === 'INPUT' ? String(control.type || '').slice(0, 20) : undefined };
   }
   function onInteraction(event) {
+    replies.interaction(event);
     if (!enabled || stopped || event.isComposing) return;
     if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== 'Escape') return;
     const now = clock();
@@ -128,14 +131,17 @@ export function installPerformanceMonitor(root = window, options = {}) {
   let wrappedFetch;
   if (typeof originalFetch === 'function') {
     wrappedFetch = function (...args) {
-      if (!enabled || stopped) return originalFetch.apply(this, args);
-      const item = startRequest(args[0], String(args[1]?.method || args[0]?.method || 'GET').toUpperCase(), 'fetch', args[1]?.body);
+      if (stopped) return originalFetch.apply(this, args);
+      const reply = replies.requestStarted(args[0],args[1]);
+      if (!enabled && !reply) return originalFetch.apply(this,args);
+      const item = enabled ? startRequest(args[0], String(args[1]?.method || args[0]?.method || 'GET').toUpperCase(), 'fetch', args[1]?.body) : null;
       let promise;
       try { promise = originalFetch.apply(this, args); }
-      catch (error) { finishRequest(item, 0, true); throw error; }
+      catch (error) { if(item)finishRequest(item, 0, true);replies.requestFailed(reply,error);throw error; }
       return Promise.resolve(promise).then(response => {
-        finishRequest(item, response.status, false, name=>response.headers.get(name)); return response;
-      }, error => { finishRequest(item, 0, true); throw error; });
+        if(item)finishRequest(item, response.status, false, name=>response.headers.get(name));
+        return replies.responseReceived(reply,response);
+      }, error => { if(item)finishRequest(item, 0, true);replies.requestFailed(reply,error);throw error; });
     };
     root.fetch = wrappedFetch;
   }
@@ -275,11 +281,13 @@ export function installPerformanceMonitor(root = window, options = {}) {
   }
   for (const type of ['pointerdown', 'click', 'change', 'input', 'scroll', 'keydown']) listen(doc, type, onInteraction, { capture: true, passive: true });
   listen(doc, 'visibilitychange', () => {
+    replies.visibility();
     visibility = doc.visibilityState; lastTick = clock();
     record('visibility', { state: visibility }); flush();
   });
   function tick() {
     const now = clock(), lag = Math.max(0, now - lastTick - 1000); lastTick = now;
+    replies.tick(lag);
     if (!enabled) return;
     if (lag > 200) { lastLag = stamp(lag); record('event_loop_lag', { duration_ms: lastLag, visibility }, now); }
     if (current && !current.requests && now - lastActivity > 600) endOperation(current, 'observed_idle');
@@ -407,9 +415,11 @@ export function installPerformanceMonitor(root = window, options = {}) {
     if (!ctx?.eventSource?.on || !types) return;
     hookedEvents = true;
     for (const key of ['CHAT_CHANGED', 'GENERATION_STARTED', 'GENERATION_ENDED', 'GENERATION_STOPPED',
-      'MESSAGE_SENT', 'MESSAGE_RECEIVED', 'CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED', 'CHAT_COMPLETION_PROMPT_READY']) {
+      'MESSAGE_SENT', 'MESSAGE_RECEIVED', 'CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED', 'CHAT_COMPLETION_PROMPT_READY', 'STREAM_TOKEN_RECEIVED']) {
       const name = types[key]; if (!name) continue;
-      const fn = () => { activity(); record('tavern_event', { event: key }); };
+      const fn = (...args) => { replies.event(key,args);
+        if(key==='STREAM_TOKEN_RECEIVED')return; // Never persist a row per token.
+        activity(); record('tavern_event', { event: key }); };
       ctx.eventSource.on(name, fn);
       cleanups.push(() => { const off = ctx.eventSource.off || ctx.eventSource.removeListener; off?.call(ctx.eventSource, name, fn); });
     }
@@ -418,6 +428,7 @@ export function installPerformanceMonitor(root = window, options = {}) {
   const uiTimer = root.setInterval(() => {
     hookTavernEvents();
     const target = doc.querySelector('#extensions_settings2') || doc.querySelector('#extensions_settings');
+    replies.mount(target);
     if (target && !doc.getElementById('ark-performance-settings')) {
       const panel = doc.createElement('details'); panel.id = 'ark-performance-settings';
       panel.style.cssText = 'padding:10px;border:1px solid currentColor;margin:8px 0';
@@ -446,7 +457,8 @@ export function installPerformanceMonitor(root = window, options = {}) {
     }
   }, 2000);
   const api = {
-    version: '1.0.3',
+    version: '1.0.4',
+    replyTiming: replies,
     status: () => ({ enabled, session, queued: queue.length, dropped, storageError, lastLag, capabilities: supported }),
     setEnabled(on) {
       if (on) enabled = true;
@@ -456,6 +468,7 @@ export function installPerformanceMonitor(root = window, options = {}) {
     },
     flush, exportReport,
     async stop() {
+      await replies.stop();
       record('monitor_stopped'); endOperation(current, 'stopped'); await flush(); stopped = true;pending.clear();recent.length=0;
       root.clearInterval(heartbeat); root.clearInterval(saveTimer); root.clearInterval(uiTimer);
       for (const observer of observers) observer.disconnect();

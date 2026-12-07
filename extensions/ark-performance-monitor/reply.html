@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>回复耗时独立检测</title>
+<style>body{font:16px/1.6 system-ui;max-width:760px;margin:24px auto;padding:0 16px;background:#15232d;color:#edf4f7}button{font:inherit;min-height:44px;padding:6px 12px;margin:5px 6px 5px 0;border-radius:8px}summary{cursor:pointer}dd{margin:0}a{color:#8de3ed}</style></head>
+<body><h1>回复耗时检测记录</h1><p>请使用玩酒馆的同一台设备、同一个浏览器打开。这里查看已保存的记录，不发送测试消息。酒馆刷新后会自动记录下一次正常回复。</p><main id="results"></main>
+<script type="module">
+import {createReplyTiming} from './reply-timing.js?v=1.0.0';
+const timing=createReplyTiming(window);timing.mount(document.querySelector('#results'));document.querySelector('#ark-reply-timing-settings').open=true;
+addEventListener('pagehide',()=>timing.stop(),{once:true});
+</script></body></html>

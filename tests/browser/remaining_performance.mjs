@@ -8,7 +8,8 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const server=http.createServer(async(req,res)=>{
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end('<html><body></body></html>');return;}
  if(req.url==='/save'){res.setHeader('Server-Timing','ark_endpoint;dur=3.25');res.setHeader('X-Ark-Save-Result','revision_conflict');res.statusCode=400;res.end('{}');return;}
- const file=req.url==='/monitor.js'?'extensions/ark-performance-monitor/monitor.js':'maintenance/native-performance-fixes/'+req.url.slice(1);
+ const pathname=new URL(req.url,'http://localhost').pathname;
+ const file=['/monitor.js','/reply-timing.js'].includes(pathname)?'extensions/ark-performance-monitor/'+pathname.slice(1):'maintenance/native-performance-fixes/'+pathname.slice(1);
  try{res.setHeader('Content-Type','application/javascript');res.end(await fs.readFile(path.join(root,file)));}catch{res.statusCode=404;res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -27,7 +28,7 @@ try{
   return{version:m.version,counts:Object.values(loaded).reduce((n,c)=>n+Object.keys(c).length,0),last:loaded.chat39.hash2999,
    start:report.records.find(e=>e.kind==='request_start'&&e.path==='/save'),end:report.records.find(e=>e.kind==='request_end'&&e.path==='/save'),secretLeaked:JSON.stringify(report).includes(secret)};
  });
- assert.equal(result.version,'1.0.3');assert.equal(result.counts,20000);assert.equal(result.last,2999);
+ assert.equal(result.version,'1.0.4');assert.equal(result.counts,20000);assert.equal(result.last,2999);
  assert.equal(result.start.body_chars,'PRIVATE_BODY_NEVER_STORE'.length);assert.equal(result.end.endpoint_ms,3.25);
  assert.equal(result.end.save_result,'revision_conflict');assert.equal(result.secretLeaked,false);
  console.log(JSON.stringify({worker_entries_before:120000,worker_entries_returned:result.counts,main_thread_read:false,monitor_metadata_checks:4,secret_leaked:false}));

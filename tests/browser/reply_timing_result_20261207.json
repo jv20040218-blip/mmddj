@@ -1,0 +1,47 @@
+{
+  "checks": 14,
+  "realBrowser": true,
+  "server": "local fixture",
+  "realModel": false,
+  "realTablet": false,
+  "sample": {
+    "id": "mxdac016-jh18v5:1",
+    "time": 1796648843578.9,
+    "start": 66.90000000037253,
+    "source": "send_interaction",
+    "type": "normal",
+    "requests": [
+      {
+        "start": 279.40000000037253,
+        "path": "/api/backends/chat-completions/generate",
+        "status": 200,
+        "bytes": 48,
+        "chunks": 3,
+        "headers": 419.09999999962747,
+        "first_data": 510.19999999925494,
+        "last_data": 922.5999999996275,
+        "body_end": 923.4000000003725,
+        "failed": false
+      }
+    ],
+    "hidden": false,
+    "max_lag_ms": 0,
+    "outcome": "complete",
+    "generation_started": 67,
+    "first_content": 710.0999999996275,
+    "last_content": 710.0999999996275,
+    "render_event": 923.5,
+    "render_opportunity": 924.0999999996275,
+    "end": 1058.699999999255,
+    "stages": {
+      "total_ms": 991.8,
+      "preparation_ms": 212.5,
+      "first_headers_ms": 139.7,
+      "first_data_ms": 230.8,
+      "first_content_ms": 643.2,
+      "receiving_ms": 644,
+      "finishing_ms": 135.3
+    },
+    "verdict": "本次未见明显长等待"
+  }
+}
