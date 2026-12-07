@@ -165,10 +165,11 @@ try {
         manager:{
           currentSave:()=>({ok:true,key:window.__archiveChat}),
           reloadMainBook:async()=>{window.__clickedMainReload=true;return {ok:true};},
-          memoryDetails:()=>({stamp:'fixture',content:'奥尔佳专属记忆正文',profile_locked:true,rows:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':'收到一封信'}}]}),
-          editMemory:async(id,change)=>{window.__memoryEdit={id,change};return{stamp:'updated',content:change.content||'奥尔佳专属记忆正文',profile_locked:change.locked!==false,compression:null,rows:change.deleted?.length?[]:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':change.rows?.[0]?.text||'收到一封信'}}]};},
+          memoryDetails:()=>({stamp:'fixture',affinity:12,content:'奥尔佳专属记忆正文',profile_locked:true,rows:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':'收到一封信'}}]}),
+          editMemory:async(id,change)=>{window.__memoryEdit={id,change};return{stamp:'updated',affinity:Number(change.affinity??12),content:change.content||'奥尔佳专属记忆正文',profile_locked:change.locked!==false,compression:null,rows:change.deleted?.length?[]:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':change.rows?.[0]?.text||'收到一封信'}}]};},
           compressRange:async(id,keys)=>{window.__memoryRange={id,keys};return{stamp:'compressed',content:'奥尔佳专属记忆正文',profile_locked:true,compression:{groups:[{text:'合并后的经历',sources:keys}]},rows:[{key:'first',message_id:2,source_hash:'abc',sections:{'经历':'收到一封信'}}]};}
         },
+        affinityScore:()=>Number(window.__memoryEdit?.change?.affinity??12),
         archiveProtection:{hasIndependentEntry: () => false},
         loadSidecar: chat => ({characters: chat==='A'
           ? {olga:{canonical_name:'奥尔佳',memory_enabled:true},normal:{canonical_name:'普通角色'}} : {}})
@@ -186,6 +187,9 @@ try {
       saveDisabled:document.querySelector('.ark-save-all')?.hasAttribute('disabled')
     }));
     assert('opening a character edits it in place with one save button',await entry.count()===1 && await profile.inputValue()==='奥尔佳专属记忆正文' && controls.duplicate===0 && !controls.auto && !controls.separate && controls.saveDisabled===false, controls);
+    const affinity=entry.locator('[data-role=affinity]');
+    assert('affinity input shows the saved value',await affinity.inputValue()==='12');
+    await affinity.fill('42');
     await profile.fill('玩家手动修改后的角色资料');
     await entry.locator('textarea[data-key=first]').fill('改过的信');
     await page.getByRole('button',{name:'保存全部',exact:true}).click();
@@ -194,7 +198,8 @@ try {
     await page.waitForFunction(()=>window.__clickedMainReload===true);
     assert('manual reload is accessible from the current save page',await reloadButton.isVisible());
     await page.waitForFunction(()=>window.__memoryEdit?.change?.content==='玩家手动修改后的角色资料');
-    assert('one save sends the profile and every visible memory',await page.evaluate(()=>__memoryEdit.id==='olga'&&__memoryEdit.change.kind==='save'&&__memoryEdit.change.rows[0].text==='改过的信'&&__memoryEdit.change.locked===true));
+    assert('one save sends the profile and every visible memory',await page.evaluate(()=>__memoryEdit.id==='olga'&&__memoryEdit.change.kind==='save'&&__memoryEdit.change.rows[0].text==='改过的信'&&__memoryEdit.change.locked===true&&__memoryEdit.change.affinity==='42'));
+    assert('affinity save updates the editor and summary',await affinity.inputValue()==='42'&&(await entry.locator('summary').textContent()).includes('42/100'));
     await entry.locator('[data-role=from]').fill('1');
     await entry.locator('[data-role=to]').fill('1');
     await page.getByRole('button',{name:'合并压缩',exact:true}).click();

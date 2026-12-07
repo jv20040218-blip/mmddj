@@ -252,9 +252,10 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
         return blocks.slice(start-1,end).flatMap(block=>block.kind==='merged'?block.keys:[block.row.key]);
       }
       function applyDraft(id,details){
-        const rows=(details.rows||[]).map(row=>({key:row.key,manual:!!row.manual,message_id:row.message_id,source_hash:row.source_hash,text:row.sections?.['经历']||''}));
-        drafts[id]={stamp:details.stamp,content:details.content||'',rows,compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false};
+        const memoryRows=(details.rows||[]).map(row=>({key:row.key,manual:!!row.manual,message_id:row.message_id,source_hash:row.source_hash,text:row.sections?.['经历']||''}));
+        drafts[id]={stamp:details.stamp,affinity:details.affinity??0,content:details.content||'',rows:memoryRows,compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false};
         drafts[id].to=Math.max(1,blocksOf(drafts[id]).length);
+        const row=rows.value.find(row=>row.id===id);if(row)row.affinity=details.affinity??0;
       }
       function loadDraft(id){
         try{
@@ -264,7 +265,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
         poke();
       }
       function collect(box,draft){
-        return {kind:'save',content:box.querySelector('[data-role=profile]')?.value??'',
+        return {kind:'save',affinity:box.querySelector('[data-role=affinity]')?.value,content:box.querySelector('[data-role=profile]')?.value??'',
           rows:[...box.querySelectorAll('textarea[data-key]')].map(el=>({key:el.getAttribute('data-key'),text:el.value})),
           merges:[...box.querySelectorAll('textarea[data-sources]')].map(el=>({sources:JSON.parse(el.getAttribute('data-sources')),text:el.value})),
           add:box.querySelector('[data-role=add]')?.value||'',locked:!box.querySelector('[data-role=lock]')?.checked};
@@ -279,7 +280,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
         const box=event.currentTarget.closest('details'), id=box?.getAttribute('data-id'), draft=drafts[id];
         if(!draft) return;
         const change=collect(box,draft);
-        draft.content=change.content; draft.add=change.add; draft.locked=change.locked; draft.notice='正在保存…';
+        draft.affinity=change.affinity; draft.content=change.content; draft.add=change.add; draft.locked=change.locked; draft.notice='正在保存…';
         return runEdit(id,async()=>{
           const next=await manager().editMemory(id,change,draft.stamp);
           applyDraft(id,next); drafts[id].notice='已保存';
@@ -371,6 +372,10 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
                 h('button',{type:'button',class:'ark-mini-button',onClick:undoEdit},'撤销'),
                 draft.notice?h('p',{role:'status',class:'ark-save-status'},draft.notice):null
               ]),
+              h('label',{for:'ark-affinity-'+r.id},'对玩家好感度（0–100）'),
+              h('input',{id:'ark-affinity-'+r.id,type:'number','data-role':'affinity',min:'0',max:'100',step:'1',
+                value:draft.affinity,onInput:e=>{draft.affinity=e.target.value;}}),
+              h('p',null,'保存后以此数值为起点，后续互动继续累计；修改仅影响本存档。'),
               h('textarea',{'data-role':'profile',key:draft.stamp+':profile',rows:Math.min(18,Math.max(8,String(draft.content).split('\n').length)),value:draft.content,onInput:e=>{draft.content=e.target.value;}}),
               h('label',{class:'ark-lock'},[h('input',{type:'checkbox','data-role':'lock',checked:!draft.locked,onChange:e=>{draft.locked=!e.target.checked;}}),'允许剧情改写资料']),
               h('h3',null,'逐条记忆'),
@@ -9076,4 +9081,4 @@ for(const [el,item] of __pending){
 __pending.clear();
 
 })();
-globalThis.__ARK_STORY_BUILD__="1b5f87293862";
+globalThis.__ARK_STORY_BUILD__="5e2c96c8bf83";

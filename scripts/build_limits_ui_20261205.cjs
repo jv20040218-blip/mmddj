@@ -12,6 +12,10 @@ for(const id of ids){
  const body=fs.readFileSync(path.join(root,'maintenance/runtime-src',id+'.js'),'utf8').replace(/\r\n/g,'\n');
  text=text.slice(0,start)+marker+body+'\n});'+text.slice(end+4);
 }
+const rendererStart=text.indexOf('const __ARK_CONSOLE_RENDER__=');
+const rendererEnd=text.indexOf(';var t={261(',rendererStart);
+if(rendererStart<0||rendererEnd<rendererStart)throw Error('Console renderer anchor changed');
+text=text.slice(0,rendererStart)+'const __ARK_CONSOLE_RENDER__=('+require('../tools/console_compat.cjs').createConsoleRenderer.toString()+')'+text.slice(rendererEnd);
 text=text.replace(/\s*globalThis\.__ARK_STORY_BUILD__="[a-f0-9]+";/g,'').trimEnd();
 const build=sha(text).slice(0,12);text+='\nglobalThis.__ARK_STORY_BUILD__='+JSON.stringify(build)+';\n';
 fs.writeFileSync(rt,text);
@@ -30,6 +34,7 @@ const png=codec.writeCard(original.buffer,original.chunk,card,cardPath);
 const rel=JSON.parse(fs.readFileSync(path.join(root,'release.json'),'utf8'));
 rel.build_id=build;rel.card_script_sha256=sha(text);Object.assign(rel.card,{sha256:sha(png),script_sha256:sha(text),bytes:png.length});
 rel.extensions['arknights-copy-worldbook'].manifest_version=JSON.parse(fs.readFileSync(path.join(root,'extensions/arknights-copy-worldbook/manifest.json'),'utf8')).version;
-rel.changes.unshift('2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。');
+const change='2026-12-07：存档条目新增0–100好感度编辑，与资料及记忆一并保存，后续增量从手动值继续累计。';
+if(!rel.changes.includes(change))rel.changes.unshift(change);
 fs.writeFileSync(path.join(root,'release.json'),JSON.stringify(rel,null,2)+'\n');
 console.log(JSON.stringify({build,runtime_sha256:sha(text),card_sha256:sha(png),card_bytes:png.length}));

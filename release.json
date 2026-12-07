@@ -5,9 +5,9 @@
   "unreleased": false,
   "repository": "https://github.com/jv20040218-blip/mmddj",
   "branch": "release/1.9.7",
-  "build_id": "1b5f87293862",
+  "build_id": "5e2c96c8bf83",
   "data_version": "56f879902aa1",
-  "card_script_sha256": "8a51d8bf9985331d8add9a90530516fcbd47c1d94886251b3f2aa5cbf508900b",
+  "card_script_sha256": "80d4fcce0ba78d588959b070f52785056eb0135e04bfac0744920b339f40690a",
   "data": {
     "path": "data/story_runtime.json",
     "bytes": 80784531,
@@ -28,21 +28,22 @@
     "name": "明日方舟·剧情完整版（1.9.7）",
     "filename": "ark-story-v1.9.7.png",
     "path": "cards/ark-story-v1.9.7.png",
-    "sha256": "e6c08eeaa05c01275f66f5296bcc44e03013c25ad36946d62d1f45a1c623715d",
-    "script_sha256": "8a51d8bf9985331d8add9a90530516fcbd47c1d94886251b3f2aa5cbf508900b",
-    "bytes": 16397875,
+    "sha256": "a1a1242aa26044e9d9c08dc78fefc9a1bf6d4398d95e8e637222f07383ac235f",
+    "script_sha256": "80d4fcce0ba78d588959b070f52785056eb0135e04bfac0744920b339f40690a",
+    "bytes": 16398723,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2049
   },
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.18"
+      "manifest_version": "1.0.19"
     }
   },
   "installer": "maintenance/install_1_9_7.py",
   "runtime": "runtime-v1.9.7.mjs",
   "changes": [
+    "2026-12-07：存档条目新增0–100好感度编辑，与资料及记忆一并保存，后续增量从手动值继续累计。",
     "2026-12-05追加：记忆30字仅作生成目标，超长新增记忆原样完整保存，不截断、不拒收。",
     "2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。",
     "2026-12-05：角色管理收拢为形态确认弹窗；状态100字；超长独立记忆30字兜底保存并保留来源原文。",

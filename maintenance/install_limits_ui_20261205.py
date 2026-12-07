@@ -5,7 +5,7 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def patch_card(blob,runtime,rules):
  assert blob[:8]==b'\x89PNG\r\n\x1a\n'
  parts=[blob[:8]];pos=8;count=0
- for_expected={'e2982dbfa1dba25d1f89c9b469c1cc00cf35309b48448a5ee590dec1913ff9bd',sha(runtime.encode())}
+ for_expected={'8a51d8bf9985331d8add9a90530516fcbd47c1d94886251b3f2aa5cbf508900b','e2982dbfa1dba25d1f89c9b469c1cc00cf35309b48448a5ee590dec1913ff9bd',sha(runtime.encode())}
  while pos<len(blob):
   n=struct.unpack('>I',blob[pos:pos+4])[0];kind=blob[pos+4:pos+8];data=blob[pos+8:pos+8+n];end=pos+n+12
   assert end<=len(blob)
@@ -59,7 +59,7 @@ def install(st,payload):
    p.parent.mkdir(parents=True,exist_ok=True);temp=p.with_name(p.name+'.ark-install-tmp');temp.write_bytes(b);os.replace(temp,p)
   assert all(p.read_bytes()==b for p,b in pending.items())
   assert before=={str(p):sha(p.read_bytes()) for p in protected},'Protected player files changed during install'
-  result={'ok':True,'build':rel['build_id'],'extension':'1.0.18','runtime_sha256':sha(runtime.encode()),'installed_card_sha256':sha(card.read_bytes()),'changed_files':len(pending),'protected_files':len(protected),'protected_unchanged':True,'backup':str(backup),'service_restarted':False}
+  result={'ok':True,'build':rel['build_id'],'extension':json.loads(files['extensions/arknights-copy-worldbook/manifest.json'])['version'],'runtime_sha256':sha(runtime.encode()),'installed_card_sha256':sha(card.read_bytes()),'changed_files':len(pending),'protected_files':len(protected),'protected_unchanged':True,'backup':str(backup),'service_restarted':False}
   (backup/'receipt.json').write_text(json.dumps(result,indent=2))
   print(json.dumps(result));return result
  except BaseException:

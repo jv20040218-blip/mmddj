@@ -1,0 +1,445 @@
+{
+  "total": 57,
+  "passed": 57,
+  "results": [
+    {
+      "name": "A1 console mounts once",
+      "ok": true,
+      "detail": {
+        "roots": 1
+      }
+    },
+    {
+      "name": "A2 console starts hidden",
+      "ok": true,
+      "detail": {
+        "display": "none"
+      }
+    },
+    {
+      "name": "A3 startup page mounted",
+      "ok": true,
+      "detail": {
+        "cards": 61
+      }
+    },
+    {
+      "name": "A4 toggle opens console",
+      "ok": true,
+      "detail": {
+        "display": "grid"
+      }
+    },
+    {
+      "name": "A19 console is fixed and disables pinch or horizontal dragging",
+      "ok": true,
+      "detail": {
+        "top": 0,
+        "left": 0,
+        "width": 768,
+        "height": 1024,
+        "resize": "none",
+        "touch": "pan-x pan-y",
+        "bodyOverflow": "hidden"
+      }
+    },
+    {
+      "name": "A5 toggle closes console",
+      "ok": true,
+      "detail": {
+        "display": "none"
+      }
+    },
+    {
+      "name": "A6 opening actually switched",
+      "ok": true,
+      "detail": {
+        "startup": false,
+        "ret": true
+      }
+    },
+    {
+      "name": "A7 console root still single",
+      "ok": true,
+      "detail": {
+        "roots": 1
+      }
+    },
+    {
+      "name": "A8 message text preserved",
+      "ok": true,
+      "detail": {
+        "mesText": "【开局 C】伦蒂尼姆的雨夜，街道空无一人。 返回开局"
+      }
+    },
+    {
+      "name": "A9 console reopens after switch",
+      "ok": true,
+      "detail": {
+        "display": "grid"
+      }
+    },
+    {
+      "name": "A10 tab switch reacts",
+      "ok": true,
+      "detail": {
+        "active": [
+          "存档条目"
+        ],
+        "hasLabel": true,
+        "len": 28,
+        "activeText": "存档条目"
+      }
+    },
+    {
+      "name": "opening a character edits it in place with one save button",
+      "ok": true,
+      "detail": {
+        "duplicate": 0,
+        "auto": false,
+        "separate": false,
+        "saveDisabled": false
+      }
+    },
+    {
+      "name": "affinity input shows the saved value",
+      "ok": true
+    },
+    {
+      "name": "manual reload is accessible from the current save page",
+      "ok": true
+    },
+    {
+      "name": "one save sends the profile and every visible memory",
+      "ok": true
+    },
+    {
+      "name": "affinity save updates the editor and summary",
+      "ok": true
+    },
+    {
+      "name": "manual range compression sends the numbered memories",
+      "ok": true
+    },
+    {
+      "name": "switching chats clears the previous entry",
+      "ok": true
+    },
+    {
+      "name": "switching chats clears an open character editor",
+      "ok": true
+    },
+    {
+      "name": "live host theme reaches console with bold readable text",
+      "ok": true,
+      "detail": {
+        "foreground": "rgb(17, 34, 51)",
+        "background": "rgb(244, 245, 246)",
+        "weight": "600",
+        "bridges": 1,
+        "opacity": "1",
+        "border": "1px"
+      }
+    },
+    {
+      "name": "A11 console closes after switch",
+      "ok": true,
+      "detail": {
+        "display": "none"
+      }
+    },
+    {
+      "name": "A12 no vue render errors",
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    {
+      "name": "A14 shipped bundle loads story data",
+      "ok": true,
+      "detail": {
+        "build": "5e2c96c8bf83"
+      }
+    },
+    {
+      "name": "A15 shipped bundle carries four arcs",
+      "ok": true,
+      "detail": [
+        "雪原线 · 独立剧情",
+        "整合运动 · 1–8",
+        "伦蒂尼姆 · 9–14",
+        "战后篇 · 15–17"
+      ]
+    },
+    {
+      "name": "A16 shipped bundle keeps Babel five entries",
+      "ok": true,
+      "detail": {
+        "babelEntries": 5
+      }
+    },
+    {
+      "name": "A17 shipped bundle has 雷姆必拓 group",
+      "ok": true,
+      "detail": {
+        "rim": true
+      }
+    },
+    {
+      "name": "A18 no page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "B1 console single after slow save",
+      "ok": true,
+      "detail": {
+        "roots": 1
+      }
+    },
+    {
+      "name": "B2 console opens after slow save",
+      "ok": true,
+      "detail": {
+        "display": "grid"
+      }
+    },
+    {
+      "name": "B3 tab reacts after slow save",
+      "ok": true,
+      "detail": {
+        "active": [
+          "剧情"
+        ],
+        "hasLabel": true,
+        "len": 619,
+        "activeText": "剧情"
+      }
+    },
+    {
+      "name": "B4 no vue errors during slow save",
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    {
+      "name": "C1a switch #1 leaves return link",
+      "ok": true,
+      "detail": {
+        "ret": true,
+        "startup": false
+      }
+    },
+    {
+      "name": "C1b return #1 rebuilds startup page",
+      "ok": true,
+      "detail": {
+        "back": true,
+        "cards": 61,
+        "roots": 1
+      }
+    },
+    {
+      "name": "C1c no orphaned apps after cycle 1",
+      "ok": true,
+      "detail": {
+        "apps": 4,
+        "unmounted": 2,
+        "live": 2
+      }
+    },
+    {
+      "name": "C2a switch #2 leaves return link",
+      "ok": true,
+      "detail": {
+        "ret": true,
+        "startup": false
+      }
+    },
+    {
+      "name": "C2b return #2 rebuilds startup page",
+      "ok": true,
+      "detail": {
+        "back": true,
+        "cards": 61,
+        "roots": 1
+      }
+    },
+    {
+      "name": "C2c no orphaned apps after cycle 2",
+      "ok": true,
+      "detail": {
+        "apps": 6,
+        "unmounted": 4,
+        "live": 2
+      }
+    },
+    {
+      "name": "C3a switch #3 leaves return link",
+      "ok": true,
+      "detail": {
+        "ret": true,
+        "startup": false
+      }
+    },
+    {
+      "name": "C3b return #3 rebuilds startup page",
+      "ok": true,
+      "detail": {
+        "back": true,
+        "cards": 61,
+        "roots": 1
+      }
+    },
+    {
+      "name": "C3c no orphaned apps after cycle 3",
+      "ok": true,
+      "detail": {
+        "apps": 8,
+        "unmounted": 6,
+        "live": 2
+      }
+    },
+    {
+      "name": "C4a switch #4 leaves return link",
+      "ok": true,
+      "detail": {
+        "ret": true,
+        "startup": false
+      }
+    },
+    {
+      "name": "C4b return #4 rebuilds startup page",
+      "ok": true,
+      "detail": {
+        "back": true,
+        "cards": 61,
+        "roots": 1
+      }
+    },
+    {
+      "name": "C4c no orphaned apps after cycle 4",
+      "ok": true,
+      "detail": {
+        "apps": 10,
+        "unmounted": 8,
+        "live": 2
+      }
+    },
+    {
+      "name": "C5a switch #5 leaves return link",
+      "ok": true,
+      "detail": {
+        "ret": true,
+        "startup": false
+      }
+    },
+    {
+      "name": "C5b return #5 rebuilds startup page",
+      "ok": true,
+      "detail": {
+        "back": true,
+        "cards": 61,
+        "roots": 1
+      }
+    },
+    {
+      "name": "C5c no orphaned apps after cycle 5",
+      "ok": true,
+      "detail": {
+        "apps": 12,
+        "unmounted": 10,
+        "live": 2
+      }
+    },
+    {
+      "name": "C6 no vue errors after 5 cycles",
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    {
+      "name": "C7 console opens after 5 cycles",
+      "ok": true,
+      "detail": {
+        "display": "grid"
+      }
+    },
+    {
+      "name": "C8 console closes after 5 cycles",
+      "ok": true,
+      "detail": {
+        "display": "none"
+      }
+    },
+    {
+      "name": "C9 no page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "E1 rewrite is observed or already repaired",
+      "ok": true,
+      "detail": {
+        "ret": false
+      }
+    },
+    {
+      "name": "E2 page is restored without a reload",
+      "ok": true,
+      "detail": {
+        "ret": true,
+        "startup": false
+      }
+    },
+    {
+      "name": "E3 console untouched by the rewrite",
+      "ok": true,
+      "detail": {
+        "roots": 1
+      }
+    },
+    {
+      "name": "E4 removed console root is rebuilt on toggle",
+      "ok": true,
+      "detail": {
+        "before": 0,
+        "display": "grid"
+      }
+    },
+    {
+      "name": "D1 failure is reported",
+      "ok": true,
+      "detail": {
+        "toasts": [
+          "success:神经连接已建立，UI 就绪。",
+          "info:正在应用开局设置: “依旧博士，但唤醒你的是W？”.",
+          "success:开局设置应用成功",
+          "error:切换开局失败: mock save rejected"
+        ]
+      }
+    },
+    {
+      "name": "D2 console still opens after save failure",
+      "ok": true,
+      "detail": {
+        "display": "grid"
+      }
+    },
+    {
+      "name": "D3 tab still reacts after failure",
+      "ok": true,
+      "detail": {
+        "active": [
+          "存档条目"
+        ],
+        "hasLabel": true,
+        "len": 28,
+        "activeText": "存档条目"
+      }
+    }
+  ]
+}

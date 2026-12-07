@@ -88,3 +88,36 @@ test('independent creation uses the clicked native form without first switching 
  assert(f.m.memoryDetails(result.character_id).content.includes('初见'));
  await assert.rejects(f.m.createIndependent('塔露拉',undefined,'nonexistent-form'),/已不存在/);
 });
+
+test('manual affinity value is saved, survives reopen, and later gains start from it',async()=>{
+ const f=fixture();await f.m.openCurrent('A');const id=(await f.m.createIndependent('爱理')).character_id;
+ const delta=n=>[{character_id:id,affinity_delta:n}];
+ f.reply(1,delta(5));
+ let d=f.m.memoryDetails(id);await f.m.editMemory(id,{kind:'save',affinity:'40'},d.stamp);
+ assert.equal(f.m.memoryDetails(id).affinity,40);
+ f.reply(3,delta(3));assert.equal(f.m.memoryDetails(id).affinity,43);
+ f.messages.A.splice(3);assert.equal(f.m.memoryDetails(id).affinity,40);
+ const reopen=f.session();await reopen.m.openCurrent('A');assert.equal(reopen.m.memoryDetails(id).affinity,40);
+ assert.match(reopen.p.independentMemoryPrompt('A'),/"好感":40/);
+ f.switchTo('B');await f.m.openCurrent('B');await f.m.createIndependent('爱理');assert.equal(f.m.memoryDetails(id).affinity,0);
+});
+test('manual affinity accepts0/100, rejects invalid input atomically, and supports undo',async()=>{
+ const f=fixture();await f.m.openCurrent('A');const id=(await f.m.createIndependent('爱理')).character_id;
+ f.reply(1,[{character_id:id,affinity_delta:5}]);
+ for(const affinity of ['',-1,101,1.5,'abc',true]){
+  const d=f.m.memoryDetails(id);
+  await assert.rejects(f.m.editMemory(id,{kind:'save',affinity,content:'不应保存'},d.stamp),/0至100/);
+  assert.equal(f.m.memoryDetails(id).content,d.content);assert.equal(f.m.memoryDetails(id).affinity,5);
+ }
+ let d=f.m.memoryDetails(id);await f.m.editMemory(id,{kind:'save',affinity:0},d.stamp);assert.equal(f.m.memoryDetails(id).affinity,0);
+ d=f.m.memoryDetails(id);await f.m.editMemory(id,{kind:'undo'},d.stamp);assert.equal(f.m.memoryDetails(id).affinity,5);
+ d=f.m.memoryDetails(id);await f.m.editMemory(id,{kind:'save',affinity:100},d.stamp);assert.equal(f.m.memoryDetails(id).affinity,100);
+ f.reply(3,[{character_id:id,affinity_delta:5}]);assert.equal(f.m.memoryDetails(id).affinity,100);
+});
+test('a fresh affinity event invalidates a stale editor stamp',async()=>{
+ const f=fixture();await f.m.openCurrent('A');const id=(await f.m.createIndependent('爱理')).character_id;
+ const stale=f.m.memoryDetails(id).stamp;
+ f.reply(1,[{character_id:id,affinity_delta:2}]);
+ await assert.rejects(f.m.editMemory(id,{kind:'save',affinity:30},stale),/资料已变化/);
+ assert.equal(f.m.memoryDetails(id).affinity,2);
+});

@@ -4520,15 +4520,18 @@ function createCopyWorldbookPlugin(host, options) {
     const hash=Hash.sha256(text);memorySourceCache.set(message,{text,hash});return hash;
   }
   function memoryStamp(rec) {
-    return Hash.sha256(JSON.stringify([rec.selection,rec.forms,rec.profile_locked,rec.memory_base,rec.memory_contributions,rec.memory_deleted]));
+    return Hash.sha256(JSON.stringify([rec.selection,rec.forms,rec.profile_locked,rec.memory_base,rec.memory_contributions,rec.memory_deleted,rec.user_affinity,rec.affinity_base]));
   }
   function memoryRows(rec) {
     return Object.entries(rec.memory_contributions||{}).filter(([key,item])=>item.active!==false&&rec.memory_deleted?.[key]!==true&&rec.memory_deleted?.[key]!==JSON.stringify(item.sections))
       .sort((a,b)=>Number(a[1].message_id)-Number(b[1].message_id));
   }
   function affinityScore(rec) {
-    const deltas=Object.values(rec?.user_affinity || {});
-    return Math.min(100,deltas.reduce((sum,row)=>sum+(row.active ? row.delta : 0),0));
+    const base=rec?.affinity_base;
+    const value=Number.isInteger(base?.value)?base.value:0;
+    const added=Object.entries(rec?.user_affinity || {}).reduce((sum,[key,row])=>
+      sum+(row.active && (!base || base.covered?.[key]!==row.hash) ? row.delta : 0),0);
+    return Math.max(0,Math.min(100,value+added));
   }
   function sourceIdFor(message) {
     message.extra ||= {};
@@ -4573,7 +4576,7 @@ function createCopyWorldbookPlugin(host, options) {
       const old={...rec.memory_undo};delete old.expected;delete rec.memory_undo;Object.assign(rec,old);
     } else {
       rec.memory_undo=JSON.parse(JSON.stringify({forms:rec.forms,memory_contributions:rec.memory_contributions||{},
-        memory_deleted:rec.memory_deleted||{},memory_compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked}));
+        memory_deleted:rec.memory_deleted||{},memory_compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked,affinity_base:rec.affinity_base||null}));
       if(c.kind==='profile') {
         if(!String(c.content||'').trim())throw Error('角色资料不能为空');
         rec.forms[rec.selection.primary].content=String(c.content).trim();
@@ -4601,6 +4604,15 @@ function createCopyWorldbookPlugin(host, options) {
         const key='manual:'+Date.now()+':'+Hash.sha256(String(c.text)).slice(0,12);
         rec.memory_contributions[key]={manual:true,message_id:null,active:true,sections:{'经历':requireShortMemory(c.text)}};
       } else if(c.kind==='save') {
+        if(c.affinity!=null){
+          const value=typeof c.affinity==='number'?c.affinity:
+            typeof c.affinity==='string'&&c.affinity.trim()?Number(c.affinity):NaN;
+          if(!Number.isInteger(value)||value<0||value>100)throw Error('好感度请填写0至100的整数');
+          if(value!==affinityScore(rec)){
+            rec.affinity_base={value,covered:Object.fromEntries(
+              Object.entries(rec.user_affinity||{}).map(([key,row])=>[key,row.hash]))};
+          }
+        }
         if(c.content!=null){
           if(!String(c.content).trim())throw Error('角色资料不能为空');
           rec.forms[rec.selection.primary].content=String(c.content).trim();
