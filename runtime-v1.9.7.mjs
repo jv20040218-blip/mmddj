@@ -3201,7 +3201,8 @@ function buildIndexes(raw) {
   const portraits = (raw.portraits && raw.portraits.portraits) || [];
   const portraitsByActor = {};
   for (const p of portraits) { if (!p.actor_id) continue; (portraitsByActor[p.actor_id] = portraitsByActor[p.actor_id] || []).push(p); }
-  const routes = (raw.routes && raw.routes.routes) || [];
+  const routes = ((raw.routes && raw.routes.routes) || []).map(route=>route.display_label==='苇草线'
+    ? {...route,display_label:'拉芙希妮线'} : route);
   const routeById = {};
   for (const r of routes) routeById[r.route_id] = r;
   const scenes = (raw.scenes && raw.scenes.scenes) || [];
@@ -9083,4 +9084,4 @@ for(const [el,item] of __pending){
 __pending.clear();
 
 })();
-globalThis.__ARK_STORY_BUILD__="0fc0b365687c";
+globalThis.__ARK_STORY_BUILD__="20bcc2f36ac8";

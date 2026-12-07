@@ -5,7 +5,7 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def patch_card(blob,runtime,rules):
  assert blob[:8]==b'\x89PNG\r\n\x1a\n'
  parts=[blob[:8]];pos=8;count=0
- for_expected={'80d4fcce0ba78d588959b070f52785056eb0135e04bfac0744920b339f40690a','8a51d8bf9985331d8add9a90530516fcbd47c1d94886251b3f2aa5cbf508900b','e2982dbfa1dba25d1f89c9b469c1cc00cf35309b48448a5ee590dec1913ff9bd',sha(runtime.encode())}
+ for_expected={'66d280682a65bc1a21a1ded46e79de8601936f5411a5c6f7d4246a83c8b47474','80d4fcce0ba78d588959b070f52785056eb0135e04bfac0744920b339f40690a','8a51d8bf9985331d8add9a90530516fcbd47c1d94886251b3f2aa5cbf508900b','e2982dbfa1dba25d1f89c9b469c1cc00cf35309b48448a5ee590dec1913ff9bd',sha(runtime.encode())}
  while pos<len(blob):
   n=struct.unpack('>I',blob[pos:pos+4])[0];kind=blob[pos+4:pos+8];data=blob[pos+8:pos+8+n];end=pos+n+12
   assert end<=len(blob)

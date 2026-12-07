@@ -6,7 +6,9 @@ const {buildCatalog}=require('../extensions/arknights-copy-worldbook/core/manage
 const {makePortraitResolver}=require('../maintenance/runtime-src/ui/CharacterBookPanel');
 test('data projection changes names, preserves IDs, original data and nickname lookup',()=>{
  const raw={actors:{actors:[{actor_id:'char_310',canonical_name:'苇草',aliases:['苇草'],states:[{entry_id:72,label:'本格'}]}],generic_actors:[{actor_id:'spk',canonical_name:'拉芙希妮',aliases:[],states:[]}]}};
+ raw.routes={routes:[{route_id:'reed-route',display_label:'苇草线'}]};
  const before=JSON.stringify(raw),d=buildIndexes(raw);
+ assert.equal(d.routeById['reed-route'].display_label,'拉芙希妮线');
  assert.equal(d.actorById.char_310.canonical_name,'拉芙希妮');
  assert.equal(d.nameIndex['苇草'],'char_310');assert.equal(d.nameIndex['拉芙希妮'],'char_310');
  assert.equal(JSON.stringify(raw),before);
