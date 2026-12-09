@@ -21,18 +21,18 @@
   "worldbook": {
     "path": "data/base_worldbook.json",
     "schema": "sillytavern_native",
-    "bytes": 11953906,
-    "sha256": "45e1537a810f956694f6db1a9df6f128fdbf0d1e6076bc0c79a2c97b699684f0"
+    "bytes": 12706331,
+    "sha256": "72abac94092337dc900b4d4d86fce656c14a497baa923ccbffc0fbe964edca14"
   },
   "card": {
     "name": "明日方舟·剧情完整版（1.9.7）",
     "filename": "ark-story-v1.9.7.png",
     "path": "cards/ark-story-v1.9.7.png",
-    "sha256": "b25cc2bcfd2cdb915a9637277c92ae71234bef781f05044dee2baef672aba273",
+    "sha256": "b189a7d457a8fd20d63f26f5c68006b6a8a026f1975b31a3a788c909b750aa63",
     "script_sha256": "f866606fa984dab3340757365e746a8a2b56be3092f3af92f81573495118d11d",
-    "bytes": 16399631,
+    "bytes": 17572567,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
-    "worldbook_entries": 2049
+    "worldbook_entries": 2102
   },
   "extensions": {
     "arknights-copy-worldbook": {
@@ -43,6 +43,7 @@
   "installer": "maintenance/install_1_9_7.py",
   "runtime": "runtime-v1.9.7.mjs",
   "changes": [
+    "2026-12-09：合并Ark_v0.6资料与开局增量，保留定制界面、剧情、旧ID与独立存档；可选泰拉像差默认关闭。",
     "2026-12-07：苇草显示名统一为拉芙希妮；旧名兼容，存档改名保留ID、记忆及好感；立绘按稳定角色ID匹配。",
     "2026-12-07：存档条目新增0–100好感度编辑，与资料及记忆一并保存，后续增量从手动值继续累计。",
     "2026-12-05追加：记忆30字仅作生成目标，超长新增记忆原样完整保存，不截断、不拒收。",
@@ -164,5 +165,14 @@
     "native_export_embedded_snapshot": true,
     "installer": "maintenance/install_snapshot_performance_20261204.py"
   },
-  "remaining_performance_installer": "maintenance/install_remaining_performance_20261204.py"
+  "remaining_performance_installer": "maintenance/install_remaining_performance_20261204.py",
+  "upstream_card": {
+    "version": "Ark_v0.6",
+    "source_sha256": "7ae3718ac4dd1a27741d4b2b8d37d5a9a074c4d07dd91639574387a060bdcb17",
+    "immutable_snapshot_reference": "45e1537a810f956694f6db1a9df6f128fdbf0d1e6076bc0c79a2c97b699684f0",
+    "updated_entries": 662,
+    "added_entries": 53,
+    "entries": 2102,
+    "greetings": 62
+  }
 }
