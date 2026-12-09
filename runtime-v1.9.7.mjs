@@ -8183,6 +8183,13 @@ function createCharacterBookPanel(options) {
   if (!doc) throw new Error('CharacterBookPanel requires document');
 
   const resolvePortrait = makePortraitResolver(opts.data || null);
+  function supplement(element, actor, standard, fallback) {
+    try {
+      const win=doc.defaultView;
+      const stage=win?.__ARK_INDEPENDENT_STAGE__ || win?.parent?.__ARK_INDEPENDENT_STAGE__;
+      stage?.enhancePortrait(element,actor,standard,fallback);
+    } catch (_) {}
+  }
   let root = null, inner = null;
   let view = 'overview', selected = null, tab = 'forms';
   let search = '', filter = 'all', pendingForm = null, busy = false, message = null, lastSwitch = null;
@@ -8347,6 +8354,7 @@ function createCharacterBookPanel(options) {
     }
     btn.appendChild(h(doc, 'span', { class: 'ark-cb-name', text: actor.name + '（共 ' + count + ' 形态）' }));
     btn.addEventListener('click', () => { selected = actor.name; view = 'actor'; tab = 'forms'; pendingForm = null; message = null; render(); });
+    supplement(btn,actor,true,p);
     return btn;
   }
 
@@ -8373,6 +8381,7 @@ function createCharacterBookPanel(options) {
     } else {
       big.appendChild(h(doc, 'div', { class: 'ark-cb-empty', text: '暂无对应立绘' }, []));
     }
+    supplement(big,actor,false,p);
     const figure = h(doc, 'div', { class: 'ark-cb-figure' }, [big, h(doc, 'div', { class: 'ark-cb-kv' }, [
       h(doc, 'dt', { text: '当前形态' }), h(doc, 'dd', { text: actor.current_form || '无' }),
       h(doc, 'dt', { text: '默认形态' }), h(doc, 'dd', { text: actor.default_form || '无' }),
@@ -8491,6 +8500,7 @@ function createCharacterBookPanel(options) {
       inner = h(doc, 'div', { 'data-ark-character-book': '1', style: 'height:100%;min-height:0;display:flex' }, []);
       root.appendChild(inner);
     }
+    try { const win=doc.defaultView;(win?.__ARK_INDEPENDENT_STAGE__||win?.parent?.__ARK_INDEPENDENT_STAGE__)?.releasePortraits(inner); } catch (_) {}
     while (inner.firstChild) inner.removeChild(inner.firstChild);
     inner.appendChild(view === 'actor' ? renderActor() : view === 'create' ? renderCreate() : renderOverview());
     inner.querySelector('[role=dialog] button:not([disabled])')?.focus();
@@ -8518,6 +8528,7 @@ function mountCharacterBookPanel(host, ctx) {
     ok: true, host, ctx: context, mounted, panel,
     unmount() {
       if (!mounted) return { ok: true };
+      try { const win=doc.defaultView;(win?.__ARK_INDEPENDENT_STAGE__||win?.parent?.__ARK_INDEPENDENT_STAGE__)?.releasePortraits(host); } catch (_) {}
       try { if (host) host.textContent = ''; } catch (_) {}
       mounted = false;
       return { ok: true };
@@ -9084,4 +9095,17 @@ for(const [el,item] of __pending){
 __pending.clear();
 
 })();
-globalThis.__ARK_STORY_BUILD__="20bcc2f36ac8";
+/*ARK_STAGE_BOOTSTRAP_BEGIN*/
+;(function(){
+  try {
+    const host=globalThis.parent?.document?globalThis.parent:globalThis;
+    if(host.__ARK_INDEPENDENT_STAGE__||host.document.getElementById('ark-independent-stage-loader'))return;
+    const loader=host.document.createElement('script');loader.type='module';loader.id='ark-independent-stage-loader';
+    const base=host.__ARK_STORY_EXTENSION__?.base||'/scripts/extensions/third-party/mmddj/';
+    loader.src=new URL('extensions/ark-independent-stage/index.js?v=1.0.0',new URL(base,host.location.href)).href;
+    loader.onerror=()=>loader.remove();host.document.head.append(loader);
+  } catch (_) {}
+})();
+
+/*ARK_STAGE_BOOTSTRAP_END*/
+globalThis.__ARK_STORY_BUILD__="c1f00ac209ac";

@@ -1,0 +1,20 @@
+{
+  "checks": [
+    "heavy assets are lazy",
+    "format mode is opt-in and only owns its prompt",
+    "independent player opens",
+    "story dialogue is readable",
+    "opening does not change chats/cards/worldbooks",
+    "starter opens separately",
+    "existing input draft is preserved",
+    "starter uses native send and only appends",
+    "reroll uses native swipe without deleting history",
+    "mobile host fits",
+    "audio catalog opens separately",
+    "close disposes frame and audio"
+  ],
+  "apiWrites": 0,
+  "errors": [],
+  "realModel": false,
+  "realTablet": false
+}

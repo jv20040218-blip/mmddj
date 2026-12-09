@@ -1,0 +1,7 @@
+{
+  "source": "User supplied 明日方舟V2.0 PNG",
+  "sha256": "830674174934e4e2924b32e472fda78577877a3cd890b997540df21d9873691b",
+  "portraits": 1113,
+  "image_variants": 11091,
+  "integration": "lazy isolated player; no automatic binding/update, no original chat mutation"
+}

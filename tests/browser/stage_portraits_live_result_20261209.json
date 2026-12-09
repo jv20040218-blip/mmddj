@@ -1,0 +1,28 @@
+{
+  "samples": [
+    {
+      "name": "阿米娅",
+      "form": "本格",
+      "key": "char_002_amiya_1",
+      "width": 1024,
+      "height": 1024,
+      "source": "V2.0"
+    },
+    {
+      "name": "拉芙希妮",
+      "form": "幼年",
+      "key": "avg_npc_1684_1-1-1",
+      "width": 1024,
+      "height": 1024,
+      "source": "V2.0"
+    }
+  ],
+  "unmatchedHidden": true,
+  "records": 1113,
+  "moduleSupplementVisible": true,
+  "background": {
+    "width": 1024,
+    "height": 576
+  },
+  "audioDecodedSeconds": 12.652166666666666
+}
