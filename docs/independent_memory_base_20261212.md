@@ -10,6 +10,7 @@
 
 - 67 项相关 Node 回归通过，包括全部来源逐字段一致、合并结果仍生效、重新打开、撤销、后续累积、旧档兼容、错误目标及过期确认。
 - 角色管理浏览器闸门 31/31；真实核心 bundle、管理器和 UI 的隔离浏览器检查 9/9，390px 弹窗无横向溢出。
+- 从服务器 HTTP 获取已安装 bundle 和运行时中的角色页，再在隔离浏览器完成同一切换，9/9 通过。配套私人卡与服务器原卡逐字节一致，SHA256 为 `d589a21709736be7ed09a18905091e23bbd203a31b93c1e8c50d67cf40b5d5ea`。
 - 没有调用模型；真实平板操作仍待用户体验。线上安装与 HTTP 核验回执由使用包 `08_运维与验收/当前版本核验/memory_base_20261212` 保存。
 
 ## 发布与维护
@@ -19,3 +20,5 @@
 构建：`node scripts/build_copy_bundle.cjs`、`node scripts/build_limits_ui_20261205.cjs`。定点部署使用 `maintenance/install_base_switch_20261212.py`，逐文件比较安装前哈希并备份；玩家卡现场读取，只替换 ARK_UI，其他角色卡内容逐结构验证保持。聊天、世界书、设置和预设不作为写入目标；不重启服务。
 
 测试入口：`tests/test_manual_book_and_affinity.js`、`tests/browser/charpanel/gate.mjs`、`tests/browser/base_switch_20261212.mjs`。390px 确认弹窗截图保存在同目录 `base_switch_390_20261212.png`。
+
+已安装到原服务器，备份为 `/root/.ark-story-deploy-backup/memory-base-20261212-1797050291411186860`；14 个目标回读校验一致。完整 HTTP 批量文件核验因网络超时未完成，以定点安装回读及上述 HTTP 浏览器验证为已完成证据。

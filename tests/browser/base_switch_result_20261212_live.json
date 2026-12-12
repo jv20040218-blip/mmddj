@@ -1,0 +1,16 @@
+{
+  "checks": 9,
+  "result": {
+    "profile": "斗士档案",
+    "affinity": 61,
+    "base": "2",
+    "stableEntry": true,
+    "sameMemories": true,
+    "noOverflow": true,
+    "visibleSuccess": "基础档案已更换为「斗士」，已有记忆和好感度已保留。"
+  },
+  "errors": [],
+  "live_assets": true,
+  "real_model": false,
+  "real_tablet": false
+}
