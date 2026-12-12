@@ -176,7 +176,7 @@ function createConsoleRenderer(v, ui, panes) {
       }
       function applyDraft(id,details){
         const memoryRows=(details.rows||[]).map(row=>({key:row.key,manual:!!row.manual,message_id:row.message_id,source_hash:row.source_hash,text:row.sections?.['经历']||''}));
-        drafts[id]={stamp:details.stamp,affinity:details.affinity??0,content:details.content||'',rows:memoryRows,compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false};
+        drafts[id]={stamp:details.stamp,baseForm:details.base_form,affinity:details.affinity??0,content:details.content||'',rows:memoryRows,compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false};
         drafts[id].to=Math.max(1,blocksOf(drafts[id]).length);
         const row=rows.value.find(row=>row.id===id);if(row)row.affinity=details.affinity??0;
       }
@@ -299,6 +299,7 @@ function createConsoleRenderer(v, ui, panes) {
               h('input',{id:'ark-affinity-'+r.id,type:'number','data-role':'affinity',min:'0',max:'100',step:'1',
                 value:draft.affinity,onInput:e=>{draft.affinity=e.target.value;}}),
               h('p',null,'保存后以此数值为起点，后续互动继续累计；修改仅影响本存档。'),
+              draft.baseForm?h('p',null,'基础档案：'+draft.baseForm.label+'。可在角色的形态列表中更换。'):null,
               h('textarea',{'data-role':'profile',key:draft.stamp+':profile',rows:Math.min(18,Math.max(8,String(draft.content).split('\n').length)),value:draft.content,onInput:e=>{draft.content=e.target.value;}}),
               h('label',{class:'ark-lock'},[h('input',{type:'checkbox','data-role':'lock',checked:!draft.locked,onChange:e=>{draft.locked=!e.target.checked;}}),'允许剧情改写资料']),
               h('h3',null,'逐条记忆'),

@@ -253,7 +253,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
       }
       function applyDraft(id,details){
         const memoryRows=(details.rows||[]).map(row=>({key:row.key,manual:!!row.manual,message_id:row.message_id,source_hash:row.source_hash,text:row.sections?.['经历']||''}));
-        drafts[id]={stamp:details.stamp,affinity:details.affinity??0,content:details.content||'',rows:memoryRows,compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false};
+        drafts[id]={stamp:details.stamp,baseForm:details.base_form,affinity:details.affinity??0,content:details.content||'',rows:memoryRows,compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false};
         drafts[id].to=Math.max(1,blocksOf(drafts[id]).length);
         const row=rows.value.find(row=>row.id===id);if(row)row.affinity=details.affinity??0;
       }
@@ -376,6 +376,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
               h('input',{id:'ark-affinity-'+r.id,type:'number','data-role':'affinity',min:'0',max:'100',step:'1',
                 value:draft.affinity,onInput:e=>{draft.affinity=e.target.value;}}),
               h('p',null,'保存后以此数值为起点，后续互动继续累计；修改仅影响本存档。'),
+              draft.baseForm?h('p',null,'基础档案：'+draft.baseForm.label+'。可在角色的形态列表中更换。'):null,
               h('textarea',{'data-role':'profile',key:draft.stamp+':profile',rows:Math.min(18,Math.max(8,String(draft.content).split('\n').length)),value:draft.content,onInput:e=>{draft.content=e.target.value;}}),
               h('label',{class:'ark-lock'},[h('input',{type:'checkbox','data-role':'lock',checked:!draft.locked,onChange:e=>{draft.locked=!e.target.checked;}}),'允许剧情改写资料']),
               h('h3',null,'逐条记忆'),
@@ -8166,7 +8167,7 @@ function makePortraitResolver(data) {
       const base = list[0];
       return { url: base.image_url, variant: base.variant, exact: true, kind: base.applicability?.kind };
     }
-    for (const label of [actor.current_form, actor.default_form].filter(Boolean)) {
+    for (const label of [actor.base_form_label, actor.current_form, actor.default_form].filter(Boolean)) {
       const hit = list.find(p => (p.variant || (p.applicability && p.applicability.variant_label)) === label);
       if (hit) return { url: hit.image_url, variant: hit.variant, exact: true, kind: hit.applicability && hit.applicability.kind };
     }
@@ -8410,12 +8411,12 @@ function createCharacterBookPanel(options) {
 
   function renderForms(actor, pane) {
     pane.appendChild(h(doc,'div',{class:'ark-cb-note',text:actor.memory_enabled
-      ? '当前由本聊天的独立记忆接管。记忆与资料仍在「存档条目」编辑。'
+      ? '基础档案：'+(actor.base_form_label||'创建时的资料')+'。点击其他形态可更换基础档案，沿用本档记忆与好感度。'
       : '点击形态查看操作，确认后才切换并保存到当前聊天。'}));
     for(const form of actor.forms||[]){
       const current=String(form.id)===currentFormId(actor);
       const row=h(doc,'button',{type:'button',class:'ark-cb-form','data-form':form.id,
-        'aria-current':String(current),text:form.label+(current?'（当前）':''),
+        'aria-current':String(current),text:form.label+(current?'（当前）':actor.memory_enabled&&String(form.id)===actor.base_form_id?'（当前基础）':''),
         disabled:busy,onclick:()=>{if(busy)return;pendingForm=form.id;message=null;render();}});
       pane.appendChild(row);
     }
@@ -8438,10 +8439,19 @@ function createCharacterBookPanel(options) {
     });
     box.appendChild(h(doc,'h3',{text:actor.name+' · '+(form?.label||'形态已不存在')}));
     box.appendChild(h(doc,'p',{text:actor.memory_enabled
-      ? '该角色已有独立记忆。为保留本档经历，这里不覆盖独立条目；请在「存档条目」修改资料与记忆。'
+      ? String(form?.id)===currentFormId(actor)?'这是当前独立记忆条目。请选择一个原始形态作为基础档案。':'确认使用此形态替换基础人物资料？逐条记忆、合并经历和好感度会保留。之前编辑的基础资料可在「存档条目」中撤销恢复。'
       : '是否切换到此形态并保存？也可以以此形态资料创建本聊天的独立记忆。'}));
     if(message?.kind==='err')box.appendChild(h(doc,'div',{class:'ark-cb-error',role:'alert',text:message.text}));
     const actions=h(doc,'div',{class:'ark-cb-actions'});
+    if(form&&actor.memory_enabled&&String(form.id)!==currentFormId(actor)&&state.replaceIndependentBase){
+      actions.appendChild(h(doc,'button',{type:'button',text:busy?'正在保存…':'更换基础档案并保留记忆',
+        disabled:busy||String(form.id)===actor.base_form_id,onclick:()=>run(async()=>{
+          await state.replaceIndependentBase(actor.name,form.id,actor.memory_stamp);
+          const refreshed=characters(),now=refreshed.ok&&refreshed.items.find(a=>a.name===actor.name);
+          if(!now?.memory_enabled||now.base_form_id!==String(form.id))throw Error('基础档案保存后回读不一致');
+          pendingForm=null;message={kind:'ok',text:'基础档案已更换为「'+form.label+'」，已有记忆和好感度已保留。'};
+        })}));
+    }
     if(form&&!actor.memory_enabled){
       actions.appendChild(h(doc,'button',{type:'button',text:busy?'正在保存…':'确认切换并保存',
         disabled:busy||String(form.id)===currentFormId(actor),onclick:()=>applyForm(actor)}));
@@ -9102,10 +9112,10 @@ __pending.clear();
     if(host.__ARK_INDEPENDENT_STAGE__||host.document.getElementById('ark-independent-stage-loader'))return;
     const loader=host.document.createElement('script');loader.type='module';loader.id='ark-independent-stage-loader';
     const base=host.__ARK_STORY_EXTENSION__?.base||'/scripts/extensions/third-party/mmddj/';
-    loader.src=new URL('extensions/ark-independent-stage/index.js?v=1.0.0',new URL(base,host.location.href)).href;
+    loader.src=new URL('extensions/ark-independent-stage/index.js?v=1.0.1',new URL(base,host.location.href)).href;
     loader.onerror=()=>loader.remove();host.document.head.append(loader);
   } catch (_) {}
 })();
 
 /*ARK_STAGE_BOOTSTRAP_END*/
-globalThis.__ARK_STORY_BUILD__="c1f00ac209ac";
+globalThis.__ARK_STORY_BUILD__="e86d9e465a64";

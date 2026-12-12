@@ -10,7 +10,7 @@ export async function portrait(actor,standard=false){
  const aliases=[actor.canonical_name,actor.name,...(actor.aliases||[]),'苇草'].filter(n=>n&& (n!=='苇草'||[actor.name,actor.canonical_name].includes('拉芙希妮')));
  let value;try{value=localStorage.getItem('ark_independent_portrait_overrides_v1')||'';}catch{}
  if(value!==lastOverrides){map.overrides.reload();lastOverrides=value;}
- const raw=standard?(actor.current_form||actor.default_form):(actor.current_form||actor.default_form);
+ const raw=actor.base_form_label||actor.current_form||actor.default_form;
  const label=String(typeof raw==='object'?raw?.label:raw||'').split(/[,，]/)[0].replace(/^.*?[（(]/,'').replace(/[）)]$/,'').trim();
  for(const name of aliases){
   const explicit=stage.portraits.forms[name+'（'+label+'）']||stage.portraits.forms[name+'('+label+')'];

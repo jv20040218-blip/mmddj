@@ -136,7 +136,12 @@ try {
     assert('P26 independent creation has visible confirmation',await page.locator('.ark-cb-ok').count()===1);
     await page.click('.ark-cb-form[data-form="entry_0_2"]');
     assert('P27 independent memory blocks original form overwrites',await page.getByRole('button',{name:'确认切换并保存',exact:true}).count()===0);
-    await page.getByRole('button',{name:'取消',exact:true}).click();
+    const memoryBefore=await page.evaluate(()=>JSON.stringify(window.__fakeBook.actors[0].memory));
+    assert('P30 independent memory offers explicit base replacement',await page.getByRole('button',{name:'更换基础档案并保留记忆',exact:true}).count()===1);
+    await page.getByRole('button',{name:'更换基础档案并保留记忆',exact:true}).click();
+    await page.waitForFunction(()=>window.__fakeBook.actors[0].base_form_id==='entry_0_2');
+    await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
+    assert('P31 replacement preserves the independent entry and memory',await page.evaluate(expected=>{const a=window.__fakeBook.actors[0];return a.current_form==='独立记忆'&&JSON.stringify(a.memory)===expected;},memoryBefore));
 
     // back to list keeps state
     await page.click('.ark-cb-top button:has-text("返回角色列表")');

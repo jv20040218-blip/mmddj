@@ -114,7 +114,7 @@ function makePortraitResolver(data) {
       const base = list[0];
       return { url: base.image_url, variant: base.variant, exact: true, kind: base.applicability?.kind };
     }
-    for (const label of [actor.current_form, actor.default_form].filter(Boolean)) {
+    for (const label of [actor.base_form_label, actor.current_form, actor.default_form].filter(Boolean)) {
       const hit = list.find(p => (p.variant || (p.applicability && p.applicability.variant_label)) === label);
       if (hit) return { url: hit.image_url, variant: hit.variant, exact: true, kind: hit.applicability && hit.applicability.kind };
     }
@@ -358,12 +358,12 @@ function createCharacterBookPanel(options) {
 
   function renderForms(actor, pane) {
     pane.appendChild(h(doc,'div',{class:'ark-cb-note',text:actor.memory_enabled
-      ? '当前由本聊天的独立记忆接管。记忆与资料仍在「存档条目」编辑。'
+      ? '基础档案：'+(actor.base_form_label||'创建时的资料')+'。点击其他形态可更换基础档案，沿用本档记忆与好感度。'
       : '点击形态查看操作，确认后才切换并保存到当前聊天。'}));
     for(const form of actor.forms||[]){
       const current=String(form.id)===currentFormId(actor);
       const row=h(doc,'button',{type:'button',class:'ark-cb-form','data-form':form.id,
-        'aria-current':String(current),text:form.label+(current?'（当前）':''),
+        'aria-current':String(current),text:form.label+(current?'（当前）':actor.memory_enabled&&String(form.id)===actor.base_form_id?'（当前基础）':''),
         disabled:busy,onclick:()=>{if(busy)return;pendingForm=form.id;message=null;render();}});
       pane.appendChild(row);
     }
@@ -386,10 +386,19 @@ function createCharacterBookPanel(options) {
     });
     box.appendChild(h(doc,'h3',{text:actor.name+' · '+(form?.label||'形态已不存在')}));
     box.appendChild(h(doc,'p',{text:actor.memory_enabled
-      ? '该角色已有独立记忆。为保留本档经历，这里不覆盖独立条目；请在「存档条目」修改资料与记忆。'
+      ? String(form?.id)===currentFormId(actor)?'这是当前独立记忆条目。请选择一个原始形态作为基础档案。':'确认使用此形态替换基础人物资料？逐条记忆、合并经历和好感度会保留。之前编辑的基础资料可在「存档条目」中撤销恢复。'
       : '是否切换到此形态并保存？也可以以此形态资料创建本聊天的独立记忆。'}));
     if(message?.kind==='err')box.appendChild(h(doc,'div',{class:'ark-cb-error',role:'alert',text:message.text}));
     const actions=h(doc,'div',{class:'ark-cb-actions'});
+    if(form&&actor.memory_enabled&&String(form.id)!==currentFormId(actor)&&state.replaceIndependentBase){
+      actions.appendChild(h(doc,'button',{type:'button',text:busy?'正在保存…':'更换基础档案并保留记忆',
+        disabled:busy||String(form.id)===actor.base_form_id,onclick:()=>run(async()=>{
+          await state.replaceIndependentBase(actor.name,form.id,actor.memory_stamp);
+          const refreshed=characters(),now=refreshed.ok&&refreshed.items.find(a=>a.name===actor.name);
+          if(!now?.memory_enabled||now.base_form_id!==String(form.id))throw Error('基础档案保存后回读不一致');
+          pendingForm=null;message={kind:'ok',text:'基础档案已更换为「'+form.label+'」，已有记忆和好感度已保留。'};
+        })}));
+    }
     if(form&&!actor.memory_enabled){
       actions.appendChild(h(doc,'button',{type:'button',text:busy?'正在保存…':'确认切换并保存',
         disabled:busy||String(form.id)===currentFormId(actor),onclick:()=>applyForm(actor)}));

@@ -25,6 +25,63 @@ function fixture(){
   const projection=(h=f.host)=>{const v={characterLore:[...Object.values(live.entries).map(e=>({...e,world:'master'})),{uid:91,world:'another',content:'其他书'}],chatLore:[]};h.projectSnapshot(current,v);return v.characterLore;};
   return {...f,live,books,meta,messages,session,reply,projection,reads:()=>reads,fail:()=>{fail=true;},switchTo:n=>{current=n;}};
 }
+
+test('changing an independent base preserves all memory sources, compression, affinity and stable IDs',async()=>{
+ const f=fixture();f.live.entries[4]=row(4,'[角色]:塔露拉(斗士)','斗士资料。最早资料');
+ await f.m.openCurrent('A');
+ const actor=()=>f.m.listCharacters().characters.find(a=>a.name==='塔露拉');
+ const child=actor().forms.find(a=>a.id==='1'),fighter=actor().forms.find(a=>a.id==='4');
+ assert(child&&fighter);
+ const id=(await f.m.createIndependent('塔露拉',undefined,child.id)).character_id;
+ await f.m.editMemory(id,{kind:'save',locked:false},f.m.memoryDetails(id).stamp);
+ f.reply(1,[{character_id:id,memory:'与玩家共同走过北方的小镇，记住约定与同行者的名字。'.repeat(2),affinity_delta:3,profile_changes:[{from:'最早资料',to:'旧形态演变',evidence:'本轮互动'}]}]);f.reply(3,[]);
+ let d=f.m.memoryDetails(id);
+ await f.m.editMemory(id,{kind:'add',text:'手动补录的约定'},d.stamp);
+ d=f.m.memoryDetails(id);await f.m.editMemory(id,{kind:'add',text:'随后删除的记忆'},d.stamp);
+ d=f.m.memoryDetails(id);await f.m.editMemory(id,{kind:'delete',key:d.rows.find(r=>r.sections['经历']==='随后删除的记忆').key},d.stamp);
+ d=f.m.memoryDetails(id);await f.m.editMemory(id,{kind:'compress-range',keys:d.rows.map(r=>r.key),groups:[{sources:d.rows.map(r=>r.key),text:'保留压缩后的共同经历'}]},d.stamp);
+ d=f.m.memoryDetails(id);await f.m.editMemory(id,{kind:'save',affinity:42,locked:false},d.stamp);
+ f.reply(5,[{character_id:id,memory:'尚待下一楼确认的记忆',affinity_delta:2}]);
+ // Profile changes from the old base remain archived but must not override the new chosen base.
+ const before=f.p.loadSidecar('A').characters[id];
+ const protectedFields=['memory_contributions','memory_base','memory_deleted','memory_compression','user_affinity','affinity_base','selection','clone_uid','character_id'];
+ assert(f.m.memoryDetails(id).content.includes('旧形态演变'));
+ await f.m.replaceIndependentBase('塔露拉',fighter.id,f.m.memoryDetails(id).stamp);
+ const after=f.p.loadSidecar('A').characters[id];
+ for(const key of protectedFields)assert.deepEqual(after[key],before[key],key);
+ assert.equal(after.profile_locked,false);assert.equal(f.m.memoryDetails(id).content,'斗士资料。最早资料');
+ assert(after.dynamic.main.non_canon_events.includes('保留压缩后的共同经历'));
+ assert.equal(f.m.memoryDetails(id).affinity,44);assert.equal(actor().base_form_id,'4');
+ assert.equal(actor().current_form_id,before.selection.primary);
+ assert(f.p.compileBook('A').entries.some(r=>r.uid===before.clone_uid&&r.content.includes('斗士资料')));
+ assert(!f.projection().some(r=>[1,4].includes(r.uid)));
+ const reopened=f.session();await reopened.m.openCurrent('A');assert.equal(reopened.m.memoryDetails(id).base_form.form_id,'4');
+ for(const key of protectedFields)assert.deepEqual(reopened.p.loadSidecar('A').characters[id][key],before[key],key+' after reopen');
+ await reopened.m.editMemory(id,{kind:'undo'},reopened.m.memoryDetails(id).stamp);
+ assert(reopened.m.memoryDetails(id).content.includes('旧形态演变'));assert.equal(reopened.m.memoryDetails(id).affinity,44);
+ await f.m.replaceIndependentBase('塔露拉',fighter.id,f.m.memoryDetails(id).stamp);
+ f.reply(7,[{character_id:id,memory:'换成斗士后仍然继续同行',affinity_delta:3,profile_changes:[{from:'斗士资料',to:'历战斗士资料',evidence:'本轮互动'}]}]);f.reply(9,[]);
+ assert.equal(f.m.memoryDetails(id).affinity,47);assert(f.m.memoryDetails(id).rows.some(r=>r.sections['经历']==='换成斗士后仍然继续同行'));
+ assert(f.m.memoryDetails(id).content.includes('历战斗士资料'));
+ assert(f.m.memoryDetails(id).rows.some(r=>r.sections['经历']==='尚待下一楼确认的记忆'));
+});
+
+test('base replacement validates source and stale confirmation without changing the archive',async()=>{
+ const f=fixture();f.live.entries[4]=row(4,'[角色]:塔露拉(斗士)','斗士资料');await f.m.openCurrent('A');
+ const id=(await f.m.createIndependent('塔露拉',undefined,'1')).character_id;
+ const stamp=f.m.memoryDetails(id).stamp;f.reply(1,[{character_id:id,affinity_delta:2}]);
+ const before=f.p.loadSidecar('A');
+ await assert.rejects(f.m.replaceIndependentBase('塔露拉','4',stamp),/已变化/);
+ await assert.rejects(f.m.replaceIndependentBase('塔露拉','2',f.m.memoryDetails(id).stamp),/不存在/);
+ await assert.rejects(f.m.replaceIndependentBase('塔露拉','4'),/重新打开/);
+ assert.deepEqual(f.p.loadSidecar('A'),before);
+ // Existing saves made before base-form metadata was introduced are supported.
+ const legacy=f.p.loadSidecar('A');delete legacy.characters[id].memory_base_form;delete legacy.characters[id].character_id;
+ f.p.recompileAndWrite('A',legacy);
+ const list=f.m.listCharacters();assert(list.ok,list.reason);
+ const actor=list.characters.find(a=>a.name==='塔露拉');assert.equal(actor.base_form_id,'1');assert(actor.memory_stamp);
+ await f.m.replaceIndependentBase('塔露拉','4',actor.memory_stamp);assert.equal(f.m.memoryDetails(id).base_form.form_id,'4');
+});
 test('outbound memory rules require a visible affinity row and the matching hidden delta',async()=>{
  const f=fixture();await f.m.openCurrent('A');await f.m.createIndependent('爱理');
  const prompt=f.p.independentMemoryPrompt('A');

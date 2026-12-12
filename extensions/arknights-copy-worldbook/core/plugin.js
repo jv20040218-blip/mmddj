@@ -205,6 +205,7 @@ function createCopyWorldbookPlugin(host, options) {
     const rec=store.characters[character.character_id];
     rec.enabled=true;rec.memory_enabled=true;rec.auto_story=false;rec.auto_story_onstage=true;
     rec.memory_base=JSON.parse(JSON.stringify(rec.dynamic||{}));
+    rec.memory_base_form={form_id:String(form.form_id||form.entry_id||form.source_uid),entry_id:form.entry_id??form.source_uid,label:form.label||form.comment_pk||''};
     rec.memory_contributions={};
     rec.memory_replaced_forms=(replacedForms||[]).map(f=>({entry_id:f.entry_id,comment_pk:f.comment_pk,keys:f.keys||[]}));
     for(const [id,other] of Object.entries(store.characters))
@@ -249,7 +250,7 @@ function createCopyWorldbookPlugin(host, options) {
     const hash=Hash.sha256(text);memorySourceCache.set(message,{text,hash});return hash;
   }
   function memoryStamp(rec) {
-    return Hash.sha256(JSON.stringify([rec.selection,rec.forms,rec.profile_locked,rec.memory_base,rec.memory_contributions,rec.memory_deleted,rec.user_affinity,rec.affinity_base]));
+    return Hash.sha256(JSON.stringify([rec.selection,rec.forms,rec.profile_locked,rec.memory_base,rec.memory_contributions,rec.memory_deleted,rec.user_affinity,rec.affinity_base,rec.memory_base_form,rec.memory_profile_base,rec.memory_compression]));
   }
   function memoryRows(rec) {
     return Object.entries(rec.memory_contributions||{}).filter(([key,item])=>item.active!==false&&rec.memory_deleted?.[key]!==true&&rec.memory_deleted?.[key]!==JSON.stringify(item.sections))
@@ -291,7 +292,7 @@ function createCopyWorldbookPlugin(host, options) {
   function memoryDetails(chatId,id) {
     const rec=loadSidecar(host,chatId).characters[id];
     if(!rec?.memory_enabled)throw Error('该角色未建立独立记忆');
-    return {stamp:memoryStamp(rec),affinity:affinityScore(rec),content:rec.memory_profile_content??rec.forms[rec.selection.primary].content,
+    return {stamp:memoryStamp(rec),base_form:rec.memory_base_form||null,affinity:affinityScore(rec),content:rec.memory_profile_content??rec.forms[rec.selection.primary].content,
       rows:memoryRows(rec).map(([key,item])=>({key,...item})),pending:Object.entries(rec.memory_contributions||{}).filter(([,item])=>item.pending_refinement).map(([key,item])=>({key,...item})),compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked};
   }
   function editIndependent(chatId,id,change,expected) {
@@ -299,14 +300,29 @@ function createCopyWorldbookPlugin(host, options) {
     if(!rec?.memory_enabled)throw Error('该角色未建立独立记忆');
     if(expected&&memoryStamp(rec)!==expected)throw Error('资料已变化，请刷新后重试');
     const c=change||{};
+    if(c.kind==='base-form') {
+      if(!expected)throw Error('请重新打开形态选择后确认');
+      if(!c.form||String(c.form.form_id)===String(rec.selection.primary)||!String(c.form.content||'').trim())throw Error('请选择有效的基础档案');
+      if(!Number.isSafeInteger(Number(c.form.entry_id))||Number(c.form.entry_id)<0)throw Error('基础档案编号无效');
+    }
     if(c.kind==='undo') {
       if(!rec.memory_undo)throw Error('没有可撤销的修改');
       if(rec.memory_undo.expected!==memoryStamp(rec))throw Error('已有新的记忆或来源变化，请直接编辑需要恢复的内容');
       const old={...rec.memory_undo};delete old.expected;delete rec.memory_undo;Object.assign(rec,old);
     } else {
       rec.memory_undo=JSON.parse(JSON.stringify({forms:rec.forms,memory_contributions:rec.memory_contributions||{},
-        memory_deleted:rec.memory_deleted||{},memory_compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked,affinity_base:rec.affinity_base||null}));
-      if(c.kind==='profile') {
+        memory_deleted:rec.memory_deleted||{},memory_compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked,affinity_base:rec.affinity_base||null,
+        memory_base_form:rec.memory_base_form||null,memory_profile_base:rec.memory_profile_base||null,memory_replaced_forms:rec.memory_replaced_forms||[]}));
+      if(c.kind==='base-form') {
+        const form=rec.forms[rec.selection.primary],source=c.form;
+        Object.assign(form,{content:source.content,content_hash:Hash.hashContent(source.content),entry_id:source.entry_id,
+          source_uid:source.source_uid??source.entry_id,keys:[...new Set([...(source.keys||[]),rec.canonical_name,...(rec.aliases||[])])].filter(Boolean)});
+        rec.memory_base_form={form_id:String(source.form_id),entry_id:source.entry_id,label:source.label||source.comment_pk||''};
+        rec.memory_profile_base={covered:Object.fromEntries(Object.entries(rec.memory_contributions||{}).map(([key,item])=>[key,Hash.sha256(JSON.stringify(item.profile_changes||[]))]))};
+        rec.memory_replaced_forms||=[];
+        if(!rec.memory_replaced_forms.some(f=>String(f.entry_id)===String(source.entry_id)))
+          rec.memory_replaced_forms.push({entry_id:source.entry_id,comment_pk:source.comment_pk,keys:source.keys||[]});
+      } else if(c.kind==='profile') {
         if(!String(c.content||'').trim())throw Error('角色资料不能为空');
         rec.forms[rec.selection.primary].content=String(c.content).trim();
         rec.profile_locked=true;
@@ -460,8 +476,9 @@ function createCopyWorldbookPlugin(host, options) {
     for(const [key,item] of rows)if(!used.has(key)&&item.sections?.['经历'])events.push(item.sections['经历']);
     rec.dynamic[tid]||={};rec.dynamic[tid].non_canon_events=[...new Set(events)];delete rec.dynamic[tid]['经历'];
     let profile=rec.forms?.[rec.selection?.primary]?.content||'';
-    if(!rec.profile_locked)for(const [,item] of rows)for(const change of item.profile_changes||[]){
-      if(profile.includes(change.from))profile=profile.split(change.from).join(change.to);
+    if(!rec.profile_locked)for(const [key,item] of rows){
+      if(rec.memory_profile_base?.covered?.[key]===Hash.sha256(JSON.stringify(item.profile_changes||[])))continue;
+      for(const change of item.profile_changes||[])if(profile.includes(change.from))profile=profile.split(change.from).join(change.to);
     }
     rec.memory_profile_content=profile;
   }

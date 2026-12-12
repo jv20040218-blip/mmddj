@@ -15,8 +15,8 @@ async function syncProtocol(){
  if(!setter){if(!on&&!promptModule)return;promptModule??=import('/script.js');setter=(await promptModule).setExtensionPrompt;}
  if(seq===promptSequence)setter?.(PROMPT_KEY,on?FORMAT:'',1,0,false,0);
 }
-const portraitModule=()=>portraitsPromise??=import('./portraits.mjs').then(m=>{portraitsLoaded=m;return m;}).catch(e=>{portraitsPromise=null;throw e;});
-if(!installed)window.__ARK_INDEPENDENT_STAGE__={version:'1.0.0',enhancePortrait:(...args)=>{portraitModule().then(m=>m.enhance(...args)).catch(()=>{});},releasePortraits:host=>portraitsLoaded?.release(host),ensurePortraits:()=>portraitModule().then(m=>m.ensurePortraits()),open};
+const portraitModule=()=>portraitsPromise??=import('./portraits.mjs?v=1.0.1').then(m=>{portraitsLoaded=m;return m;}).catch(e=>{portraitsPromise=null;throw e;});
+if(!installed)window.__ARK_INDEPENDENT_STAGE__={version:'1.0.1',enhancePortrait:(...args)=>{portraitModule().then(m=>m.enhance(...args)).catch(()=>{});},releasePortraits:host=>portraitsLoaded?.release(host),ensurePortraits:()=>portraitModule().then(m=>m.ensurePortraits()),open};
 function close(){
  iframe?.contentWindow?.__ARK_STAGE_PLAYER__?.dispose();
  for(const off of subscriptions)off();subscriptions=[];dialog?.remove();dialog=null;iframe=null;busy=false;

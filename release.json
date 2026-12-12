@@ -5,9 +5,9 @@
   "unreleased": false,
   "repository": "https://github.com/jv20040218-blip/mmddj",
   "branch": "release/1.9.7",
-  "build_id": "c1f00ac209ac",
+  "build_id": "e86d9e465a64",
   "data_version": "56f879902aa1",
-  "card_script_sha256": "5af4d87e410503164837a5b5834214cdfa47e94513571a919a1c30b059b9c025",
+  "card_script_sha256": "65e566623d1e293725a20f70a5236f59ad9ed277dda1b605a301528c98e58f7a",
   "data": {
     "path": "data/story_runtime.json",
     "bytes": 80784531,
@@ -28,21 +28,22 @@
     "name": "明日方舟·剧情完整版（1.9.7）",
     "filename": "ark-story-v1.9.7.png",
     "path": "cards/ark-story-v1.9.7.png",
-    "sha256": "2d5261f0aeb075f45f6c60361dfd60d8de014541ef5f9d0a6e8527547249f0fd",
-    "script_sha256": "5af4d87e410503164837a5b5834214cdfa47e94513571a919a1c30b059b9c025",
-    "bytes": 17574383,
+    "sha256": "e066339a1b862b5d43585cec4d0379269fa013805bb0ef48793cbb4041a4ab7d",
+    "script_sha256": "65e566623d1e293725a20f70a5236f59ad9ed277dda1b605a301528c98e58f7a",
+    "bytes": 17576071,
     "worldbook_name": "明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)",
     "worldbook_entries": 2102
   },
   "extensions": {
     "arknights-copy-worldbook": {
       "path": "extensions/arknights-copy-worldbook",
-      "manifest_version": "1.0.20"
+      "manifest_version": "1.0.21"
     }
   },
   "installer": "maintenance/install_1_9_7.py",
   "runtime": "runtime-v1.9.7.mjs",
   "changes": [
+    "2026-12-12：独立记忆可更换基础形态，保留已有记忆、合并经历、好感度和稳定条目编号；切换前确认并支持撤销。",
     "2026-12-09：角色管理增加V2.0立绘补图；独立播放器、背景声音与行动名片按需加载，演出格式可选，保留原存档与世界书。",
     "2026-12-09：合并Ark_v0.6资料与开局增量，保留定制界面、剧情、旧ID与独立存档；可选泰拉像差默认关闭。",
     "2026-12-07：苇草显示名统一为拉芙希妮；旧名兼容，存档改名保留ID、记忆及好感；立绘按稳定角色ID匹配。",
@@ -177,12 +178,19 @@
     "greetings": 62
   },
   "independent_stage": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "path": "extensions/ark-independent-stage",
     "portrait_records": 1113,
     "variant_images": 11091,
     "lazy": true,
     "format_default": false,
     "source": "user supplied V2.0 PNG"
+  },
+  "independent_memory_base_switch": {
+    "date": "2026-12-12",
+    "preserve_memory": true,
+    "preserve_affinity": true,
+    "preserve_independent_uid": true,
+    "confirmation_required": true
   }
 }

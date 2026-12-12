@@ -198,7 +198,7 @@ function createManager(plugin, host) {
       catch(e){return {ok:false,reason:e.message};}
     },
     listCharacters() {
-      try { const {store}=context();
+      try { const {chat,store}=context();
         const routeId=storyState?.active_route?.route_id;
         const route=runtimeData?.routeById?.[routeId] || (runtimeData?.routes?.routes||[]).find(r=>r.route_id===routeId);
         const members=storyMembers.get(route?.story_id)||new Set();
@@ -215,11 +215,14 @@ function createManager(plugin, host) {
         for(const f of Object.values(rec?.forms||{})) if(!forms.some(x=>x.form_id===f.form_id))forms.push(f);
         const enabled=!!selected&&rec?.enabled!==false;
         const primary=rec?.selection?.primary ?? selected?.form_id;
+        const recordId=rec?.memory_enabled?Object.entries(store.characters).find(([,r])=>r===rec)?.[0]:null;
+        const base=rec?.memory_base_form||forms.find(f=>String(f.entry_id)===String(selected?.entry_id));
         return {
         name:a.canonical_name,character_id:a.actor_id,actor_id:a.actor_id,aliases:(a.aliases||[]).slice(0,6),
         current_form:enabled?(selected.label||selected.comment_pk):'',current_form_id:enabled?String(primary):null,default_form:a.default_form?.label||a.default_form?.comment_pk||'',
         influence:plugin.archiveProtection.isArchiveProtected(store,a.actor_id)?'已有动态档案/独立条目':'普通',manual_locked:!!store.manual?.[a.canonical_name]||!!a.native_forms?.length,
         memory_enabled:!!rec?.memory_enabled,memory:rec?.dynamic?.[rec?.active_timeline||'main']||{},
+        base_form_id:base?String(base.form_id):null,base_form_label:base?.label||'',memory_stamp:recordId?plugin.memoryDetails(chat,recordId).stamp:null,
         memory_last_message:Math.max(-1,...Object.values(rec?.memory_contributions||{}).filter(c=>c.active!==false).map(c=>Number(c.message_id)).filter(Number.isFinite)),
         forms:forms.map(f=>({id:f.form_id,label:f.label})),
         entries:forms.map(f=>({id:f.form_id,label:f.label,kind:/[（(]剧情[·・]/.test(String(f.comment_pk||f.label||''))?'chapter':'form',enabled:enabled&&String(f.form_id)===String(primary)})),
@@ -232,6 +235,20 @@ function createManager(plugin, host) {
       const {chat}=context();const result=plugin.editIndependent(chat,id,change,stamp);
       if(change.kind==='undo'||change.kind==='shorten')plugin.reconcileMemory(chat);
       await host.flush();if(host.chatId()!==chat)throw Error('聊天已切换，修改保存在原聊天');return result;
+    },
+    async replaceIndependentBase(name,formId,stamp) {
+      const {chat,store}=context(),actor=find(name);
+      if(!actor)throw Error('找不到该角色');
+      const entry=Object.entries(store.characters||{}).find(([id,rec])=>id===actor.actor_id||rec.canonical_name===actor.canonical_name);
+      if(!entry?.[1]?.memory_enabled)throw Error('该角色未建立独立记忆');
+      const [id,rec]=entry;
+      const form=[...actor.forms,...actor.chapter_entries].find(f=>String(f.form_id)===String(formId)&&String(f.form_id)!==String(rec.selection.primary));
+      if(!form)throw Error('基础档案已不存在，请重新选择');
+      const result=plugin.editIndependent(chat,id,{kind:'base-form',form},stamp);
+      await host.flush();
+      if(host.chatId()!==chat)throw Error('聊天已切换，修改已保存在原聊天');
+      if(plugin.memoryDetails(chat,id).base_form?.form_id!==String(formId))throw Error('基础档案保存后回读不一致');
+      return result;
     },
     async compressRange(id, keys) {
       const api=plugin.memoryCompressionApi||{backend:true};
