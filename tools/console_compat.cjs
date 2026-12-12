@@ -39,6 +39,36 @@ const CONSOLE_LAYOUT_CSS = `
 function createConsoleRenderer(v, ui, panes) {
   const h = v.createElementVNode, component = v.createVNode;
   const doc=window.parent?.document||document,scope=doc.defaultView||globalThis;
+  // This renderer is also backported into existing cards, whose original console CSS stays intact.
+  const supplemental=doc.getElementById('ark-console-memory-css')||doc.createElement('style');
+  supplemental.id='ark-console-memory-css';
+  supplemental.textContent=`
+#ark-ui-root .ark-play-nav{grid-template-columns:1fr 1fr 1.6fr 1fr 1fr;gap:4px;padding:4px 6px}
+#ark-ui-root .ark-play-nav button{padding:5px 2px;white-space:normal;overflow-wrap:anywhere}
+#ark-ui-root .ark-save-page{width:100%;min-width:0;flex:1 1 auto;box-sizing:border-box;overscroll-behavior:contain;overflow-wrap:anywhere;padding:clamp(8px,2vw,16px)}
+#ark-ui-root .ark-save-page :is(button,summary){touch-action:manipulation}
+#ark-ui-root .ark-save-heading,#ark-ui-root .ark-memory-toolbar,#ark-ui-root .ark-source-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-start}
+#ark-ui-root .ark-save-heading h3,#ark-ui-root .ark-source-line span{margin:0;flex:1 1 140px}
+#ark-ui-root .ark-memory-toolbar input{flex:1 1 175px;width:0}
+#ark-ui-root .ark-memory-toolbar select,#ark-ui-root .ark-preferences select{font:inherit;min-height:44px;color:inherit;background:var(--color-surface-container,#20343f);border:1px solid var(--color-outline-variant,#697d87);padding:5px 8px;border-radius:6px}
+#ark-ui-root .ark-memory-toolbar button[aria-pressed=true],#ark-ui-root .ark-source-line button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--color-primary,#6ad5df)}
+#ark-ui-root .ark-memory-row textarea{display:block;margin:6px 0;min-height:5em}
+#ark-ui-root .ark-memory-row blockquote{margin:8px 0;padding:8px 10px;white-space:pre-wrap;border-left:3px solid var(--color-primary,#6ad5df);max-height:35dvh;overflow:auto}
+#ark-ui-root .ark-save-page summary{min-height:44px;box-sizing:border-box}
+#ark-ui-root .ark-save-page textarea,#ark-ui-root .ark-save-page input{scroll-margin-block:90px}
+#ark-ui-root .ark-preferences button{margin:4px 8px 4px 0}
+#ark-ui-root .ark-save-page button:disabled{opacity:.65}
+#ark-ui-root .ark-console-content:has(.ark-cb){touch-action:pan-x pan-y}
+@media(max-width:460px){#ark-ui-root .ark-play-nav{gap:2px;padding-inline:3px}
+#ark-ui-root.ark-console-fullscreen>.ark-console-toolbar{padding:4px 8px;gap:4px}
+#ark-ui-root.ark-console-fullscreen>.ark-console-toolbar .ark-console-heading{padding:4px 6px}
+#ark-ui-root .ark-save-page details{padding-inline:0}
+#ark-ui-root .ark-save-bar{padding:4px 0}
+#ark-ui-root .ark-save-page button{padding:5px 8px}}
+`;
+  if(!supplemental.parentNode)(doc.head||doc.documentElement).appendChild(supplemental);
+  const memoryPageSize=v.ref(24),preferenceNotice=v.ref('');
+  try{const n=Number(scope.localStorage.getItem('ark-console-memory-size'));if([12,24,48,96].includes(n))memoryPageSize.value=n;}catch(_){}
   const previous=scope.__ARK_CONSOLE_CONTROL__;
   if(previous&&typeof previous.dispose==='function')previous.dispose();
   let buttonGesture=null;
@@ -136,7 +166,7 @@ function createConsoleRenderer(v, ui, panes) {
   v.onUnmounted(unlock);
   const archivePage = {
     setup() {
-      const bookName=v.ref(''), reloadNotice=v.ref(''), loadingBook=v.ref(false);
+      const bookName=v.ref(''), reloadNotice=v.ref(''), loadingBook=v.ref(false), actorQuery=v.ref('');
       async function reloadMain() {
         if(loadingBook.value)return;
         const key=manager()?.currentSave()?.key;
@@ -157,14 +187,15 @@ function createConsoleRenderer(v, ui, panes) {
       function manager(){return (globalThis.__ARK_COPY_WORLDBOOK__||scope.__ARK_COPY_WORLDBOOK__)?.manager;}
       function blocksOf(draft){
         const rows=draft?.rows||[], groups=draft?.compression?.groups||[], owner=new Map(), out=[], seen=new Set();
+        const indices=new Map(rows.map((row,i)=>[row.key,i]));
         for(const group of groups) for(const key of group.sources||[]) if(!owner.has(key)) owner.set(key,group);
         rows.forEach((row,index)=>{
           if(seen.has(row.key)) return;
           const group=owner.get(row.key), keys=group?.sources||[];
-          const positions=keys.map(key=>rows.findIndex(item=>item.key===key));
+          const positions=keys.map(key=>indices.get(key)??-1);
           const contiguous=keys.length>1&&positions.every((n,i)=>n>=0&&(i===0||n===positions[i-1]+1))&&positions[0]===index;
-          if(contiguous){keys.forEach(key=>seen.add(key));out.push({kind:'merged',text:group.text,keys});return;}
-          seen.add(row.key);out.push({kind:'row',row});
+          if(contiguous){keys.forEach(key=>seen.add(key));out.push({kind:'merged',text:group.text,keys,group,sources:positions.map(i=>rows[i])});return;}
+          seen.add(row.key);out.push({kind:'row',row,sources:[row]});
         });
         return out;
       }
@@ -175,8 +206,15 @@ function createConsoleRenderer(v, ui, panes) {
         return blocks.slice(start-1,end).flatMap(block=>block.kind==='merged'?block.keys:[block.row.key]);
       }
       function applyDraft(id,details){
-        const memoryRows=(details.rows||[]).map(row=>({key:row.key,manual:!!row.manual,message_id:row.message_id,source_hash:row.source_hash,text:row.sections?.['经历']||''}));
-        drafts[id]={stamp:details.stamp,baseForm:details.base_form,affinity:details.affinity??0,content:details.content||'',rows:memoryRows,compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false};
+        const old=drafts[id];
+        const memoryRows=(details.rows||[]).map(row=>({
+          key:row.key,manual:!!row.manual,message_id:row.message_id,source_hash:row.source_hash,source_id:row.source_id,
+          text:row.sections?.['经历']||'',category:row.category||'经历',duplicate:!!row.duplicate,
+          pinned:!!row.pinned,savedPin:!!row.pinned
+        }));
+        drafts[id]={stamp:details.stamp,baseForm:details.base_form,affinity:details.affinity??0,content:details.content||'',rows:memoryRows,
+          compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false,canUndo:details.can_undo,
+          query:old?.query||'',category:old?.category||'',limit:old?.limit||memoryPageSize.value,canPin:details.rows?.some(r=>'pinned' in r)};
         drafts[id].to=Math.max(1,blocksOf(drafts[id]).length);
         const row=rows.value.find(row=>row.id===id);if(row)row.affinity=details.affinity??0;
       }
@@ -188,10 +226,74 @@ function createConsoleRenderer(v, ui, panes) {
         poke();
       }
       function collect(box,draft){
-        return {kind:'save',affinity:box.querySelector('[data-role=affinity]')?.value,content:box.querySelector('[data-role=profile]')?.value??'',
-          rows:[...box.querySelectorAll('textarea[data-key]')].map(el=>({key:el.getAttribute('data-key'),text:el.value})),
-          merges:[...box.querySelectorAll('textarea[data-sources]')].map(el=>({sources:JSON.parse(el.getAttribute('data-sources')),text:el.value})),
-          add:box.querySelector('[data-role=add]')?.value||'',locked:!box.querySelector('[data-role=lock]')?.checked};
+        // Filters and the render limit may hide edited rows. The draft is the authoritative form.
+        const blocks=blocksOf(draft);
+        return {kind:'save',affinity:box.querySelector('[data-role=affinity]')?.value??draft.affinity,content:draft.content,
+          rows:blocks.filter(b=>b.kind==='row').map(b=>({key:b.row.key,text:b.row.text})),
+          merges:blocks.filter(b=>b.kind==='merged').map(b=>({sources:b.keys,text:b.group.text})),
+          pins:draft.rows.filter(row=>row.pinned!==row.savedPin).map(row=>({key:row.key,pinned:row.pinned})),
+          add:draft.add||'',locked:draft.locked};
+      }
+      function sourceName(row){
+        return row.manual?'手工补记':row.message_id==null?'旧记录':'来源楼层 '+row.message_id;
+      }
+      function previewSource(row) {
+        if(row.manual)return '手工补记，无对应楼层。';
+        if(row.message_id==null||!Number.isInteger(Number(row.message_id)))return '这条旧记忆没有记录来源楼层。';
+        const plugin=globalThis.__ARK_COPY_WORLDBOOK__||scope.__ARK_COPY_WORLDBOOK__;
+        if(plugin?.host?.identity()?.key!==saveKey)return '聊天已切换，请刷新。';
+        const context=scope.SillyTavern?.getContext?.();
+        const msg=context?.chat?.[Number(row.message_id)];
+        if(row.source_id&&msg?.extra?.ark_memory_message_id!==row.source_id)return '来源楼层已变化，请刷新条目。';
+        const element=doc.querySelector('#chat .mes[mesid="'+Number(row.message_id)+'"] .mes_text');
+        const visible=element?.innerText?.trim();
+        return visible||'该楼层还未显示，请在聊天中展开较早的消息。';
+      }
+      function renderMemories(draft,blocks) {
+        const q=draft.query.trim().toLowerCase(),selected=draft.category;
+        const found=blocks.filter(b=>{
+          if(selected&&!(selected==='已合并'?b.kind==='merged':b.sources.some(row=>
+            selected==='置顶'?row.pinned:selected==='疑似重复'?row.duplicate:selected==='手工补记'?row.manual:row.category===selected)))return false;
+          return !q||String(b.text||'').toLowerCase().includes(q)||b.sources.some(row=>
+            [row.text,sourceName(row),row.category].join(' ').toLowerCase().includes(q));
+        });
+        const update=(field,value)=>{draft[field]=value;draft.limit=memoryPageSize.value;poke();};
+        const choices=['置顶','承诺','关系','知情范围','当前状态','经历','手工补记','已合并','疑似重复'];
+        const list=[h('div',{class:'ark-memory-toolbar'},[
+          h('input',{type:'search','aria-label':'搜索记忆或来源楼层',placeholder:'搜索记忆或来源楼层',value:draft.query,
+            onCompositionstart:e=>{draft.composing=true;},onCompositionend:e=>{draft.composing=false;update('query',e.target.value);},
+            onInput:e=>{if(!draft.composing&&!e.isComposing)update('query',e.target.value);}}),
+          h('select',{'aria-label':'筛选记忆',value:selected,onChange:e=>update('category',e.target.value)},[
+            h('option',{value:''},'全部记忆'),...choices.map(label=>h('option',{value:label},label))]),
+          h('span',{role:'status'},found.length+' / '+blocks.length+' 条'),
+          (selected||q)?h('button',{type:'button',onClick:()=>{draft.category='';update('query','');}},'清空筛选'):null
+        ])];
+        if(!found.length)list.push(h('p',null,'没有匹配的记忆。'));
+        for(const block of found.slice(0,draft.limit)){
+          const merged=block.kind==='merged',key=merged?block.keys.join('|'):block.row.key;
+          const pinned=block.sources.every(row=>row.pinned);
+          const label=merged?'已合并 · '+block.keys.length+' 条':sourceName(block.row)+' · '+block.row.category+
+            (block.row.duplicate?' · 疑似重复':'')+(!block.row.manual&&!block.row.source_hash?' · 旧记录，来源待核对':'');
+          list.push(h('div',{class:'ark-memory-row',key},[
+            h('div',{class:'ark-source-line'},[
+              h('span',null,block.n+'. '+label),
+              draft.canPin?h('button',{type:'button','aria-pressed':String(pinned),disabled:draft.busy,onClick:()=>{
+                for(const row of block.sources)row.pinned=!pinned;
+                draft.notice='置顶变更尚未保存，点击「保存全部」生效。';poke();
+              }},pinned?'取消置顶':'置顶'):null,
+              (merged||(!block.row.manual&&block.row.message_id!=null))?h('button',{type:'button','aria-expanded':String(draft.sourceKey===key),onClick:()=>{
+                draft.sourceKey=draft.sourceKey===key?null:key;poke();
+              }},draft.sourceKey===key?'收起来源':'查看来源'):null
+            ]),
+            draft.sourceKey===key?h('blockquote',null,merged?block.sources.map(row=>sourceName(row)+' · '+row.text).join('\n'):previewSource(block.row)):null,
+            merged?h('textarea',{rows:3,'aria-label':'第'+block.n+'条合并记忆','data-sources':JSON.stringify(block.keys),value:block.text,onInput:e=>{block.group.text=e.target.value;}})
+              :h('textarea',{rows:3,'aria-label':'第'+block.n+'条记忆','data-key':block.row.key,value:block.row.text,onInput:e=>{block.row.text=e.target.value;}}),
+            merged?null:h('button',{type:'button',class:'ark-mini-button','data-delete':block.row.key,disabled:draft.busy,onClick:deleteRow},'删除')
+          ]));
+        }
+        if(found.length>draft.limit)list.push(h('button',{type:'button',onClick:()=>{draft.limit+=memoryPageSize.value;poke();}},
+          '加载更多记忆（还剩 '+(found.length-draft.limit)+' 条）'));
+        return list;
       }
       async function runEdit(id,task){
         const draft=drafts[id]; if(!draft||draft.busy){if(draft){draft.notice='正在处理，请稍候';poke();}return;}
@@ -212,7 +314,7 @@ function createConsoleRenderer(v, ui, panes) {
       function deleteRow(event){
         const box=event.currentTarget.closest('details'), id=box?.getAttribute('data-id'), key=event.currentTarget.getAttribute('data-delete');
         const draft=drafts[id]; if(!draft) return;
-        const change=collect(box,draft); change.deleted=[key]; change.rows=change.rows.filter(row=>row.key!==key);
+        const change=collect(box,draft); change.deleted=[key]; change.rows=change.rows.filter(row=>row.key!==key);change.pins=change.pins.filter(row=>row.key!==key);
         draft.notice='正在删除…';
         return runEdit(id,async()=>{
           const next=await manager().editMemory(id,change,draft.stamp);
@@ -252,18 +354,22 @@ function createConsoleRenderer(v, ui, panes) {
           const host = plugin?.host;
           if (!host) throw Error('专属条目扩展尚未就绪');
           const identity = host.identity();
-          if(saveKey!==identity.key){saveKey=identity.key;bookName.value='';reloadNotice.value='';expanded.clear();for(const key of Object.keys(drafts))delete drafts[key];}
+          if(saveKey!==identity.key){saveKey=identity.key;actorQuery.value='';bookName.value='';reloadNotice.value='';expanded.clear();for(const key of Object.keys(drafts))delete drafts[key];}
           if (!identity.chat) throw Error('请先打开聊天');
           const pointer = await host.prepare(identity.chat);
           if (ticket !== request || host.identity().key !== identity.key) return;
           bookName.value=pointer.book||'';
-          const records = pointer.book ? plugin.loadSidecar(identity.chat).characters || {} : {};
-          const entries = pointer.book ? host.readBook(pointer.book) || [] : [];
+          const records = pointer.book ? (host.readRoster?.(identity.chat)||plugin.loadSidecar(identity.chat)).characters || {} : {};
+          const entries = pointer.book ? host.readBookIndex?.(pointer.book)||host.readBook(pointer.book)||[] : [];
+          const byId=new Map(),byUid=new Map();
+          for(const entry of entries){
+            if(entry.character_id&&!entry.memory_shadow&&!byId.has(entry.character_id))byId.set(entry.character_id,entry);
+            if(entry.uid!=null)byUid.set(String(entry.uid),entry);
+          }
           rows.value = Object.entries(records).filter(([,rec]) =>
             rec.memory_enabled || plugin.archiveProtection.hasIndependentEntry(rec)).map(([id,rec]) => {
-            const entry = entries.find(e => e.character_id === id && !e.memory_shadow) ||
-              entries.find(e => rec.clone_uid != null && String(e.uid) === String(rec.clone_uid));
-            return { id, name: rec.canonical_name || id, affinity:plugin.affinityScore?.(rec)??0, text: entry?.content || '当前副本中尚无正文。',
+            const entry = byId.get(id)||(rec.clone_uid!=null&&byUid.get(String(rec.clone_uid)));
+            return { id, name: rec.canonical_name || id, affinity:plugin.affinityScore?.(rec)??0,
               enabled: !!entry && entry.enabled !== false && !entry.disable };
           });
           message.value = rows.value.length ? '' : '本存档还没有专属角色。可在「角色」中建立独立记忆。';
@@ -279,20 +385,34 @@ function createConsoleRenderer(v, ui, panes) {
       v.onUnmounted(() => { request++; unsubscribe?.(); });
       return () => {
         view.value;
+        if(ui.tab.value==='world')return h('section',{class:'ark-save-page'},[
+          h('h3',null,'本存档的世界书'),
+          h('p',null,bookName.value||message.value||'尚未绑定世界书'),
+          h('p',null,'专属条目 '+rows.value.length+' 个，已启用 '+rows.value.filter(r=>r.enabled).length+' 个。'),
+          h('p',null,'重新载入会把主世界书的新资料带到当前聊天，保留独立角色资料与记忆。'),
+          h('div',{class:'ark-memory-toolbar'},[
+            h('button',{type:'button',onClick:refreshEntries},'刷新'),
+            h('button',{type:'button',disabled:loadingBook.value||!bookName.value,onClick:reloadMain},'重新载入主世界书')
+          ]),reloadNotice.value?h('p',{role:'status'},reloadNotice.value):null
+        ]);
+        const matches=rows.value.filter(row=>row.name.toLowerCase().includes(actorQuery.value.trim().toLowerCase()));
         return h('section', {class:'ark-save-page'}, [
         h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新'), h('button',{type:'button',disabled:loadingBook.value,onClick:reloadMain},'重新载入主世界书')]),
         bookName.value?h('p',null,'本档世界书：'+bookName.value):null,
         reloadNotice.value?h('p',{role:'status'},reloadNotice.value):null,
         message.value ? h('p',{role:'status'},message.value) : null,
-        ...rows.value.map(r => {
+        rows.value.length?h('input',{type:'search','aria-label':'搜索专属角色',placeholder:'搜索专属角色',value:actorQuery.value,
+          onCompositionend:e=>{actorQuery.value=e.target.value;},onInput:e=>{if(!e.isComposing)actorQuery.value=e.target.value;}}):null,
+        rows.value.length&&!matches.length?h('p',{role:'status'},'没有匹配的专属角色。'):null,
+        ...matches.map(r => {
           const draft=expanded.has(r.id)?drafts[r.id]:null;
           const blocks=draft?blocksOf(draft).map((block,index)=>({...block,n:index+1})):[];
           return h('details',{'data-id':r.id,key:r.id,open:expanded.has(r.id),onToggle:e=>{if(e.target!==e.currentTarget)return;if(e.target.open){expanded.add(r.id);if(!drafts[r.id])loadDraft(r.id);}else expanded.delete(r.id);}},[
             h('summary',null,r.name + (r.enabled ? '' : '（未启用）') + ' · 对玩家好感 '+r.affinity+'/100'),
             draft?h('div',{class:'ark-entry-editor'},[
               h('div',{class:'ark-save-bar'},[
-                h('button',{type:'button',class:'ark-save-all',onClick:saveAll},'保存全部'),
-                h('button',{type:'button',class:'ark-mini-button',onClick:undoEdit},'撤销'),
+                h('button',{type:'button',class:'ark-save-all',disabled:draft.busy||!draft.stamp,onClick:saveAll},'保存全部'),
+                h('button',{type:'button',class:'ark-mini-button',disabled:draft.busy||draft.canUndo===false||!draft.stamp,onClick:undoEdit},'撤销'),
                 draft.notice?h('p',{role:'status',class:'ark-save-status'},draft.notice):null
               ]),
               h('label',{for:'ark-affinity-'+r.id},'对玩家好感度（0–100）'),
@@ -304,18 +424,9 @@ function createConsoleRenderer(v, ui, panes) {
               h('label',{class:'ark-lock'},[h('input',{type:'checkbox','data-role':'lock',checked:!draft.locked,onChange:e=>{draft.locked=!e.target.checked;}}),'允许剧情改写资料']),
               h('h3',null,'逐条记忆'),
               blocks.length?null:h('p',null,'还没有逐条记忆。'),
-              ...blocks.map(block=>block.kind==='merged'
-                ? h('div',{class:'ark-memory-row',key:block.keys.join('|')},[
-                    h('p',null,block.n+'. 已合并'),
-                    h('textarea',{rows:3,'data-sources':JSON.stringify(block.keys),value:block.text,onInput:e=>{const group=(draft.compression?.groups||[]).find(item=>JSON.stringify(item.sources)===JSON.stringify(block.keys));if(group)group.text=e.target.value;}})
-                  ])
-                : h('div',{class:'ark-memory-row',key:block.row.key},[
-                    h('p',null,block.n+'. '+(block.row.manual?'手工补记':'来源楼层 '+(block.row.message_id??'?')+(block.row.source_hash?'':' · 旧记录，来源正文待核对'))),
-                    h('textarea',{rows:3,'data-key':block.row.key,value:block.row.text,onInput:e=>{block.row.text=e.target.value;}}),
-                    h('button',{type:'button',class:'ark-mini-button','data-delete':block.row.key,onClick:deleteRow},'删除')
-                  ])),
+              ...(blocks.length?renderMemories(draft,blocks):[]),
               h('label',null,['补记一条',h('textarea',{rows:2,'data-role':'add',value:draft.add||'',onInput:e=>{draft.add=e.target.value;}})]),
-              blocks.length?h('div',{class:'ark-range'},[
+              blocks.length&&(draft.query?.trim()||draft.category)?h('p',null,'清空筛选后，可按原编号合并记忆。'):blocks.length?h('div',{class:'ark-range'},[
                 '从第',h('input',{type:'number','data-role':'from',min:'1',max:String(blocks.length),value:draft.from,onInput:e=>{draft.from=e.target.value;}}),
                 '条到第',h('input',{type:'number','data-role':'to',min:'1',max:String(blocks.length),value:draft.to,onInput:e=>{draft.to=e.target.value;}}),
                 '条',h('button',{type:'button',class:'ark-mini-button',onClick:compressSelection},'合并压缩')
@@ -330,12 +441,28 @@ function createConsoleRenderer(v, ui, panes) {
   return function renderConsole() {
     const tab = ({ dashboard: 'misc', settings: 'archive', worldbook: 'characters' })[ui.tab.value] || ui.tab.value;
     let content;
-    if (tab === 'archive') content = component(archivePage);
+    if (tab === 'archive'||tab==='world') content = component(archivePage);
+    else if (tab==='preferences') {
+      const stage=scope.__ARK_INDEPENDENT_STAGE__||globalThis.__ARK_INDEPENDENT_STAGE__;
+      content=h('section',{class:'ark-save-page ark-preferences'},[
+        h('h3',null,'显示设置'),
+        h('label',null,['每次展开记忆条数 ',h('select',{value:memoryPageSize.value,onChange:e=>{
+          memoryPageSize.value=Number(e.target.value);
+          try{scope.localStorage.setItem('ark-console-memory-size',String(memoryPageSize.value));preferenceNotice.value='已保存在此设备上。';}
+          catch(_){preferenceNotice.value='此设备不支持保存显示偏好，本次打开期间有效。';}
+        }},[12,24,48,96].map(n=>h('option',{value:n},String(n))))]),
+        h('p',null,'只影响显示，不会删除记忆或改变发送给模型的内容。'),
+        stage?.open?h('h3',null,'独立演出'):null,
+        ...(stage?.open?[['player','打开剧情播放器'],['starter','开局生成器'],['music','背景与声音']].map(([mode,label])=>
+          h('button',{type:'button',onClick:async()=>{try{await stage.open(mode);}catch(e){preferenceNotice.value=e.message;}}},label)):[]),
+        preferenceNotice.value?h('p',{role:'status'},preferenceNotice.value):null
+      ]);
+    }
     else if (tab === 'characters') content = component(panes.Lore, { onClosePanel: ui.closePanel });
     else if (tab === 'home') content = component(panes.Dashboard, { onNavigate: id => { ui.tab.value = id; } });
     else content = component(panes.Tools);
     const footer = [h('nav', {class:'ark-play-nav','aria-label':'控制台页面'},
-      [['misc','剧情'],['characters','角色'],['archive','存档条目']].map(([id,label]) =>
+      [['misc','剧情'],['characters','角色'],['archive','存档条目'],['world','世界'],['preferences','设置']].map(([id,label]) =>
         h('button',{type:'button','aria-pressed':String(tab===id),onClick:()=>{ui.tab.value=id;}},label)))];
     const root = h('div', {
       id: 'ark-ui-root', class: 'ark-console-fullscreen ark-global-statusbar-mount-point ' + (ui.theme.value?.theme === 'light' ? 'light-theme' : 'dark-theme'),

@@ -32,7 +32,7 @@ function createStoryAdapter(opts) {
   let state, messageIndex = {}, messageVersions = {};
   let snapshotCodec, loadFailed = false;
   let regeneration = null;
-  let projectionOff = null;
+  let projectionOff = null, injectedRevision = null;
   const projection = { registered: false, method: 'per_generation_projection', hook_calls: 0, matches: 0, last_matches: 0 };
 
   function note(kind, msg) {
@@ -272,6 +272,17 @@ function createStoryAdapter(opts) {
     if (!name) return;
     const bookHost=PhaseB?.getPlugin?.()?.host;
     if(bookHost?.isReady?.(loadedChatId))bookHost.projectSnapshot?.(loadedChatId,lores);
+    const rules = pick('./rules', '__ARK_ADAPTER_RULES__');
+    let recent=[];
+    try {
+      const live=host.g.SillyTavern?.getContext?.()?.chat || globalThis.parent?.SillyTavern?.getContext?.()?.chat;
+      if(Array.isArray(live)) recent=live.slice(-4);
+      else if(host.g.getChatMessages) recent=host.g.getChatMessages('-4--1',{include_swipes:false}) || [];
+    } catch (_) {}
+    const scene = data.sceneById?.[state.active_route?.scene_id];
+    const refContext = rules?.referenceContext?.(Array.isArray(recent) ? recent : [],!!state.active_route,
+      injectedRevision?.chat===loadedChatId && injectedRevision?.revision===state.revision,
+      [scene?.location,scene?.title,scene?.label].filter(v=>typeof v==='string').join(' '));
     const view = computeWorldbookView();
     const enable = new Set(view.enable.map(String)), disable = new Set(view.disable.map(String));
     for (const key of ['globalLore', 'characterLore', 'chatLore', 'personaLore']) {
@@ -279,12 +290,9 @@ function createStoryAdapter(opts) {
       if (!Array.isArray(entries)) continue;
       entries.forEach((entry, index) => {
         if (!entry || entry.world !== name || entry.uid == null) return;
-        // The existing book remains intact; override its legacy performance
-        // instructions only in this generation, retaining all entry flags.
-        if (state.active_route && (entry.comment === RULES_ENTRY_NAME || entry.name === RULES_ENTRY_NAME)) {
-          const currentRules = pick('./rules', '__ARK_ADAPTER_RULES__');
-          if (currentRules && currentRules.RULES_CONTENT) entries[index] = { ...entry, content: currentRules.RULES_CONTENT };
-          return;
+        if (refContext && rules?.projectReference) {
+          const row = rules.projectReference(entry,refContext);
+          if (row !== entry) { entries[index]=row; return; }
         }
         const uid = String(entry.uid);
         if (!enable.has(uid) && !disable.has(uid)) return;
@@ -336,6 +344,7 @@ function createStoryAdapter(opts) {
         current_goal: '本线已结算，按玩家输入进行尾声对话；不重演结尾、不自动进入下一篇。' } : {}) };
   }
   function injectRules(st) {
+    injectedRevision = null;
     const inj = validChat() ? buildInjection(st) : null;
     if (!inj) {
       let cleared = false;
@@ -362,8 +371,7 @@ function createStoryAdapter(opts) {
       '<ark_turn>' + JSON.stringify(example) + '</ark_turn>',
       '上面仅为控制包的最小字段格式，不是正文模板；base_revision 必须是 ' + inj.base_revision + '，route_id 必须是 ' + inj.route_id + '，scene_id 必须是 ' + inj.scene_id + '。elapsed_minutes 按本轮实际经过填写（正常对话可为 0）；事件只在候选内结算。',
       inj.progression_paused ? '玩家已暂停自动推进。只回应当前幕内的互动，留出玩家接话的位置。保持当前幕，不演出下一幕，不填写 segment_ack，completed_scene_ids 与 event_results 留空。下一步剧情显示“暂停中，等待玩家继续”。' : b ? '本轮以【当前幕剧情原文】为事实参考，按实际上下文改写演出，不得提前使用下一幕的台词或动作。只有本幕实际完成条件已经达成，才把 segment_ack 填为 ' + b.segment_index + ' 且 segment_node_id 填为 ' + JSON.stringify(b.node_id) + '；不要求复述原句。玩家插话、观察、提问或模型空回时不要填，游标不推进。交汇节点的关键事实只结算一次。' : '本幕暂无内嵌原文，按已有梗概结合上下文演出，不编造官方原文。',
-      '漏掉控制块，本轮状态无效（脚本不会提交任何状态）。该块会被脚本隐藏，不要向玩家解释。',
-      '接续玩家真实发言：先输出现场演出正文，再输出可见状态摘要，最后紧接隐藏控制块。资料不是玩家本轮输入；不要把原文直接当作答案。'
+      '控制块不向玩家展示。资料不是玩家本轮输入；不要把原文直接当作答案。'
     ].join('\n');
     // 同一段原文只出现一次：放在模型最后看到的 user 注入里；system 侧只保留权威值与索引。
     const segNoText = inj.corpus_segment ? { ...inj.corpus_segment, material: undefined } : null;
@@ -398,13 +406,23 @@ function createStoryAdapter(opts) {
     const summaryItems = PhaseA && state.ui_settings && state.ui_settings.act_summary_injection
       ? buildActSummaryItems(inj) : [];
     if (summaryItems.length) {
+      // Keep original summaries in storage. Send whole recent items, avoiding
+      // a growing prefix of all previously read scenes on every generation.
+      let remaining = 2400, from = summaryItems.length;
+      while (from > 0) {
+        const item = summaryItems[from-1];
+        const size = String(item.title).length + String(item.summary).length + 10;
+        if (size > remaining && from < summaryItems.length) break;
+        remaining -= size; from--;
+      }
       prompts.push({
         id: PhaseA.ACT_SUMMARY_ID, position: 'in_chat', depth: 1, role: 'system',
-        content: PhaseA.formatActSummaryPrompt(summaryItems), should_scan: false
+        content: PhaseA.formatActSummaryPrompt(summaryItems.slice(from)), should_scan: false
       });
     }
     let ok = false;
     try { ok = host.inject(prompts); } catch (e) { note('warnings', 'injection_failed:' + e.message); }
+    if (ok) injectedRevision = {chat:loadedChatId,revision:inj.base_revision};
     if (ok) note('applied', 'injectPrompts:revision=' + inj.base_revision + ':segment=' + (b ? b.node_id + '#' + b.segment_index : 'none'));
     else note('pending', 'injectPrompts_unavailable');
     if (!runtime.corpus || !runtime.corpus.available) note('warnings', 'corpus_missing:需导入同名附加世界书或重新导入本卡');
@@ -618,8 +636,8 @@ function createStoryAdapter(opts) {
   function captureEntryWatermark() {
     if (PhaseA && state && state.active_route) PhaseA.recordEntrySnapshot(state, lastMessageIdValue());
   }
-  function autoHiddenIds(routeId, sceneId, segmentIndex) {
-    return listChatMessages().filter(message => {
+  function autoHiddenIds(routeId, sceneId, segmentIndex, messages) {
+    return (messages || listChatMessages()).filter(message => {
       const id = PhaseA.messageIdOf(message);
       const text = messageText(message);
       const version = messageVersions[String(id)];
@@ -627,15 +645,15 @@ function createStoryAdapter(opts) {
         (/^【旁白·自由阅读】/.test(text) || (version?.kind === 'direct_read' && text === version.text));
     }).map(PhaseA.messageIdOf);
   }
-  function sanitizeHiddenMessages() {
-    if (state) state.hidden_message_ids = autoHiddenIds().map(String);
+  function sanitizeHiddenMessages(messages) {
+    if (state) state.hidden_message_ids = autoHiddenIds(null,null,null,messages).map(String);
   }
   function buildActSummaryItems(inj) {
     if (!PhaseA || !state.active_route) return [];
     const routeId = state.active_route.route_id;
     const route = data.routeById[routeId];
     if (PhaseA.isSuspectRoute(routeId, route)) return [];
-    const acts = (runtime.guideForRoute && runtime.guideForRoute(routeId) && runtime.guideForRoute(routeId).act_briefs) || [];
+    const acts = runtime.guideForRoute?.(routeId)?.act_briefs || [];
     const authored = [];
     if (route) {
       for (const sid of route.ordered_scene_ids || []) {
@@ -645,10 +663,12 @@ function createStoryAdapter(opts) {
       }
     }
     const present = [];
+    let available;
     const hidden = new Set((state.hidden_message_ids || []).map(String));
     for (const exp of Object.values(state.scene_experience || {})) {
       if (exp && exp.kind === 'read' && exp.message_id != null && !hidden.has(String(exp.message_id))) {
-        const stillThere = listChatMessages().some(m => String(PhaseA.messageIdOf(m)) === String(exp.message_id));
+        available ||= new Set(listChatMessages().map(m => String(PhaseA.messageIdOf(m))));
+        const stillThere = available.has(String(exp.message_id));
         if (stillThere) present.push(exp.scene_id);
       }
     }
@@ -678,9 +698,11 @@ function createStoryAdapter(opts) {
     }
   }
   function applyPromptFilter(payload) {
-    sanitizeHiddenMessages();
     if (!PhaseA || !state) return payload;
-    const readTexts = new Set(listChatMessages().filter(m => state.hidden_message_ids.includes(String(PhaseA.messageIdOf(m)))).map(messageText));
+    const messages = listChatMessages();
+    sanitizeHiddenMessages(messages);
+    const hidden = new Set(state.hidden_message_ids);
+    const readTexts = new Set(messages.filter(m => hidden.has(String(PhaseA.messageIdOf(m)))).map(messageText));
     const dropReadText = rows => Array.isArray(rows) ? rows.filter(m =>
       m?.role !== 'assistant' || !readTexts.has(messageText(m))) : rows;
     if (Array.isArray(payload)) payload = dropReadText(payload);
@@ -1177,7 +1199,7 @@ function createStoryAdapter(opts) {
               branchId,
               source: 'visible'
             });
-            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('有独立记忆已按30字保存；原始内容保留在来源记录。');
+            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('独立记忆超过30字，已完整保留。');
             if (ingestion && plugin.host?.flush) plugin.host.flush().catch(e=>note('warnings','archive_flush_failed:'+e.message));
           }
         } catch (e) {

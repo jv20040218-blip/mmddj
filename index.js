@@ -1,7 +1,7 @@
 // 明日方舟剧情数据插件：只负责「把数据放到酒馆能取到的地址」并自检。
 // 剧情 UI 与运行时仍由角色卡里的酒馆助手脚本提供，本插件不重复加载、不抢挂载。
 import './extensions/ark-performance-monitor/index.js';
-import './extensions/ark-independent-stage/index.js?v=1.0.1';
+import './extensions/ark-independent-stage/index.js?v=1.0.2';
 import { installConsoleDiagnostics } from './console_diagnostics.js';
 installConsoleDiagnostics(window);
 // Temporarily disabled at the player's request while timing records are reviewed.

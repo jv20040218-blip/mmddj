@@ -44,10 +44,13 @@ async function packedStore(mode, packed, bytes) {
 }
 
 async function decodePacked(bytes, packed) {
-  const body = new Response(bytes);
-  const decoded = bytes[0] === 31 && bytes[1] === 139
-    ? new Response(body.body.pipeThrough(new DecompressionStream('gzip'))) : body;
   const host = typeof globalThis !== 'undefined' ? globalThis.parent || globalThis : {};
+  // Parse into the stable host realm, so the cached corpus cannot retain a
+  // disposed card iframe and all of its UI listeners through its prototypes.
+  const ResponseClass = host.Response || Response;
+  const body = new ResponseClass(bytes);
+  const decoded = bytes[0] === 31 && bytes[1] === 139
+    ? new ResponseClass(body.body.pipeThrough(new DecompressionStream('gzip'))) : body;
   const json = host.__ARK_TABLET_PARSE__ ? await host.__ARK_TABLET_PARSE__(decoded) : await decoded.json();
   if (json.data_version !== packed.version || !Array.isArray(json.corpus?.nodes)) throw new Error('剧情数据版本不匹配');
   return json;
@@ -90,7 +93,7 @@ async function loadNativeRuntime(o) {
   } catch (_) { return null; }
 }
 
-async function loadRuntime(opts) {
+async function loadUncached(opts) {
   const o = opts || {};
   const fetchImpl = o.fetchImpl;
   if (typeof fetchImpl !== 'function') throw new Error('loadRuntime 需要 fetch 实现');
@@ -110,7 +113,8 @@ async function loadRuntime(opts) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const bytes = new Uint8Array(await res.arrayBuffer());
       const json = await decodePacked(bytes, packed);
-      await packedStore('readwrite', packed, bytes);
+      // Persistence is best-effort and does not delay the first screen.
+      void packedStore('readwrite', packed, bytes);
       return { data: json, url: packed.url, tried };
     } catch (e) { tried.push(packed.url + ' → ' + e.message); }
   }
@@ -119,7 +123,7 @@ async function loadRuntime(opts) {
       const res = await fetchImpl(url, { cache: 'no-cache' });
       if (!res || !res.ok) { tried.push(url + ' → HTTP ' + (res && res.status)); continue; }
       const json = await res.json();
-      if (!json || !json.corpus || !json.corpus.nodes) { tried.push(url + ' → 不是运行数据'); continue; }
+      if (!json || !Array.isArray(json.corpus?.nodes) || (packed?.version && json.data_version !== packed.version)) { tried.push(url + ' → 不是运行数据'); continue; }
       return { data: json, url, tried };
     } catch (e) {
       tried.push(url + ' → ' + ((e && e.message) || String(e)));
@@ -129,6 +133,38 @@ async function loadRuntime(opts) {
   err.tried = tried;
   err.code = 'ARK_STORY_DATA_NOT_FOUND';
   throw err;
+}
+
+// The story corpus is immutable. Chat state, projections and snapshots are
+// constructed separately by each adapter. Reuse only a verified version, never
+// an unversioned override, a native bridge proxy or a failed download.
+async function loadRuntime(opts) {
+  const packed = opts?.config?.packed;
+  if (!packed?.url || !packed.version || typeof opts?.fetchImpl !== 'function') return loadUncached(opts);
+  let host, key;
+  try {
+    host = globalThis.parent || globalThis;
+    if (!host.document || globalThis.YtStoryText || host.YtStoryText) return loadUncached(opts);
+    key = new URL(packed.url, host.location.href).href + '#' + packed.version;
+    const cached = host.__ARK_PARSED_CORPUS__;
+    if (cached?.key === key && cached.data?.data_version === packed.version)
+      return {data:cached.data,url:cached.url,tried:[],cache:'parsed'};
+    if (cached?.key === key && cached.pending) return cached.pending;
+  } catch (_) { return loadUncached(opts); }
+  const slot = {key};
+  slot.pending = loadUncached(opts).then(result=>{
+    if (host.__ARK_PARSED_CORPUS__ === slot) {
+      if (result.url === packed.url && result.data.data_version === packed.version && !result.native_texts) {
+        host.__ARK_PARSED_CORPUS__ = Object.assign(Object.create(null),{key,data:result.data,url:result.url});
+      } else delete host.__ARK_PARSED_CORPUS__;
+    }
+    return result;
+  }, error=>{
+    if (host.__ARK_PARSED_CORPUS__ === slot) delete host.__ARK_PARSED_CORPUS__;
+    throw error;
+  });
+  host.__ARK_PARSED_CORPUS__ = slot;
+  return slot.pending;
 }
 
 module.exports = { candidateUrls, loadRuntime, DEFAULT_DIR, DEFAULT_FILE };

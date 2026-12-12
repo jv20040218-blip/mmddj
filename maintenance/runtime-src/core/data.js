@@ -52,14 +52,20 @@ function buildIndexes(raw) {
   const memoryById = {};
   if (memoryManifest) for (const m of memoryManifest.memories || []) { memoryByStory[m.story_id] = m; memoryById[m.memory_id] = m; }
   const controlTransitions = (actorAnchors && actorAnchors.control_transitions) || [];
-  const playerSummaryByScene = new Map();
-  for (const route of raw.player_summaries?.routes || []) {
-    for (const entry of route.entries) {
-      playerSummaryByScene.set(JSON.stringify([route.route_id, entry.scene_id, entry.node_id]), entry);
-    }
-  }
+  // The summary catalogue is never needed for a free exploration chat.
+  // Keep the public Map API and build it only on the first actual lookup.
+  let playerSummaryByScene;
+  const summaryRows = raw.player_summaries?.routes || [];
   return {
-    playerSummaryByScene,
+    get playerSummaryByScene() {
+      if (!playerSummaryByScene) {
+        playerSummaryByScene = new Map();
+        for (const route of summaryRows) for (const entry of route.entries) {
+          playerSummaryByScene.set(JSON.stringify([route.route_id,entry.scene_id,entry.node_id]),entry);
+        }
+      }
+      return playerSummaryByScene;
+    },
     actorById, nameIndex, portraitsByActor, portraits, routeById, routes, sceneById, scenes,
     storyById, stories, events, eventById, segmentById, segments,
     overrides: raw.overrides || null, sources: (raw.sources && raw.sources.sources) || [],

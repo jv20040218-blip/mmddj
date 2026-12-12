@@ -36,7 +36,7 @@
 
   async function start() {
     if (!root.__ARK_COPY_WORLDBOOK_FACTORY__ || !root.__ARK_CWB_NATIVE_HOST__ || !root.__ARK_CWB_MANAGER__) {
-      try { await loadScript(extensionBase() + 'core.bundle.js?v=1.0.21'); } catch (e) { console.warn('[ARK_CWB] bundle load failed', e); return; }
+      try { await loadScript(extensionBase() + 'core.bundle.js?v=1.0.22'); } catch (e) { console.warn('[ARK_CWB] bundle load failed', e); return; }
     }
     if (root.__ARK_CWB_PANEL__ == null) {
       try { await loadScript(extensionBase() + 'ui/panel.js'); } catch (_) {}

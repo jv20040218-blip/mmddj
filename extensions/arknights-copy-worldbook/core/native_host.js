@@ -2,6 +2,9 @@
 // The synchronous core uses a hydrated cache; only flush() acknowledges a native save.
 const Snapshot = require('./book_snapshot');
 const SnapshotStore = require('./snapshot_store');
+const Recall = require('./memory_recall');
+const Keys = require('./keys');
+const Protection = require('./archive_protection');
 const PIN_UID = 2147482999, PIN_COMMENT = 'ARK::ChatLore::BookSnapshot::v1';
 const META_UID = 2147483000;
 const META_COMMENT = 'ARK::ChatLore::Sidecar::v2';
@@ -11,6 +14,7 @@ function createNativeHost(root, options) {
   const dirty = new Map(), serializedBooks = new Map(); let tail = Promise.resolve(), hydrated = null, baseline = [], baselineName = '', revision = 0;
   const pins = new Map(), projected = new WeakSet();
   let referenceEntries, referenceLoad, selectedPin, selectedRows, catalogRevision = 0;
+  let baselineByUid = new Map(), baselineByComment = new Map();
   function selectView(pin) {
     if (selectedRows && selectedPin === pin) return;
     const resolved = Snapshot.restore(referenceEntries, pin);
@@ -18,6 +22,12 @@ function createNativeHost(root, options) {
     for (const [uid, on] of Object.entries(pin?.switches || {}))
       if (selectedRows[uid]) selectedRows[uid] = {...selectedRows[uid],disable:!on};
     baseline = rows({entries:selectedRows});
+    baselineByUid = new Map(); baselineByComment = new Map();
+    for (const entry of baseline) {
+      const uid = String(entry.uid), comment = entry.comment || entry.name;
+      if (!baselineByUid.has(uid)) baselineByUid.set(uid,entry);
+      if (!baselineByComment.has(comment)) baselineByComment.set(comment,entry);
+    }
     selectedPin = pin;
     catalogRevision++;
   }
@@ -121,7 +131,7 @@ function createNativeHost(root, options) {
     const ptr = pointers.get(ticket.key), entries = {};
     for (const e of books.get(ptr.book) || []) {
       const uid = Number(e.uid); if (!Number.isInteger(uid) || uid === META_UID || entries[uid]) throw Error('invalid_clone_uid');
-      const src = baseline.find(b => String(b.uid) === String(e.source_uid)) || baseline.find(b => (b.comment||b.name) === e.comment_pk) || {};
+      const src = baselineByUid.get(String(e.source_uid)) || baselineByComment.get(e.comment_pk) || {};
       entries[uid] = { order:100, position:0, depth:4, probability:100, useProbability:true, selective:true, selectiveLogic:0, ...src, ...e, uid, key: e.keys || e.key || [], keysecondary: e.keysecondary || [],
         disable: e.enabled === false || e.disable === true, constant: e.constant !== false, content: String(e.content || '') };
     }
@@ -167,6 +177,41 @@ function createNativeHost(root, options) {
     listBooks: () => [...books.keys()], bookExists: name => books.has(name),
     createBook(name, entries) { if (!/^ARK-ChatLore-/.test(name) || name === baselineName) throw Error('refusing_base_write'); books.set(name, clone(entries || [])); schedule(identity().chat); },
     readBook(name) { return clone(books.get(name) || []); },
+    readBookIndex(name) {
+      return (books.get(name)||[]).map(({character_id,uid,memory_shadow,enabled,disable})=>
+        ({character_id,uid,memory_shadow,enabled,disable}));
+    },
+    patchMemoryEntries(name, updates) {
+      const id=check(identity().chat);
+      if(pointer(id).book!==name)throw Error('not_current_clone');
+      const entries=books.get(name);
+      if(!entries)return false;
+      const wanted=new Map(updates.map(entry=>[entry.character_id,entry]));
+      const indexes=[];
+      for(let i=0;i<entries.length;i++){
+        const current=entries[i],next=wanted.get(current.character_id);
+        if(!next||current.memory_shadow)continue;
+        if(String(current.uid)!==String(next.uid))return false;
+        indexes.push([i,next]);
+      }
+      if(indexes.length!==updates.length)return false;
+      for(const [index,entry] of indexes)entries[index]=clone(entry);
+      schedule(id.chat);
+      return true;
+    },
+    readUnmanagedBook(name) { return clone((books.get(name) || []).filter(e => !e.character_id && !e.actor_id)); },
+    readCompiledProfiles(name) {
+      return (books.get(name)||[]).filter(e=>e.character_id&&!e.memory_shadow)
+        .map(e=>({character_id:e.character_id,content:String(e.content||'')}));
+    },
+    readBaseContents(selectors) {
+      if(!selectors.length)return [];
+      return selectors.map(sel=>{
+        const entry=baselineByUid.get(String(sel.entry_id??sel.source_uid)) ||
+          baselineByComment.get(sel.comment_pk) || baseline.find(e=>Keys.exactEntryMatch(e,sel));
+        return entry?.content?String(entry.content):'';
+      });
+    },
     writeBook(name, entries) { const id = check(identity().chat); if (pointer(id).book !== name) throw Error('not_current_clone'); books.set(name, clone(entries)); schedule(id.chat); },
     getChatLore(chat) { return check(chat).context.chatMetadata.world_info || null; },
     setChatLore(chat, name) { const id = check(chat); if (name != null && pointer(id).book !== name) throw Error('not_current_clone'); schedule(chat); },
@@ -217,6 +262,33 @@ function createNativeHost(root, options) {
     readStoryMeta(chat) { return { ...pointer(check(chat)) }; },
     writeStoryMeta(chat, ptr) { const id = check(chat); pointers.set(id.key, { ...pointer(id), ...ptr }); schedule(chat); },
     readSidecar(chat) { const id = check(chat); return stores.has(id.key) ? clone(stores.get(id.key)) : null; },
+    readPortraitForms(chat) { return Recall.portraitForms(stores.get(check(chat).key)?.characters); },
+    readCatalogView(chat) {
+      const store=stores.get(check(chat).key)||{},characters={};
+      for (const [id,rec] of Object.entries(store.characters||{})) {
+        // store records are replaced on write. The accessor captures the list's original version,
+        // so older cards still reject confirmations after an intervening edit.
+        const forms=Object.fromEntries(Object.entries(rec.forms||{}).map(([key,f])=>[key,{
+          form_id:f.form_id,entry_id:f.entry_id,comment_pk:f.comment_pk,label:f.label
+        }]));
+        characters[id]={canonical_name:rec.canonical_name,name:rec.name,aliases:[...(rec.aliases||[])],
+          forms,selection:{...rec.selection},enabled:rec.enabled,memory_enabled:rec.memory_enabled,
+          memory_base_form:rec.memory_base_form?{...rec.memory_base_form}:null,
+          summary:rec.memory_enabled?Recall.memorySummary(rec):null,protected:Protection.protectionFor(rec).protected,
+          original:()=>clone({...rec,memory_undo:undefined})};
+      }
+      return {characters,manual:clone(store.manual||{}),story_context:clone(store.story_context||{})};
+    },
+    readRoster(chat) {
+      const store=stores.get(check(chat).key)||{};
+      // Keep the old list's snapshot semantics, without cloning snapshots or the per-role undo archives.
+      const characters=Object.fromEntries(Object.entries(store.characters||{}).map(([id,r])=>[id,{...r,memory_undo:undefined}]));
+      return clone({characters,manual:store.manual,story_context:store.story_context});
+    },
+    readMemoryRecord(chat, id) {
+      const record=stores.get(check(chat).key)?.characters?.[id];
+      return record ? clone(record) : undefined;
+    },
     writeSidecar(chat, data) { const id = check(chat); stores.set(id.key, clone(data)); schedule(chat); },
     readDesignApi() { return root.__ARK_CWB_TAVERN_API__.resolveGenerateApi({ context: context() }); }
   };

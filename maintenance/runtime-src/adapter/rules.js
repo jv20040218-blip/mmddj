@@ -82,7 +82,64 @@ const DISPLAY_REGEX_SCRIPT = {
   maxDepth: null
 };
 
-const api = { RULES_ENTRY_NAME, WORLD_BOOK_NAME, RULES_CONTENT, DISPLAY_REGEX_SCRIPT };
+// Applied only to the current generation. No changes to a saved book, custom
+// instructions, chat messages or generation presets.
+const NATIVE_STYLE = [
+  '从玩家最后一句话或动作引起的反应写起。已经说过的内容不再铺陈，不替玩家补动机、心理、动作或答复。',
+  '用自然的现代汉语，让人物按自己的处境说话。关键的疑问可以直问，分歧可以暂时悬着。对白说清的意思不用旁白再解释。',
+  '写能改变现场的细节。不要逐人重报外貌、衣着和姿势，也不必让所有在场者轮流表态。事实不足时保留未知，不临时编造官职、机构、权限或承诺来解决问题。交易有明确条件时，不要额外添加禁令、期限或附加义务。',
+  '只写当事人此刻有途径知道的事。档案里的将来、其他视角的秘密和未被接受的提议不能当作现状。需要玩家决定时把选择留给玩家。'
+].join('\n');
+const FREE_STATUS = '自由探索。正文后单列“当前情况｜时间：…｜当前事件：…｜下一步：…”，整行含标题最多100字，只留此刻有效的事；时间未知写“暂无”。好感、角色记忆另起行。无本轮运行态时不输出剧情控制块。';
+const topicPatterns = {
+  466: /钱|币|镑|价格|交易|买|卖|工资|薪[酬水]|酬劳|物价|付[费款]|报酬|预算|货款|金券|结账|龙门币|杜卡特|切尔文|马克|弗洛林|第纳尔|通宝|源石锭|赤金/,
+  601: /战[力斗场争]|决斗|交[战手]|比试|对抗|击败|实力|强弱|切磋|迎战|伏击|突袭|攻击|防御|冲突|追杀|袭击|打斗|训练/,
+  666: /武器|兵器|战斗|交[战手]|袭击|火力|攻击|铳|刀|剑|弓|弩|枪|炮|杖|弹药|军械|佩刃|拔出|斧|盾/,
+  748: /车|船|舰|艇|运[输载]|航[行线道]|引擎|载具|交通|驾驶|燃料|启程|赶路|出发|路途|公路|旅行/
+};
+const originHashes = {93:'5079be60',466:'b1f7aa4d',601:'e95f6994',666:'c2526d1b',748:'a64024a1',877:'ad56f95c',1013:'2f42013c'};
+function hashText(s) {
+  let h=2166136261;
+  for(let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),16777619);
+  return (h>>>0).toString(16);
+}
+function projectReference(entry, context) {
+  const uid = Number(entry.uid);
+  if (!(uid in originHashes) && uid !== 1012) return entry;
+  if (entry.disable || entry.disabled || entry.enabled === false || !entry.constant || typeof entry.content !== 'string') return entry;
+  let content = entry.content;
+  const hash = hashText(content);
+  if (uid === 1012 && (entry.comment || entry.name) === RULES_ENTRY_NAME) {
+    if (hash !== '9d63a728' && hash !== '5b97f73a' && content !== RULES_CONTENT) return entry;
+    // The full protocol is already in the current system injection when active.
+    content = context.active ? (context.injected ? '' : RULES_CONTENT) : FREE_STATUS;
+  } else if (hash !== originHashes[uid]) return entry;
+  else if (uid === 93) {
+    content = content.replace(' - 回复的核心是必须在扩写了用户发送的内容后再开始推进新的剧情。',NATIVE_STYLE);
+  } else if (uid === 1013) {
+    // Technical loader notes are not part of the fiction.
+    content = '';
+  } else if (context.text && !context.full) {
+    if (topicPatterns[uid] && !topicPatterns[uid].test(context.text)) content = '';
+    if (uid === 877 && !/各国|地理|泰拉全[境图]|地图|环游|气候对比/.test(context.text)) {
+      // For an unknown location, retain the complete geographic fallback.
+      const sections = content.split(/(?=^[\u4e00-\u9fff]{2,8}：\s*$)/mu);
+      const matching = sections.slice(2).filter(s=>context.text.includes(s.split('：',1)[0]));
+      if (matching.length) content = sections.slice(0,2).concat(matching).join('');
+    }
+  }
+  return content === entry.content ? entry : content ? {...entry,content} :
+    {...entry,disable:true,disabled:true,enabled:false,constant:false,content:''};
+}
+function referenceContext(messages, active, injected, scene) {
+  const values = (messages || []).slice(-4).filter(m=>!m?.is_system && m?.role!=='system').map(m=>{
+    const raw = m?.message ?? m?.mes ?? m?.content;
+    return typeof raw === 'string' ? raw.replace(/<(wave_plan|ark_draft|ark_turn)>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g,'').slice(-2400) : '';
+  });
+  const text = [scene || '',...values].join('\n').trim();
+  return {active, injected, text, full:/完整设定|全部世界观|世界书全文|所有设定/.test(text)};
+}
+const api = { projectReference, referenceContext, NATIVE_STYLE, FREE_STATUS, RULES_ENTRY_NAME, WORLD_BOOK_NAME, RULES_CONTENT, DISPLAY_REGEX_SCRIPT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') { globalThis.__ARK_ADAPTER_RULES__ = api; }
 

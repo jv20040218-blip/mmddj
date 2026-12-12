@@ -1,5 +1,6 @@
 'use strict';
 const CharacterNames=require('./character_names');
+const Recall=require('./memory_recall');
 
 const Schema = (typeof require === 'function' && require('./schema')) || (typeof globalThis !== 'undefined' && globalThis.__ARK_CWB_SCHEMA__);
 const Hash = (typeof require === 'function' && require('./hash')) || (typeof globalThis !== 'undefined' && globalThis.__ARK_CWB_HASH__);
@@ -72,6 +73,7 @@ function createCopyWorldbookPlugin(host, options) {
     last_warning: null
   };
   const banners = new Map(); // chatId -> prompts
+  const offeredOpenings = new Map(); // only acknowledged by a completed visible reply
 
   function meta(chatId) {
     return LoreBind.pointerOf(host.readStoryMeta(chatId) || {});
@@ -144,9 +146,14 @@ function createCopyWorldbookPlugin(host, options) {
     const unmanaged = existing.filter(e => !managed.has(String(e.character_id || e.actor_id || '')) && !replaced.has(String(e.uid)));
     const used = new Set(existing.map(e => Number(e.uid)));
     const assigned = new Set(unmanaged.map(e => Number(e.uid)));
+    const existingById = new Map();
+    for(const entry of existing) {
+      const id=String(entry.character_id||entry.actor_id);
+      if(!existingById.has(id)||existingById.get(id).memory_shadow)existingById.set(id,entry);
+    }
     let nextUid = 100000;
     for (const [id, rec] of Object.entries(store.characters || {})) {
-      const prior = existing.find(e => String(e.character_id || e.actor_id) === id);
+      const prior = existingById.get(id);
       let uid = prior ? Number(prior.uid) : rec.clone_uid;
       if (uid == null || assigned.has(Number(uid))) {
         while (used.has(nextUid) || assigned.has(nextUid)) nextUid++;
@@ -185,12 +192,31 @@ function createCopyWorldbookPlugin(host, options) {
     return { ok: compiled.ok, entries: compiled.entries, errors: compiled.errors, warnings: compiled.warnings || [], writes: 1, sidecar_rev: store.rev };
   }
 
-  function independentTargets(chatId) {
+  function independentTargets(chatId, snapshot) {
     if (host.isReady && !host.isReady(chatId)) return [];
-    const store=loadSidecar(host,chatId);
+    const store=snapshot||loadSidecar(host,chatId);
     return Object.entries(store.characters||{}).filter(([,rec])=>rec.enabled!==false &&
       (rec.memory_enabled===true || ArchiveProtection.hasIndependentEntry(rec)))
-      .map(([id,rec])=>({character_id:id,...rec}));
+      .map(([id,rec])=>({...rec,character_id:id}));
+  }
+  function writeMemoryChanges(chatId,store,dirtyIds) {
+    const ptr=meta(chatId);
+    if(ptr.lore_mode!=='clone'||!ptr.book||!host.bookExists(ptr.book))return recompileAndWrite(chatId,store);
+    // Pin/affinity/pending-only changes live in the sidecar. A completed memory changes just its owner's entry.
+    if(dirtyIds.size) {
+      const updated=[];
+      for(const id of dirtyIds) {
+        const rec=store.characters[id];
+        if(!rec?.memory_enabled||rec.clone_uid==null)return recompileAndWrite(chatId,store);
+        const result=Compiler.compileCharacter({...rec,character_id:id});
+        if(!result.ok||result.warnings?.length)return recompileAndWrite(chatId,store);
+        updated.push(result.entry);
+      }
+      if(!host.patchMemoryEntries?.(ptr.book,updated))return recompileAndWrite(chatId,store);
+      metrics.clone_writes++;
+    }
+    persistSidecar(host,chatId,store);
+    return {ok:true,writes:dirtyIds.size?1:0};
   }
   function createIndependentMemory(chatId, character, form, replacedForms) {
     character=CharacterNames.actor(character);
@@ -250,10 +276,14 @@ function createCopyWorldbookPlugin(host, options) {
     const hash=Hash.sha256(text);memorySourceCache.set(message,{text,hash});return hash;
   }
   function memoryStamp(rec) {
-    return Hash.sha256(JSON.stringify([rec.selection,rec.forms,rec.profile_locked,rec.memory_base,rec.memory_contributions,rec.memory_deleted,rec.user_affinity,rec.affinity_base,rec.memory_base_form,rec.memory_profile_base,rec.memory_compression]));
+    const parts=[rec.selection,rec.forms,rec.profile_locked,rec.memory_base,rec.memory_contributions,rec.memory_deleted,rec.user_affinity,rec.affinity_base,rec.memory_base_form,rec.memory_profile_base,rec.memory_compression];
+    // Existing saves keep their valid undo stamps until the player actually pins a row.
+    if(rec.memory_pins && Object.keys(rec.memory_pins).length)parts.push(rec.memory_pins);
+    return Hash.sha256(JSON.stringify(parts));
   }
+  const {liveMemory,memorySummary}=Recall;
   function memoryRows(rec) {
-    return Object.entries(rec.memory_contributions||{}).filter(([key,item])=>item.active!==false&&rec.memory_deleted?.[key]!==true&&rec.memory_deleted?.[key]!==JSON.stringify(item.sections))
+    return Object.entries(rec.memory_contributions||{}).filter(([key,item])=>liveMemory(rec,key,item))
       .sort((a,b)=>Number(a[1].message_id)-Number(b[1].message_id));
   }
   function affinityScore(rec) {
@@ -290,10 +320,24 @@ function createCopyWorldbookPlugin(host, options) {
     return changed;
   }
   function memoryDetails(chatId,id) {
-    const rec=loadSidecar(host,chatId).characters[id];
+    const rec=host.readMemoryRecord?host.readMemoryRecord(chatId,id):loadSidecar(host,chatId).characters[id];
     if(!rec?.memory_enabled)throw Error('该角色未建立独立记忆');
-    return {stamp:memoryStamp(rec),base_form:rec.memory_base_form||null,affinity:affinityScore(rec),content:rec.memory_profile_content??rec.forms[rec.selection.primary].content,
-      rows:memoryRows(rec).map(([key,item])=>({key,...item})),pending:Object.entries(rec.memory_contributions||{}).filter(([,item])=>item.pending_refinement).map(([key,item])=>({key,...item})),compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked};
+    const stamp=memoryStamp(rec),seen=new Set(),all=Object.entries(rec.memory_contributions||{});
+    const rows=memoryRows(rec).map(([key,item])=>{
+      const text=String(item.sections?.['经历']||''),match=text.trim().replace(/\s+/g,' ');
+      const duplicate=!!match&&seen.has(match);
+      if(match)seen.add(match);
+      return {key,...item,pinned:!!rec.memory_pins?.[key],category:Recall.category(text,item.sections),duplicate};
+    });
+    return {stamp,can_undo:rec.memory_undo?.expected===stamp,base_form:rec.memory_base_form||null,affinity:affinityScore(rec),content:rec.memory_profile_content??rec.forms[rec.selection.primary].content,
+      rows,pending_commit_rows:all.filter(([,item])=>item.pending_commit&&!item.invalidated).map(([key,item])=>({key,...item})),
+      pending:all.filter(([,item])=>item.pending_refinement).map(([key,item])=>({key,...item})),compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked};
+  }
+  function setPin(rec,change) {
+    const key=change.key,item=rec.memory_contributions?.[key];
+    if(!item||!liveMemory(rec,key,item))throw Error('记忆已变化，请刷新后重试');
+    if(change.pinned){rec.memory_pins||={};rec.memory_pins[key]=true;}
+    else if(rec.memory_pins)delete rec.memory_pins[key];
   }
   function editIndependent(chatId,id,change,expected) {
     const store=loadSidecar(host,chatId),rec=store.characters[id];
@@ -311,6 +355,7 @@ function createCopyWorldbookPlugin(host, options) {
       const old={...rec.memory_undo};delete old.expected;delete rec.memory_undo;Object.assign(rec,old);
     } else {
       rec.memory_undo=JSON.parse(JSON.stringify({forms:rec.forms,memory_contributions:rec.memory_contributions||{},
+        memory_pins:rec.memory_pins||{},
         memory_deleted:rec.memory_deleted||{},memory_compression:rec.memory_compression||null,profile_locked:!!rec.profile_locked,affinity_base:rec.affinity_base||null,
         memory_base_form:rec.memory_base_form||null,memory_profile_base:rec.memory_profile_base||null,memory_replaced_forms:rec.memory_replaced_forms||[]}));
       if(c.kind==='base-form') {
@@ -322,6 +367,7 @@ function createCopyWorldbookPlugin(host, options) {
         rec.memory_replaced_forms||=[];
         if(!rec.memory_replaced_forms.some(f=>String(f.entry_id)===String(source.entry_id)))
           rec.memory_replaced_forms.push({entry_id:source.entry_id,comment_pk:source.comment_pk,keys:source.keys||[]});
+      } else if(c.kind==='pin') {setPin(rec,c);
       } else if(c.kind==='profile') {
         if(!String(c.content||'').trim())throw Error('角色资料不能为空');
         rec.forms[rec.selection.primary].content=String(c.content).trim();
@@ -364,6 +410,7 @@ function createCopyWorldbookPlugin(host, options) {
         }
         if(c.locked!=null)rec.profile_locked=!!c.locked;
         const deleted=Array.isArray(c.deleted)?c.deleted:[];
+        for(const pin of c.pins||[])if(!deleted.includes(pin.key))setPin(rec,pin);
         for(const key of deleted){
           const item=rec.memory_contributions?.[key];if(!item)throw Error('记忆已不存在');
           rec.memory_deleted||={};rec.memory_deleted[key]=JSON.stringify(item.sections);
@@ -424,20 +471,27 @@ function createCopyWorldbookPlugin(host, options) {
       // Compressed groups carry exact source versions and are checked during rebuild.
     }
     if(c.kind!=='undo'&&rec.memory_undo)rec.memory_undo.expected=memoryStamp(rec);
+    if(c.kind==='pin'){
+      store.rev=(store.rev||0)+1;
+      persistSidecar(host,chatId,store);
+      return memoryDetails(chatId,id);
+    }
     rebuildMemory(store,id);
-    const result=recompileAndWrite(chatId,store);
+    const result=c.kind==='base-form'||c.kind==='undo'
+      ? recompileAndWrite(chatId,store) : writeMemoryChanges(chatId,store,new Set([id]));
     if(!result.ok)throw Error(result.reason||'记忆保存失败');
     return memoryDetails(chatId,id);
   }
-  function reconcileMemory(chatId, explicitDelete=false) {
+  function reconcileMemory(chatId, explicitDelete=false, snapshot, batch) {
     if(host.isReady&&!host.isReady(chatId))return {ok:true,changed:0};
     if(!host.identity)return {ok:true,changed:0};
     const identity=host.identity();if(identity.chat!==chatId||!Array.isArray(identity.context?.chat))return {ok:true,changed:0};
-    const messages=identity.context.chat,store=loadSidecar(host,chatId),positions=new Map();let changed=0,lastCompleted=-1;
+    const messages=identity.context.chat,store=snapshot||loadSidecar(host,chatId),positions=new Map();let changed=0,lastCompleted=-1;
     messages.forEach((msg,index)=>{
       if(msg.extra?.ark_memory_message_id)positions.set(msg.extra.ark_memory_message_id,index);
       if(msg.is_user!==true&&msg.is_system!==true&&msg.extra?.ark_memory_reply_complete&&msg.extra.ark_memory_reply_complete===memorySourceHash(msg))lastCompleted=index;
     });
+    const dirtyIds=batch||new Set();
     for(const [id,rec] of Object.entries(store.characters||{})){
       changed+=reconcileAffinity(rec,messages,positions);
       let dirty=false;
@@ -454,17 +508,20 @@ function createCopyWorldbookPlugin(host, options) {
           if(item.pending_commit!==waiting||item.active!==active){item.pending_commit=waiting;item.active=active;dirty=true;changed++;}
         }
       }
-      if(dirty)rebuildMemory(store,id);
+      if(dirty){rebuildMemory(store,id);dirtyIds.add(id);}
     }
-    if(changed)recompileAndWrite(chatId,store);
+    if(changed&&!batch)writeMemoryChanges(chatId,store,dirtyIds);
     return {ok:true,changed};
   }
   function rebuildMemory(store,id) {
     const rec=store.characters[id];
     if(!rec)return;
     rec.dynamic=JSON.parse(JSON.stringify(rec.memory_base||{}));
-    for(const [,item] of memoryRows(rec)) Sidecar.setDynamic(store,id,item.sections);
     const rows=memoryRows(rec),live=new Map(rows),used=new Set(),events=[];
+    // Replay only the latest value of each independent dynamic field. Events are rebuilt separately below.
+    const latest={};
+    for(const [,item] of rows)for(const [key,value] of Object.entries(item.sections||{}))if(value!=null&&String(value).length)latest[key]=value;
+    if(Object.keys(latest).length)Sidecar.setDynamic(store,id,latest);
     const tid=rec.active_timeline||'main';
     const base=rec.memory_base?.[tid]?.non_canon_events||[];
     events.push(...(Array.isArray(base)?base:[base]));
@@ -594,10 +651,11 @@ function createCopyWorldbookPlugin(host, options) {
       return PromptFilter.filterOutboundPrompt(payload, { selectors: [], excluded });
     }
     const characters = Sidecar.characterList(store);
-    const compiled = Compiler.compileBook(characters);
-    const compiledById = new Map((compiled.entries || []).map(e => [String(e.character_id), e]));
+    const compiled=host.readCompiledProfiles?.(ptr.book) || Compiler.compileBook(characters).entries;
+    const compiledById = new Map((compiled || []).map(e => [String(e.character_id), e]));
     const selectors = PromptFilter.overriddenSelectors(characters);
-    for(const rec of independentTargets(chatId)) for(const original of rec.memory_replaced_forms||[])
+    const targets=independentTargets(chatId,store);
+    for(const rec of targets) for(const original of rec.memory_replaced_forms||[])
       selectors.push({...original,character_id:rec.character_id,source_uid:original.entry_id,include_chapter:true});
     for (const sel of selectors) {
       const entry = compiledById.get(String(sel.character_id));
@@ -608,6 +666,9 @@ function createCopyWorldbookPlugin(host, options) {
         const base = ctx.base_entries.find(e => Keys.exactEntryMatch(e, sel));
         if (base && base.content) sel.base_content = String(base.content);
       }
+    } else if (host.readBaseContents) {
+      const contents=host.readBaseContents(selectors);
+      for(let i=0;i<selectors.length;i++)if(contents[i])selectors[i].base_content=contents[i];
     } else if (typeof host.readBaseBook === 'function') {
       const baseEntries = host.readBaseBook() || [];
       for (const sel of selectors) {
@@ -615,7 +676,9 @@ function createCopyWorldbookPlugin(host, options) {
         if (base && base.content) sel.base_content = String(base.content);
       }
     }
-    return PromptFilter.filterOutboundPrompt(payload, { selectors, characters, excluded });
+    const filtered=PromptFilter.filterOutboundPrompt(payload, { selectors, characters, excluded });
+    Recall.projectEntries(filtered.payload,ptr.book,targets);
+    return filtered;
   }
 
   function autoToggleForSegment(chatId, spec, state) {
@@ -1132,12 +1195,13 @@ function createCopyWorldbookPlugin(host, options) {
   }
 
   function attachArchiveSummaryPrompt(chatId, promptPayload) {
-    const block=independentMemoryPrompt(chatId);
-    if (!block) return promptPayload;
     const payload=promptPayload;
     if (!payload) return promptPayload;
     const messages=Array.isArray(payload)?payload:(payload.chat||payload.messages||[]);
-    if (Array.isArray(messages) && messages.some(m=>typeof m.content==='string' && m.content.includes('【独立角色记忆名单】'))) return payload;
+    const contains=text=>typeof text==='string'&&text.includes('【独立角色记忆名单】');
+    if (contains(payload.prompt)||contains(payload.text)||(Array.isArray(messages) && messages.some(m=>m?.role!=='user'&&contains(m?.content))))return payload;
+    const block=independentMemoryPrompt(chatId);
+    if (!block) return promptPayload;
     if (Array.isArray(payload.chat)) payload.chat.push({role:'system',content:block});
     else if(Array.isArray(payload.messages))payload.messages.push({role:'system',content:block});
     else if(Array.isArray(payload))payload.push({role:'system',content:block});
@@ -1147,14 +1211,16 @@ function createCopyWorldbookPlugin(host, options) {
     return payload;
   }
   function independentMemoryPrompt(chatId) {
-    reconcileMemory(chatId);
-    const targets=independentTargets(chatId);
+    if(host.isReady&&!host.isReady(chatId))return '';
+    const store=loadSidecar(host,chatId);
+    reconcileMemory(chatId,false,store);
+    const targets=independentTargets(chatId,store);
     if(!targets.length)return '';
-    const records=targets.map(rec=>{
+    const identity=host.identity?.(),chat=identity?.context?.chat||[];
+    const selected=Recall.select(targets,chat);
+    const records=targets.map((rec,index)=>{
       const active=rec.dynamic?.[rec.active_timeline||'main']||{};
-      const events=Array.isArray(active.non_canon_events)?active.non_canon_events:[].concat(active.non_canon_events||[]);
-      const remembered=[...new Set(events)];
-      return {character_id:rec.character_id,name:rec.canonical_name,好感:affinityScore(rec),好感上限:100,remembered,
+      return {character_id:rec.character_id,name:rec.canonical_name,好感:affinityScore(rec),好感上限:100,...selected[index],
         relationship:active.relationship||'',notes:active.notes||''};
     });
     const lines=[
@@ -1173,15 +1239,19 @@ function createCopyWorldbookPlugin(host, options) {
       '每位角色每条记忆以30字内为生成目标，超长时完整保留，通常一句，只写本轮持久变化，主体、条件和结果明确。客套、重复描述、计划未完成、没有新变化时记零条。不得为缩短而丢失否定、传闻和知情边界。不要复述对白或场景描写。',
       '已保存的早期事实继续有效；没有被明确改变的雇佣关系、身份、承诺与认识经过不可因切幕而消失。'
     ];
-    if(targets.some(rec=>!Object.keys(rec.memory_contributions||{}).length)) {
-      const chat=host.identity?.().context?.chat||[];
+    if(selected.some(row=>row.omitted))lines.push('remembered 仅列出与本轮相关的记忆，omitted 为其余条数。未列出不代表遗忘、否认或允许自行补写。');
+    const needOpening=targets.filter(rec=>!rec.memory_opening_checked && !Object.keys(rec.memory_contributions||{}).length);
+    if(needOpening.length) {
       const start=chat.findIndex(m=>m?.is_user===true);
       if(start>=0) {
-        const opening=chat.slice(start,start+2).map(m=>({
+        const opening=chat.slice(start,start+2).filter(m=>m&&!m.is_system).map(m=>({
           role:m.is_user?'user':'assistant',
-          text:String(m.mes||'').replace(/<wave_plan>[\s\S]*?<\/wave_plan>/g,'').replace(/<ark_turn>[\s\S]*?<\/ark_turn>/g,'').slice(0,3000)
+          text:Recall.visibleText(m.mes).slice(0,3000)
         }));
-        lines.push('首次建档补录依据：以下是本聊天最早的真实互动。只为名单角色提取已发生的持久事实，和本轮新增事实合并写入；不要把它重演一遍。',JSON.stringify(opening));
+        const ids=needOpening.map(rec=>rec.character_id);
+        offeredOpenings.set(identity?.key||chatId,{ids,initial:memorySourceHash(chat[start])});
+        if(offeredOpenings.size>32)offeredOpenings.delete(offeredOpenings.keys().next().value);
+        lines.push('首次建档补录依据：以下是本聊天最早的真实互动。仅为这些角色补录已发生的持久事实，和本轮新增事实合并写入，不重演开场。'+JSON.stringify(ids),JSON.stringify(opening));
       }
     }
     return lines.join('\n');
@@ -1196,18 +1266,32 @@ function createCopyWorldbookPlugin(host, options) {
     const messageId = opts.messageId;
     const swipeId = opts.swipeId;
     const branchId = opts.branchId;
+    const store = loadSidecar(host, chatId),dirtyIds=new Set();
+    let reconciled=false;
     if(source==='visible'&&rawText.trim()){
       const message=host.identity?.().context?.chat?.[Number(messageId)];
       if(message&&message.is_user!==true&&message.is_system!==true){
         message.extra||={};message.extra.ark_memory_reply_complete=memorySourceHash(message);
-        reconcileMemory(chatId);
+        reconciled=reconcileMemory(chatId,false,store,dirtyIds).changed>0;
       }
     }
-    const store = loadSidecar(host, chatId);
     const idemKey = Sidecar.actionKey(chatId, messageId, branchId, swipeId);
 
-    const targets=independentTargets(chatId);
-    if(!targets.length)return {ok:true,skipped:true,reason:'no_independent_characters'};
+    const targets=independentTargets(chatId,store);
+    if(!targets.length){
+      if(reconciled)writeMemoryChanges(chatId,store,dirtyIds);
+      return {ok:true,skipped:true,reason:'no_independent_characters'};
+    }
+    const identity=host.identity?.(),scope=identity?.key||chatId;
+    const offered=offeredOpenings.get(scope);
+    if(offered && source==='visible' && identity?.chat===chatId && rawText.trim()) {
+      const messages=identity.context?.chat||[],reply=messages[Number(messageId)];
+      const initial=messages.find(m=>m?.is_user===true);
+      if(reply&&!reply.is_user&&!reply.is_system&&reply.mes===rawText&&initial&&memorySourceHash(initial)===offered.initial) {
+        for(const id of offered.ids)if(store.characters[id])store.characters[id].memory_opening_checked=true;
+        offeredOpenings.delete(scope);
+      }
+    }
     let parsed = (SummaryIngest && typeof SummaryIngest.parseArchiveSummary === 'function')
       ? SummaryIngest.parseArchiveSummary(rawText,{allowedCharacterIds:targets.map(t=>t.character_id)})
       : { ok: false, reason: 'no_parser' };
@@ -1228,7 +1312,7 @@ function createCopyWorldbookPlugin(host, options) {
 
     if (!parsed || !parsed.ok) {
       Sidecar.markSyncGap(store, '__global__', { reason: (parsed && parsed.reason) || 'missing_summary', messageId, branchId });
-      persistSidecar(host, chatId, store);
+      writeMemoryChanges(chatId,store,dirtyIds);
       return { ok: false, reason: (parsed && parsed.reason) || 'missing_summary', syncGap: true };
     }
 
@@ -1285,11 +1369,12 @@ function createCopyWorldbookPlugin(host, options) {
               typeof change.evidence==='string'&&change.evidence.length>=4&&visible.includes(change.evidence))profileChanges.push({from:change.from,to:change.to,evidence:change.evidence});
           }
         }catch(_){}
+        const replacesLive=ch.memory_contributions[key]?.active===true;
         ch.memory_contributions[key]={message_id:messageId,branch_id:branchId,swipe_id:swipeId,sections:patch,profile_changes:profileChanges,active:source!=='visible',pending_refinement:false,
           deferred_memory:source==='visible',pending_commit:source==='visible',
           ...(sourceMessage?{source_id:sourceId,source_hash:memorySourceHash(sourceMessage)}:{})};
         // Existing groups remain valid for unchanged sources.
-        rebuildMemory(store,id);
+        if(source!=='visible'||replacesLive){rebuildMemory(store,id);dirtyIds.add(id);}
         changed++;
       }
 
@@ -1317,9 +1402,8 @@ function createCopyWorldbookPlugin(host, options) {
     });
     Sidecar.clearSyncGap(store, '__global__');
 
-    persistSidecar(host, chatId, store);
     try {
-      const written = recompileAndWrite(chatId, store);
+      const written = writeMemoryChanges(chatId,store,dirtyIds);
       if (!written.ok) return { ok:false, reason:written.reason || 'memory_write_failed', changed, appended, rejected };
     } catch (e) { return { ok:false, reason:'memory_write_failed', error:e.message }; }
     return { ok: true, changed, appended, rejected, overLimit, shortened, idempotency_key: idemKey };
@@ -1360,7 +1444,7 @@ function createCopyWorldbookPlugin(host, options) {
     onChatChanged, enableCloneMode, disableCloneMode, shouldNoopBaseFlush, getStatus,
     upsertCharacterForm, switchForm, setDynamicLayer, snapshot, rollback, applyStoryCharacters,
     createIndependentMemory, independentTargets, independentMemoryPrompt,
-    memoryDetails, affinityScore, editIndependent, reconcileMemory, compressIndependent,
+    memoryDetails, memorySummary, memoryStamp, portraitForms:Recall.portraitForms, affinityScore, editIndependent, reconcileMemory, compressIndependent,
     copyFormFromBase, filterOutboundPrompt, autoToggleForSegment,
     archiveProtection: ArchiveProtection,
     summarizeIntoProfile, mergeTimelines, revisePlotDirection, rollbackPlotRevisions,

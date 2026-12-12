@@ -116,6 +116,36 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
 })({books:()=>getCharWorldbookNames('current'),characterName:()=>typeof getCurrentCharacterName==='function'?getCurrentCharacterName():'',readBook:name=>getWorldbook(name)},"明日方舟剧情模块·附加世界书_三级目录_v5_0 (1.9.4 纯净版)");{const s=document.createElement('style');s.id='ark-console-fullscreen-css';s.textContent="\n#ark-ui-root.ark-console-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-height:0;transform:none!important;z-index:9999!important;overflow:hidden!important;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto;gap:0;background:var(--color-surface,#17232b);color:var(--color-on-surface,#e8f0f4)}\n#ark-ui-root.ark-console-fullscreen>.ark-console-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));min-height:48px;border-bottom:1px solid var(--color-outline-variant,#526873);box-sizing:border-box}\n#ark-ui-root.ark-console-fullscreen .ark-console-heading{margin:0;font:600 16px/1.4 var(--font-body,system-ui);min-width:0;overflow-wrap:anywhere}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}\n#ark-ui-root.ark-console-fullscreen>.ark-console-main>div{flex:1 1 0%;min-height:0;min-width:0;width:100%;max-height:none}\n#ark-ui-root.ark-console-fullscreen>.ark-console-footer{min-height:0;border-top:1px solid var(--color-outline-variant,#526873);padding-bottom:env(safe-area-inset-bottom);background:var(--color-surface,#17232b)}\n#ark-ui-root.ark-console-fullscreen .ark-console-subnav{position:static;display:flex;justify-content:center;padding:4px 8px}\n#ark-ui-root.ark-console-fullscreen .ark-console-footer>nav{position:static!important;width:100%;max-width:none}\n#ark-ui-root .ark-play-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 8px}\n#ark-ui-root .ark-play-nav button,#ark-ui-root .ark-save-page button,#ark-ui-root .ark-home-link{min-height:44px;font:inherit;font-weight:600;color:inherit;padding:5px 12px;border-radius:6px;cursor:pointer;touch-action:manipulation;pointer-events:auto}\n#ark-ui-root .ark-play-nav button[aria-pressed=true]{background:var(--color-surface-container-high,#324751);border-bottom:3px solid var(--color-primary,#6ad5df)}\n#ark-ui-root .ark-save-page{overflow:auto;padding:16px;min-height:0}\n#ark-ui-root .ark-save-page details{padding:12px 4px;border-bottom:1px solid var(--color-outline-variant,#526873)}\n#ark-ui-root .ark-save-page summary{cursor:pointer;padding:6px 0}\n#ark-ui-root .ark-save-page details p{white-space:pre-wrap;overflow-wrap:anywhere}\n#ark-ui-root .ark-save-page textarea,#ark-ui-root .ark-save-page input{box-sizing:border-box;width:100%;font:inherit;color:inherit;background:var(--color-surface-container,#20343f);border:1px solid var(--color-outline-variant,#697d87);padding:10px;border-radius:6px}\n#ark-ui-root .ark-save-bar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;background:var(--color-surface,#17232b)}\n#ark-ui-root .ark-save-status{margin:0;flex:1 1 160px}\n#ark-ui-root .ark-mini-button{min-height:36px;padding:4px 10px}\n#ark-ui-root .ark-lock{display:flex;gap:8px;align-items:center;margin:8px 0}\n#ark-ui-root .ark-lock input{width:auto;min-height:0;padding:0}\n#ark-ui-root .ark-memory-row{margin:12px 0;padding-top:8px;border-top:1px solid var(--color-outline-variant,#526873)}\n#ark-ui-root .ark-range{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}\n#ark-ui-root .ark-range input{width:4.5em;min-height:40px}\n#ark-ui-root .ark-save-heading{display:flex;align-items:center;justify-content:space-between}\n#ark-ui-root.ark-console-fullscreen .ark-console-close{position:static!important;flex:0 0 auto;padding:7px 14px!important;min-height:40px;border:1px solid var(--color-outline-variant,#697d87)!important;background:var(--color-surface-container,#20343f)!important;color:inherit!important;cursor:pointer}\n#ark-ui-root.ark-console-fullscreen button:focus-visible{outline:2px solid #62cdd2;outline-offset:-2px}\n#ark-ui-root.ark-console-fullscreen{max-width:100%!important;margin:0!important;resize:none!important;touch-action:pan-x pan-y!important;overscroll-behavior:none!important}\n#ark-ui-root.ark-console-fullscreen .ark-console-main{overflow:hidden!important;touch-action:pan-y}\n#ark-ui-root.ark-console-fullscreen .ark-console-content *{resize:none}\n#ark-ui-root.ark-console-fullscreen .ark-story-tab{max-width:100%;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y}\n";document.head.appendChild(s);}const __ARK_CONSOLE_RENDER__=(function createConsoleRenderer(v, ui, panes) {
   const h = v.createElementVNode, component = v.createVNode;
   const doc=window.parent?.document||document,scope=doc.defaultView||globalThis;
+  // This renderer is also backported into existing cards, whose original console CSS stays intact.
+  const supplemental=doc.getElementById('ark-console-memory-css')||doc.createElement('style');
+  supplemental.id='ark-console-memory-css';
+  supplemental.textContent=`
+#ark-ui-root .ark-play-nav{grid-template-columns:1fr 1fr 1.6fr 1fr 1fr;gap:4px;padding:4px 6px}
+#ark-ui-root .ark-play-nav button{padding:5px 2px;white-space:normal;overflow-wrap:anywhere}
+#ark-ui-root .ark-save-page{width:100%;min-width:0;flex:1 1 auto;box-sizing:border-box;overscroll-behavior:contain;overflow-wrap:anywhere;padding:clamp(8px,2vw,16px)}
+#ark-ui-root .ark-save-page :is(button,summary){touch-action:manipulation}
+#ark-ui-root .ark-save-heading,#ark-ui-root .ark-memory-toolbar,#ark-ui-root .ark-source-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-start}
+#ark-ui-root .ark-save-heading h3,#ark-ui-root .ark-source-line span{margin:0;flex:1 1 140px}
+#ark-ui-root .ark-memory-toolbar input{flex:1 1 175px;width:0}
+#ark-ui-root .ark-memory-toolbar select,#ark-ui-root .ark-preferences select{font:inherit;min-height:44px;color:inherit;background:var(--color-surface-container,#20343f);border:1px solid var(--color-outline-variant,#697d87);padding:5px 8px;border-radius:6px}
+#ark-ui-root .ark-memory-toolbar button[aria-pressed=true],#ark-ui-root .ark-source-line button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--color-primary,#6ad5df)}
+#ark-ui-root .ark-memory-row textarea{display:block;margin:6px 0;min-height:5em}
+#ark-ui-root .ark-memory-row blockquote{margin:8px 0;padding:8px 10px;white-space:pre-wrap;border-left:3px solid var(--color-primary,#6ad5df);max-height:35dvh;overflow:auto}
+#ark-ui-root .ark-save-page summary{min-height:44px;box-sizing:border-box}
+#ark-ui-root .ark-save-page textarea,#ark-ui-root .ark-save-page input{scroll-margin-block:90px}
+#ark-ui-root .ark-preferences button{margin:4px 8px 4px 0}
+#ark-ui-root .ark-save-page button:disabled{opacity:.65}
+#ark-ui-root .ark-console-content:has(.ark-cb){touch-action:pan-x pan-y}
+@media(max-width:460px){#ark-ui-root .ark-play-nav{gap:2px;padding-inline:3px}
+#ark-ui-root.ark-console-fullscreen>.ark-console-toolbar{padding:4px 8px;gap:4px}
+#ark-ui-root.ark-console-fullscreen>.ark-console-toolbar .ark-console-heading{padding:4px 6px}
+#ark-ui-root .ark-save-page details{padding-inline:0}
+#ark-ui-root .ark-save-bar{padding:4px 0}
+#ark-ui-root .ark-save-page button{padding:5px 8px}}
+`;
+  if(!supplemental.parentNode)(doc.head||doc.documentElement).appendChild(supplemental);
+  const memoryPageSize=v.ref(24),preferenceNotice=v.ref('');
+  try{const n=Number(scope.localStorage.getItem('ark-console-memory-size'));if([12,24,48,96].includes(n))memoryPageSize.value=n;}catch(_){}
   const previous=scope.__ARK_CONSOLE_CONTROL__;
   if(previous&&typeof previous.dispose==='function')previous.dispose();
   let buttonGesture=null;
@@ -213,7 +243,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
   v.onUnmounted(unlock);
   const archivePage = {
     setup() {
-      const bookName=v.ref(''), reloadNotice=v.ref(''), loadingBook=v.ref(false);
+      const bookName=v.ref(''), reloadNotice=v.ref(''), loadingBook=v.ref(false), actorQuery=v.ref('');
       async function reloadMain() {
         if(loadingBook.value)return;
         const key=manager()?.currentSave()?.key;
@@ -234,14 +264,15 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
       function manager(){return (globalThis.__ARK_COPY_WORLDBOOK__||scope.__ARK_COPY_WORLDBOOK__)?.manager;}
       function blocksOf(draft){
         const rows=draft?.rows||[], groups=draft?.compression?.groups||[], owner=new Map(), out=[], seen=new Set();
+        const indices=new Map(rows.map((row,i)=>[row.key,i]));
         for(const group of groups) for(const key of group.sources||[]) if(!owner.has(key)) owner.set(key,group);
         rows.forEach((row,index)=>{
           if(seen.has(row.key)) return;
           const group=owner.get(row.key), keys=group?.sources||[];
-          const positions=keys.map(key=>rows.findIndex(item=>item.key===key));
+          const positions=keys.map(key=>indices.get(key)??-1);
           const contiguous=keys.length>1&&positions.every((n,i)=>n>=0&&(i===0||n===positions[i-1]+1))&&positions[0]===index;
-          if(contiguous){keys.forEach(key=>seen.add(key));out.push({kind:'merged',text:group.text,keys});return;}
-          seen.add(row.key);out.push({kind:'row',row});
+          if(contiguous){keys.forEach(key=>seen.add(key));out.push({kind:'merged',text:group.text,keys,group,sources:positions.map(i=>rows[i])});return;}
+          seen.add(row.key);out.push({kind:'row',row,sources:[row]});
         });
         return out;
       }
@@ -252,8 +283,15 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
         return blocks.slice(start-1,end).flatMap(block=>block.kind==='merged'?block.keys:[block.row.key]);
       }
       function applyDraft(id,details){
-        const memoryRows=(details.rows||[]).map(row=>({key:row.key,manual:!!row.manual,message_id:row.message_id,source_hash:row.source_hash,text:row.sections?.['经历']||''}));
-        drafts[id]={stamp:details.stamp,baseForm:details.base_form,affinity:details.affinity??0,content:details.content||'',rows:memoryRows,compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false};
+        const old=drafts[id];
+        const memoryRows=(details.rows||[]).map(row=>({
+          key:row.key,manual:!!row.manual,message_id:row.message_id,source_hash:row.source_hash,source_id:row.source_id,
+          text:row.sections?.['经历']||'',category:row.category||'经历',duplicate:!!row.duplicate,
+          pinned:!!row.pinned,savedPin:!!row.pinned
+        }));
+        drafts[id]={stamp:details.stamp,baseForm:details.base_form,affinity:details.affinity??0,content:details.content||'',rows:memoryRows,
+          compression:details.compression||null,locked:!!details.profile_locked,add:'',from:1,to:1,notice:'',busy:false,canUndo:details.can_undo,
+          query:old?.query||'',category:old?.category||'',limit:old?.limit||memoryPageSize.value,canPin:details.rows?.some(r=>'pinned' in r)};
         drafts[id].to=Math.max(1,blocksOf(drafts[id]).length);
         const row=rows.value.find(row=>row.id===id);if(row)row.affinity=details.affinity??0;
       }
@@ -265,10 +303,74 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
         poke();
       }
       function collect(box,draft){
-        return {kind:'save',affinity:box.querySelector('[data-role=affinity]')?.value,content:box.querySelector('[data-role=profile]')?.value??'',
-          rows:[...box.querySelectorAll('textarea[data-key]')].map(el=>({key:el.getAttribute('data-key'),text:el.value})),
-          merges:[...box.querySelectorAll('textarea[data-sources]')].map(el=>({sources:JSON.parse(el.getAttribute('data-sources')),text:el.value})),
-          add:box.querySelector('[data-role=add]')?.value||'',locked:!box.querySelector('[data-role=lock]')?.checked};
+        // Filters and the render limit may hide edited rows. The draft is the authoritative form.
+        const blocks=blocksOf(draft);
+        return {kind:'save',affinity:box.querySelector('[data-role=affinity]')?.value??draft.affinity,content:draft.content,
+          rows:blocks.filter(b=>b.kind==='row').map(b=>({key:b.row.key,text:b.row.text})),
+          merges:blocks.filter(b=>b.kind==='merged').map(b=>({sources:b.keys,text:b.group.text})),
+          pins:draft.rows.filter(row=>row.pinned!==row.savedPin).map(row=>({key:row.key,pinned:row.pinned})),
+          add:draft.add||'',locked:draft.locked};
+      }
+      function sourceName(row){
+        return row.manual?'手工补记':row.message_id==null?'旧记录':'来源楼层 '+row.message_id;
+      }
+      function previewSource(row) {
+        if(row.manual)return '手工补记，无对应楼层。';
+        if(row.message_id==null||!Number.isInteger(Number(row.message_id)))return '这条旧记忆没有记录来源楼层。';
+        const plugin=globalThis.__ARK_COPY_WORLDBOOK__||scope.__ARK_COPY_WORLDBOOK__;
+        if(plugin?.host?.identity()?.key!==saveKey)return '聊天已切换，请刷新。';
+        const context=scope.SillyTavern?.getContext?.();
+        const msg=context?.chat?.[Number(row.message_id)];
+        if(row.source_id&&msg?.extra?.ark_memory_message_id!==row.source_id)return '来源楼层已变化，请刷新条目。';
+        const element=doc.querySelector('#chat .mes[mesid="'+Number(row.message_id)+'"] .mes_text');
+        const visible=element?.innerText?.trim();
+        return visible||'该楼层还未显示，请在聊天中展开较早的消息。';
+      }
+      function renderMemories(draft,blocks) {
+        const q=draft.query.trim().toLowerCase(),selected=draft.category;
+        const found=blocks.filter(b=>{
+          if(selected&&!(selected==='已合并'?b.kind==='merged':b.sources.some(row=>
+            selected==='置顶'?row.pinned:selected==='疑似重复'?row.duplicate:selected==='手工补记'?row.manual:row.category===selected)))return false;
+          return !q||String(b.text||'').toLowerCase().includes(q)||b.sources.some(row=>
+            [row.text,sourceName(row),row.category].join(' ').toLowerCase().includes(q));
+        });
+        const update=(field,value)=>{draft[field]=value;draft.limit=memoryPageSize.value;poke();};
+        const choices=['置顶','承诺','关系','知情范围','当前状态','经历','手工补记','已合并','疑似重复'];
+        const list=[h('div',{class:'ark-memory-toolbar'},[
+          h('input',{type:'search','aria-label':'搜索记忆或来源楼层',placeholder:'搜索记忆或来源楼层',value:draft.query,
+            onCompositionstart:e=>{draft.composing=true;},onCompositionend:e=>{draft.composing=false;update('query',e.target.value);},
+            onInput:e=>{if(!draft.composing&&!e.isComposing)update('query',e.target.value);}}),
+          h('select',{'aria-label':'筛选记忆',value:selected,onChange:e=>update('category',e.target.value)},[
+            h('option',{value:''},'全部记忆'),...choices.map(label=>h('option',{value:label},label))]),
+          h('span',{role:'status'},found.length+' / '+blocks.length+' 条'),
+          (selected||q)?h('button',{type:'button',onClick:()=>{draft.category='';update('query','');}},'清空筛选'):null
+        ])];
+        if(!found.length)list.push(h('p',null,'没有匹配的记忆。'));
+        for(const block of found.slice(0,draft.limit)){
+          const merged=block.kind==='merged',key=merged?block.keys.join('|'):block.row.key;
+          const pinned=block.sources.every(row=>row.pinned);
+          const label=merged?'已合并 · '+block.keys.length+' 条':sourceName(block.row)+' · '+block.row.category+
+            (block.row.duplicate?' · 疑似重复':'')+(!block.row.manual&&!block.row.source_hash?' · 旧记录，来源待核对':'');
+          list.push(h('div',{class:'ark-memory-row',key},[
+            h('div',{class:'ark-source-line'},[
+              h('span',null,block.n+'. '+label),
+              draft.canPin?h('button',{type:'button','aria-pressed':String(pinned),disabled:draft.busy,onClick:()=>{
+                for(const row of block.sources)row.pinned=!pinned;
+                draft.notice='置顶变更尚未保存，点击「保存全部」生效。';poke();
+              }},pinned?'取消置顶':'置顶'):null,
+              (merged||(!block.row.manual&&block.row.message_id!=null))?h('button',{type:'button','aria-expanded':String(draft.sourceKey===key),onClick:()=>{
+                draft.sourceKey=draft.sourceKey===key?null:key;poke();
+              }},draft.sourceKey===key?'收起来源':'查看来源'):null
+            ]),
+            draft.sourceKey===key?h('blockquote',null,merged?block.sources.map(row=>sourceName(row)+' · '+row.text).join('\n'):previewSource(block.row)):null,
+            merged?h('textarea',{rows:3,'aria-label':'第'+block.n+'条合并记忆','data-sources':JSON.stringify(block.keys),value:block.text,onInput:e=>{block.group.text=e.target.value;}})
+              :h('textarea',{rows:3,'aria-label':'第'+block.n+'条记忆','data-key':block.row.key,value:block.row.text,onInput:e=>{block.row.text=e.target.value;}}),
+            merged?null:h('button',{type:'button',class:'ark-mini-button','data-delete':block.row.key,disabled:draft.busy,onClick:deleteRow},'删除')
+          ]));
+        }
+        if(found.length>draft.limit)list.push(h('button',{type:'button',onClick:()=>{draft.limit+=memoryPageSize.value;poke();}},
+          '加载更多记忆（还剩 '+(found.length-draft.limit)+' 条）'));
+        return list;
       }
       async function runEdit(id,task){
         const draft=drafts[id]; if(!draft||draft.busy){if(draft){draft.notice='正在处理，请稍候';poke();}return;}
@@ -289,7 +391,7 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
       function deleteRow(event){
         const box=event.currentTarget.closest('details'), id=box?.getAttribute('data-id'), key=event.currentTarget.getAttribute('data-delete');
         const draft=drafts[id]; if(!draft) return;
-        const change=collect(box,draft); change.deleted=[key]; change.rows=change.rows.filter(row=>row.key!==key);
+        const change=collect(box,draft); change.deleted=[key]; change.rows=change.rows.filter(row=>row.key!==key);change.pins=change.pins.filter(row=>row.key!==key);
         draft.notice='正在删除…';
         return runEdit(id,async()=>{
           const next=await manager().editMemory(id,change,draft.stamp);
@@ -329,18 +431,22 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
           const host = plugin?.host;
           if (!host) throw Error('专属条目扩展尚未就绪');
           const identity = host.identity();
-          if(saveKey!==identity.key){saveKey=identity.key;bookName.value='';reloadNotice.value='';expanded.clear();for(const key of Object.keys(drafts))delete drafts[key];}
+          if(saveKey!==identity.key){saveKey=identity.key;actorQuery.value='';bookName.value='';reloadNotice.value='';expanded.clear();for(const key of Object.keys(drafts))delete drafts[key];}
           if (!identity.chat) throw Error('请先打开聊天');
           const pointer = await host.prepare(identity.chat);
           if (ticket !== request || host.identity().key !== identity.key) return;
           bookName.value=pointer.book||'';
-          const records = pointer.book ? plugin.loadSidecar(identity.chat).characters || {} : {};
-          const entries = pointer.book ? host.readBook(pointer.book) || [] : [];
+          const records = pointer.book ? (host.readRoster?.(identity.chat)||plugin.loadSidecar(identity.chat)).characters || {} : {};
+          const entries = pointer.book ? host.readBookIndex?.(pointer.book)||host.readBook(pointer.book)||[] : [];
+          const byId=new Map(),byUid=new Map();
+          for(const entry of entries){
+            if(entry.character_id&&!entry.memory_shadow&&!byId.has(entry.character_id))byId.set(entry.character_id,entry);
+            if(entry.uid!=null)byUid.set(String(entry.uid),entry);
+          }
           rows.value = Object.entries(records).filter(([,rec]) =>
             rec.memory_enabled || plugin.archiveProtection.hasIndependentEntry(rec)).map(([id,rec]) => {
-            const entry = entries.find(e => e.character_id === id && !e.memory_shadow) ||
-              entries.find(e => rec.clone_uid != null && String(e.uid) === String(rec.clone_uid));
-            return { id, name: rec.canonical_name || id, affinity:plugin.affinityScore?.(rec)??0, text: entry?.content || '当前副本中尚无正文。',
+            const entry = byId.get(id)||(rec.clone_uid!=null&&byUid.get(String(rec.clone_uid)));
+            return { id, name: rec.canonical_name || id, affinity:plugin.affinityScore?.(rec)??0,
               enabled: !!entry && entry.enabled !== false && !entry.disable };
           });
           message.value = rows.value.length ? '' : '本存档还没有专属角色。可在「角色」中建立独立记忆。';
@@ -356,20 +462,34 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
       v.onUnmounted(() => { request++; unsubscribe?.(); });
       return () => {
         view.value;
+        if(ui.tab.value==='world')return h('section',{class:'ark-save-page'},[
+          h('h3',null,'本存档的世界书'),
+          h('p',null,bookName.value||message.value||'尚未绑定世界书'),
+          h('p',null,'专属条目 '+rows.value.length+' 个，已启用 '+rows.value.filter(r=>r.enabled).length+' 个。'),
+          h('p',null,'重新载入会把主世界书的新资料带到当前聊天，保留独立角色资料与记忆。'),
+          h('div',{class:'ark-memory-toolbar'},[
+            h('button',{type:'button',onClick:refreshEntries},'刷新'),
+            h('button',{type:'button',disabled:loadingBook.value||!bookName.value,onClick:reloadMain},'重新载入主世界书')
+          ]),reloadNotice.value?h('p',{role:'status'},reloadNotice.value):null
+        ]);
+        const matches=rows.value.filter(row=>row.name.toLowerCase().includes(actorQuery.value.trim().toLowerCase()));
         return h('section', {class:'ark-save-page'}, [
         h('div', {class:'ark-save-heading'}, [h('h3',null,'本存档的专属条目'), h('button',{type:'button',onClick:refreshEntries},'刷新'), h('button',{type:'button',disabled:loadingBook.value,onClick:reloadMain},'重新载入主世界书')]),
         bookName.value?h('p',null,'本档世界书：'+bookName.value):null,
         reloadNotice.value?h('p',{role:'status'},reloadNotice.value):null,
         message.value ? h('p',{role:'status'},message.value) : null,
-        ...rows.value.map(r => {
+        rows.value.length?h('input',{type:'search','aria-label':'搜索专属角色',placeholder:'搜索专属角色',value:actorQuery.value,
+          onCompositionend:e=>{actorQuery.value=e.target.value;},onInput:e=>{if(!e.isComposing)actorQuery.value=e.target.value;}}):null,
+        rows.value.length&&!matches.length?h('p',{role:'status'},'没有匹配的专属角色。'):null,
+        ...matches.map(r => {
           const draft=expanded.has(r.id)?drafts[r.id]:null;
           const blocks=draft?blocksOf(draft).map((block,index)=>({...block,n:index+1})):[];
           return h('details',{'data-id':r.id,key:r.id,open:expanded.has(r.id),onToggle:e=>{if(e.target!==e.currentTarget)return;if(e.target.open){expanded.add(r.id);if(!drafts[r.id])loadDraft(r.id);}else expanded.delete(r.id);}},[
             h('summary',null,r.name + (r.enabled ? '' : '（未启用）') + ' · 对玩家好感 '+r.affinity+'/100'),
             draft?h('div',{class:'ark-entry-editor'},[
               h('div',{class:'ark-save-bar'},[
-                h('button',{type:'button',class:'ark-save-all',onClick:saveAll},'保存全部'),
-                h('button',{type:'button',class:'ark-mini-button',onClick:undoEdit},'撤销'),
+                h('button',{type:'button',class:'ark-save-all',disabled:draft.busy||!draft.stamp,onClick:saveAll},'保存全部'),
+                h('button',{type:'button',class:'ark-mini-button',disabled:draft.busy||draft.canUndo===false||!draft.stamp,onClick:undoEdit},'撤销'),
                 draft.notice?h('p',{role:'status',class:'ark-save-status'},draft.notice):null
               ]),
               h('label',{for:'ark-affinity-'+r.id},'对玩家好感度（0–100）'),
@@ -381,18 +501,9 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
               h('label',{class:'ark-lock'},[h('input',{type:'checkbox','data-role':'lock',checked:!draft.locked,onChange:e=>{draft.locked=!e.target.checked;}}),'允许剧情改写资料']),
               h('h3',null,'逐条记忆'),
               blocks.length?null:h('p',null,'还没有逐条记忆。'),
-              ...blocks.map(block=>block.kind==='merged'
-                ? h('div',{class:'ark-memory-row',key:block.keys.join('|')},[
-                    h('p',null,block.n+'. 已合并'),
-                    h('textarea',{rows:3,'data-sources':JSON.stringify(block.keys),value:block.text,onInput:e=>{const group=(draft.compression?.groups||[]).find(item=>JSON.stringify(item.sources)===JSON.stringify(block.keys));if(group)group.text=e.target.value;}})
-                  ])
-                : h('div',{class:'ark-memory-row',key:block.row.key},[
-                    h('p',null,block.n+'. '+(block.row.manual?'手工补记':'来源楼层 '+(block.row.message_id??'?')+(block.row.source_hash?'':' · 旧记录，来源正文待核对'))),
-                    h('textarea',{rows:3,'data-key':block.row.key,value:block.row.text,onInput:e=>{block.row.text=e.target.value;}}),
-                    h('button',{type:'button',class:'ark-mini-button','data-delete':block.row.key,onClick:deleteRow},'删除')
-                  ])),
+              ...(blocks.length?renderMemories(draft,blocks):[]),
               h('label',null,['补记一条',h('textarea',{rows:2,'data-role':'add',value:draft.add||'',onInput:e=>{draft.add=e.target.value;}})]),
-              blocks.length?h('div',{class:'ark-range'},[
+              blocks.length&&(draft.query?.trim()||draft.category)?h('p',null,'清空筛选后，可按原编号合并记忆。'):blocks.length?h('div',{class:'ark-range'},[
                 '从第',h('input',{type:'number','data-role':'from',min:'1',max:String(blocks.length),value:draft.from,onInput:e=>{draft.from=e.target.value;}}),
                 '条到第',h('input',{type:'number','data-role':'to',min:'1',max:String(blocks.length),value:draft.to,onInput:e=>{draft.to=e.target.value;}}),
                 '条',h('button',{type:'button',class:'ark-mini-button',onClick:compressSelection},'合并压缩')
@@ -407,12 +518,28 @@ const __ARK_RUNTIME_BASE__=(function resolveRuntimeBase(scope) {
   return function renderConsole() {
     const tab = ({ dashboard: 'misc', settings: 'archive', worldbook: 'characters' })[ui.tab.value] || ui.tab.value;
     let content;
-    if (tab === 'archive') content = component(archivePage);
+    if (tab === 'archive'||tab==='world') content = component(archivePage);
+    else if (tab==='preferences') {
+      const stage=scope.__ARK_INDEPENDENT_STAGE__||globalThis.__ARK_INDEPENDENT_STAGE__;
+      content=h('section',{class:'ark-save-page ark-preferences'},[
+        h('h3',null,'显示设置'),
+        h('label',null,['每次展开记忆条数 ',h('select',{value:memoryPageSize.value,onChange:e=>{
+          memoryPageSize.value=Number(e.target.value);
+          try{scope.localStorage.setItem('ark-console-memory-size',String(memoryPageSize.value));preferenceNotice.value='已保存在此设备上。';}
+          catch(_){preferenceNotice.value='此设备不支持保存显示偏好，本次打开期间有效。';}
+        }},[12,24,48,96].map(n=>h('option',{value:n},String(n))))]),
+        h('p',null,'只影响显示，不会删除记忆或改变发送给模型的内容。'),
+        stage?.open?h('h3',null,'独立演出'):null,
+        ...(stage?.open?[['player','打开剧情播放器'],['starter','开局生成器'],['music','背景与声音']].map(([mode,label])=>
+          h('button',{type:'button',onClick:async()=>{try{await stage.open(mode);}catch(e){preferenceNotice.value=e.message;}}},label)):[]),
+        preferenceNotice.value?h('p',{role:'status'},preferenceNotice.value):null
+      ]);
+    }
     else if (tab === 'characters') content = component(panes.Lore, { onClosePanel: ui.closePanel });
     else if (tab === 'home') content = component(panes.Dashboard, { onNavigate: id => { ui.tab.value = id; } });
     else content = component(panes.Tools);
     const footer = [h('nav', {class:'ark-play-nav','aria-label':'控制台页面'},
-      [['misc','剧情'],['characters','角色'],['archive','存档条目']].map(([id,label]) =>
+      [['misc','剧情'],['characters','角色'],['archive','存档条目'],['world','世界'],['preferences','设置']].map(([id,label]) =>
         h('button',{type:'button','aria-pressed':String(tab===id),onClick:()=>{ui.tab.value=id;}},label)))];
     const root = h('div', {
       id: 'ark-ui-root', class: 'ark-console-fullscreen ark-global-statusbar-mount-point ' + (ui.theme.value?.theme === 'light' ? 'light-theme' : 'dark-theme'),
@@ -3236,14 +3363,20 @@ function buildIndexes(raw) {
   const memoryById = {};
   if (memoryManifest) for (const m of memoryManifest.memories || []) { memoryByStory[m.story_id] = m; memoryById[m.memory_id] = m; }
   const controlTransitions = (actorAnchors && actorAnchors.control_transitions) || [];
-  const playerSummaryByScene = new Map();
-  for (const route of raw.player_summaries?.routes || []) {
-    for (const entry of route.entries) {
-      playerSummaryByScene.set(JSON.stringify([route.route_id, entry.scene_id, entry.node_id]), entry);
-    }
-  }
+  // The summary catalogue is never needed for a free exploration chat.
+  // Keep the public Map API and build it only on the first actual lookup.
+  let playerSummaryByScene;
+  const summaryRows = raw.player_summaries?.routes || [];
   return {
-    playerSummaryByScene,
+    get playerSummaryByScene() {
+      if (!playerSummaryByScene) {
+        playerSummaryByScene = new Map();
+        for (const route of summaryRows) for (const entry of route.entries) {
+          playerSummaryByScene.set(JSON.stringify([route.route_id,entry.scene_id,entry.node_id]),entry);
+        }
+      }
+      return playerSummaryByScene;
+    },
     actorById, nameIndex, portraitsByActor, portraits, routeById, routes, sceneById, scenes,
     storyById, stories, events, eventById, segmentById, segments,
     overrides: raw.overrides || null, sources: (raw.sources && raw.sources.sources) || [],
@@ -4194,17 +4327,38 @@ function repairDialogueParagraphs(text) {
 }
 
 
-// Bound only the visible status paragraph; never touch narrative, drafts or machine data.
+// Only shorten the visible status. Give time and next action their own
+// space before shortening the event. Never rewrite a memory or dialogue.
+function compactStatus(raw) {
+  const size = text => Array.from(text).length;
+  const clip = (text, budget) => size(text) <= budget ? text : Array.from(text).slice(0, Math.max(0,budget-1)).join('') + '…';
+  const prefix = '当前情况：';
+  const body = raw.replace(/\*\*/g,'').trim();
+  if (size(prefix + body) <= 100) return prefix + body;
+  const parts = body.split(/[｜|]/).map(p => p.trim()).filter(Boolean);
+  const last = re => parts.slice().reverse().find(p => re.test(p)) || '';
+  const time = last(/^(?:已知|当前|场景)?(?:日期|时间)[：:]/);
+  const next = last(/^下一步(?:剧情|行动|计划)?[：:]/);
+  const event = last(/^(?:(?:当前|本轮)?(?:事件|剧情|状态|进展))[：:]/) ||
+    parts.filter(p=>p!==time && p!==next).join('｜');
+  const fields = [time, event, next].filter(Boolean);
+  if (!fields.length) return clip(prefix + body,100);
+  let budget = 100 - size(prefix) - fields.length + 1;
+  const sizes = fields.map(size);
+  const order = fields.map((_,i)=>i).sort((a,b)=>sizes[a]-sizes[b]);
+  order.forEach((i,done)=>{
+    const take = Math.min(sizes[i],Math.floor(budget/(fields.length-done)));
+    fields[i] = clip(fields[i],take); budget -= take;
+  });
+  return prefix + fields.join('｜');
+}
 function limitCurrentStatus(text) {
-  if(typeof text!=='string')return text;
-  return text.split(/(<wave_plan>[\s\S]*?<\/wave_plan>|<ark_draft>[\s\S]*?<\/ark_draft>|<ark_turn>[\s\S]*?<\/ark_turn>|<!--[\s\S]*?-->)/g)
-    .map((part,i)=>i%2?part:part.replace(/(^|\n)[ \t>]*(?:\*\*)?\u5f53\u524d\u60c5\u51b5(?:\*\*)?[\uff1a:\uff5c|]([^\r\n]*)/g,(all,start,body)=>{
-      // Affinity and per-character memory have their own bounds and remain separate.
-      const at=body.search(/[\uff5c|][ \t]*(?:\u597d\u611f|\u89d2\u8272\u8bb0\u5fc6)[\uff5c|]/);
-      const suffix=at<0?'':body.slice(at).replace(/^[\uff5c|]\s*/,'');
-      const status='\u5f53\u524d\u60c5\u51b5\uff1a'+(at<0?body:body.slice(0,at)).replace(/\*\*/g,'').trim();
-      const chars=Array.from(status);
-      return start+(chars.length>100?chars.slice(0,99).join('')+'\u2026':status)+(suffix?'\n'+suffix:'');
+  if (typeof text !== 'string') return text;
+  return text.split(/(<wave_plan>[\s\S]*?<\/wave_plan>|<ark_draft>[\s\S]*?<\/ark_draft>|<ark_turn>[\s\S]*?<\/ark_turn>|<!--[\s\S]*?-->|\x60{3}[\s\S]*?\x60{3}|~~~[\s\S]*?~~~)/g)
+    .map((part,i)=>i%2?part:part.replace(/(^|\n)[ \t>]*(?:\*\*)?当前情况(?:\*\*)?[ \t]*[：:｜|]([^\r\n]*)/g,(all,start,body)=>{
+      const at=body.search(/[｜|][ \t]*(?:\*\*)?(?:好感(?:度)?|角色记忆)[ \t]*[｜|]/);
+      const suffix=at<0?'':body.slice(at).replace(/^[｜|]\s*/,'');
+      return start+compactStatus(at<0?body:body.slice(0,at))+(suffix?'\n'+suffix:'');
     })).join('');
 }
 
@@ -4693,7 +4847,64 @@ const DISPLAY_REGEX_SCRIPT = {
   maxDepth: null
 };
 
-const api = { RULES_ENTRY_NAME, WORLD_BOOK_NAME, RULES_CONTENT, DISPLAY_REGEX_SCRIPT };
+// Applied only to the current generation. No changes to a saved book, custom
+// instructions, chat messages or generation presets.
+const NATIVE_STYLE = [
+  '从玩家最后一句话或动作引起的反应写起。已经说过的内容不再铺陈，不替玩家补动机、心理、动作或答复。',
+  '用自然的现代汉语，让人物按自己的处境说话。关键的疑问可以直问，分歧可以暂时悬着。对白说清的意思不用旁白再解释。',
+  '写能改变现场的细节。不要逐人重报外貌、衣着和姿势，也不必让所有在场者轮流表态。事实不足时保留未知，不临时编造官职、机构、权限或承诺来解决问题。交易有明确条件时，不要额外添加禁令、期限或附加义务。',
+  '只写当事人此刻有途径知道的事。档案里的将来、其他视角的秘密和未被接受的提议不能当作现状。需要玩家决定时把选择留给玩家。'
+].join('\n');
+const FREE_STATUS = '自由探索。正文后单列“当前情况｜时间：…｜当前事件：…｜下一步：…”，整行含标题最多100字，只留此刻有效的事；时间未知写“暂无”。好感、角色记忆另起行。无本轮运行态时不输出剧情控制块。';
+const topicPatterns = {
+  466: /钱|币|镑|价格|交易|买|卖|工资|薪[酬水]|酬劳|物价|付[费款]|报酬|预算|货款|金券|结账|龙门币|杜卡特|切尔文|马克|弗洛林|第纳尔|通宝|源石锭|赤金/,
+  601: /战[力斗场争]|决斗|交[战手]|比试|对抗|击败|实力|强弱|切磋|迎战|伏击|突袭|攻击|防御|冲突|追杀|袭击|打斗|训练/,
+  666: /武器|兵器|战斗|交[战手]|袭击|火力|攻击|铳|刀|剑|弓|弩|枪|炮|杖|弹药|军械|佩刃|拔出|斧|盾/,
+  748: /车|船|舰|艇|运[输载]|航[行线道]|引擎|载具|交通|驾驶|燃料|启程|赶路|出发|路途|公路|旅行/
+};
+const originHashes = {93:'5079be60',466:'b1f7aa4d',601:'e95f6994',666:'c2526d1b',748:'a64024a1',877:'ad56f95c',1013:'2f42013c'};
+function hashText(s) {
+  let h=2166136261;
+  for(let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),16777619);
+  return (h>>>0).toString(16);
+}
+function projectReference(entry, context) {
+  const uid = Number(entry.uid);
+  if (!(uid in originHashes) && uid !== 1012) return entry;
+  if (entry.disable || entry.disabled || entry.enabled === false || !entry.constant || typeof entry.content !== 'string') return entry;
+  let content = entry.content;
+  const hash = hashText(content);
+  if (uid === 1012 && (entry.comment || entry.name) === RULES_ENTRY_NAME) {
+    if (hash !== '9d63a728' && hash !== '5b97f73a' && content !== RULES_CONTENT) return entry;
+    // The full protocol is already in the current system injection when active.
+    content = context.active ? (context.injected ? '' : RULES_CONTENT) : FREE_STATUS;
+  } else if (hash !== originHashes[uid]) return entry;
+  else if (uid === 93) {
+    content = content.replace(' - 回复的核心是必须在扩写了用户发送的内容后再开始推进新的剧情。',NATIVE_STYLE);
+  } else if (uid === 1013) {
+    // Technical loader notes are not part of the fiction.
+    content = '';
+  } else if (context.text && !context.full) {
+    if (topicPatterns[uid] && !topicPatterns[uid].test(context.text)) content = '';
+    if (uid === 877 && !/各国|地理|泰拉全[境图]|地图|环游|气候对比/.test(context.text)) {
+      // For an unknown location, retain the complete geographic fallback.
+      const sections = content.split(/(?=^[\u4e00-\u9fff]{2,8}：\s*$)/mu);
+      const matching = sections.slice(2).filter(s=>context.text.includes(s.split('：',1)[0]));
+      if (matching.length) content = sections.slice(0,2).concat(matching).join('');
+    }
+  }
+  return content === entry.content ? entry : content ? {...entry,content} :
+    {...entry,disable:true,disabled:true,enabled:false,constant:false,content:''};
+}
+function referenceContext(messages, active, injected, scene) {
+  const values = (messages || []).slice(-4).filter(m=>!m?.is_system && m?.role!=='system').map(m=>{
+    const raw = m?.message ?? m?.mes ?? m?.content;
+    return typeof raw === 'string' ? raw.replace(/<(wave_plan|ark_draft|ark_turn)>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g,'').slice(-2400) : '';
+  });
+  const text = [scene || '',...values].join('\n').trim();
+  return {active, injected, text, full:/完整设定|全部世界观|世界书全文|所有设定/.test(text)};
+}
+const api = { projectReference, referenceContext, NATIVE_STYLE, FREE_STATUS, RULES_ENTRY_NAME, WORLD_BOOK_NAME, RULES_CONTENT, DISPLAY_REGEX_SCRIPT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof globalThis !== 'undefined') { globalThis.__ARK_ADAPTER_RULES__ = api; }
 
@@ -5061,7 +5272,7 @@ function createStoryAdapter(opts) {
   let state, messageIndex = {}, messageVersions = {};
   let snapshotCodec, loadFailed = false;
   let regeneration = null;
-  let projectionOff = null;
+  let projectionOff = null, injectedRevision = null;
   const projection = { registered: false, method: 'per_generation_projection', hook_calls: 0, matches: 0, last_matches: 0 };
 
   function note(kind, msg) {
@@ -5301,6 +5512,17 @@ function createStoryAdapter(opts) {
     if (!name) return;
     const bookHost=PhaseB?.getPlugin?.()?.host;
     if(bookHost?.isReady?.(loadedChatId))bookHost.projectSnapshot?.(loadedChatId,lores);
+    const rules = pick('./rules', '__ARK_ADAPTER_RULES__');
+    let recent=[];
+    try {
+      const live=host.g.SillyTavern?.getContext?.()?.chat || globalThis.parent?.SillyTavern?.getContext?.()?.chat;
+      if(Array.isArray(live)) recent=live.slice(-4);
+      else if(host.g.getChatMessages) recent=host.g.getChatMessages('-4--1',{include_swipes:false}) || [];
+    } catch (_) {}
+    const scene = data.sceneById?.[state.active_route?.scene_id];
+    const refContext = rules?.referenceContext?.(Array.isArray(recent) ? recent : [],!!state.active_route,
+      injectedRevision?.chat===loadedChatId && injectedRevision?.revision===state.revision,
+      [scene?.location,scene?.title,scene?.label].filter(v=>typeof v==='string').join(' '));
     const view = computeWorldbookView();
     const enable = new Set(view.enable.map(String)), disable = new Set(view.disable.map(String));
     for (const key of ['globalLore', 'characterLore', 'chatLore', 'personaLore']) {
@@ -5308,12 +5530,9 @@ function createStoryAdapter(opts) {
       if (!Array.isArray(entries)) continue;
       entries.forEach((entry, index) => {
         if (!entry || entry.world !== name || entry.uid == null) return;
-        // The existing book remains intact; override its legacy performance
-        // instructions only in this generation, retaining all entry flags.
-        if (state.active_route && (entry.comment === RULES_ENTRY_NAME || entry.name === RULES_ENTRY_NAME)) {
-          const currentRules = pick('./rules', '__ARK_ADAPTER_RULES__');
-          if (currentRules && currentRules.RULES_CONTENT) entries[index] = { ...entry, content: currentRules.RULES_CONTENT };
-          return;
+        if (refContext && rules?.projectReference) {
+          const row = rules.projectReference(entry,refContext);
+          if (row !== entry) { entries[index]=row; return; }
         }
         const uid = String(entry.uid);
         if (!enable.has(uid) && !disable.has(uid)) return;
@@ -5365,6 +5584,7 @@ function createStoryAdapter(opts) {
         current_goal: '本线已结算，按玩家输入进行尾声对话；不重演结尾、不自动进入下一篇。' } : {}) };
   }
   function injectRules(st) {
+    injectedRevision = null;
     const inj = validChat() ? buildInjection(st) : null;
     if (!inj) {
       let cleared = false;
@@ -5391,8 +5611,7 @@ function createStoryAdapter(opts) {
       '<ark_turn>' + JSON.stringify(example) + '</ark_turn>',
       '上面仅为控制包的最小字段格式，不是正文模板；base_revision 必须是 ' + inj.base_revision + '，route_id 必须是 ' + inj.route_id + '，scene_id 必须是 ' + inj.scene_id + '。elapsed_minutes 按本轮实际经过填写（正常对话可为 0）；事件只在候选内结算。',
       inj.progression_paused ? '玩家已暂停自动推进。只回应当前幕内的互动，留出玩家接话的位置。保持当前幕，不演出下一幕，不填写 segment_ack，completed_scene_ids 与 event_results 留空。下一步剧情显示“暂停中，等待玩家继续”。' : b ? '本轮以【当前幕剧情原文】为事实参考，按实际上下文改写演出，不得提前使用下一幕的台词或动作。只有本幕实际完成条件已经达成，才把 segment_ack 填为 ' + b.segment_index + ' 且 segment_node_id 填为 ' + JSON.stringify(b.node_id) + '；不要求复述原句。玩家插话、观察、提问或模型空回时不要填，游标不推进。交汇节点的关键事实只结算一次。' : '本幕暂无内嵌原文，按已有梗概结合上下文演出，不编造官方原文。',
-      '漏掉控制块，本轮状态无效（脚本不会提交任何状态）。该块会被脚本隐藏，不要向玩家解释。',
-      '接续玩家真实发言：先输出现场演出正文，再输出可见状态摘要，最后紧接隐藏控制块。资料不是玩家本轮输入；不要把原文直接当作答案。'
+      '控制块不向玩家展示。资料不是玩家本轮输入；不要把原文直接当作答案。'
     ].join('\n');
     // 同一段原文只出现一次：放在模型最后看到的 user 注入里；system 侧只保留权威值与索引。
     const segNoText = inj.corpus_segment ? { ...inj.corpus_segment, material: undefined } : null;
@@ -5427,13 +5646,23 @@ function createStoryAdapter(opts) {
     const summaryItems = PhaseA && state.ui_settings && state.ui_settings.act_summary_injection
       ? buildActSummaryItems(inj) : [];
     if (summaryItems.length) {
+      // Keep original summaries in storage. Send whole recent items, avoiding
+      // a growing prefix of all previously read scenes on every generation.
+      let remaining = 2400, from = summaryItems.length;
+      while (from > 0) {
+        const item = summaryItems[from-1];
+        const size = String(item.title).length + String(item.summary).length + 10;
+        if (size > remaining && from < summaryItems.length) break;
+        remaining -= size; from--;
+      }
       prompts.push({
         id: PhaseA.ACT_SUMMARY_ID, position: 'in_chat', depth: 1, role: 'system',
-        content: PhaseA.formatActSummaryPrompt(summaryItems), should_scan: false
+        content: PhaseA.formatActSummaryPrompt(summaryItems.slice(from)), should_scan: false
       });
     }
     let ok = false;
     try { ok = host.inject(prompts); } catch (e) { note('warnings', 'injection_failed:' + e.message); }
+    if (ok) injectedRevision = {chat:loadedChatId,revision:inj.base_revision};
     if (ok) note('applied', 'injectPrompts:revision=' + inj.base_revision + ':segment=' + (b ? b.node_id + '#' + b.segment_index : 'none'));
     else note('pending', 'injectPrompts_unavailable');
     if (!runtime.corpus || !runtime.corpus.available) note('warnings', 'corpus_missing:需导入同名附加世界书或重新导入本卡');
@@ -5647,8 +5876,8 @@ function createStoryAdapter(opts) {
   function captureEntryWatermark() {
     if (PhaseA && state && state.active_route) PhaseA.recordEntrySnapshot(state, lastMessageIdValue());
   }
-  function autoHiddenIds(routeId, sceneId, segmentIndex) {
-    return listChatMessages().filter(message => {
+  function autoHiddenIds(routeId, sceneId, segmentIndex, messages) {
+    return (messages || listChatMessages()).filter(message => {
       const id = PhaseA.messageIdOf(message);
       const text = messageText(message);
       const version = messageVersions[String(id)];
@@ -5656,15 +5885,15 @@ function createStoryAdapter(opts) {
         (/^【旁白·自由阅读】/.test(text) || (version?.kind === 'direct_read' && text === version.text));
     }).map(PhaseA.messageIdOf);
   }
-  function sanitizeHiddenMessages() {
-    if (state) state.hidden_message_ids = autoHiddenIds().map(String);
+  function sanitizeHiddenMessages(messages) {
+    if (state) state.hidden_message_ids = autoHiddenIds(null,null,null,messages).map(String);
   }
   function buildActSummaryItems(inj) {
     if (!PhaseA || !state.active_route) return [];
     const routeId = state.active_route.route_id;
     const route = data.routeById[routeId];
     if (PhaseA.isSuspectRoute(routeId, route)) return [];
-    const acts = (runtime.guideForRoute && runtime.guideForRoute(routeId) && runtime.guideForRoute(routeId).act_briefs) || [];
+    const acts = runtime.guideForRoute?.(routeId)?.act_briefs || [];
     const authored = [];
     if (route) {
       for (const sid of route.ordered_scene_ids || []) {
@@ -5674,10 +5903,12 @@ function createStoryAdapter(opts) {
       }
     }
     const present = [];
+    let available;
     const hidden = new Set((state.hidden_message_ids || []).map(String));
     for (const exp of Object.values(state.scene_experience || {})) {
       if (exp && exp.kind === 'read' && exp.message_id != null && !hidden.has(String(exp.message_id))) {
-        const stillThere = listChatMessages().some(m => String(PhaseA.messageIdOf(m)) === String(exp.message_id));
+        available ||= new Set(listChatMessages().map(m => String(PhaseA.messageIdOf(m))));
+        const stillThere = available.has(String(exp.message_id));
         if (stillThere) present.push(exp.scene_id);
       }
     }
@@ -5707,9 +5938,11 @@ function createStoryAdapter(opts) {
     }
   }
   function applyPromptFilter(payload) {
-    sanitizeHiddenMessages();
     if (!PhaseA || !state) return payload;
-    const readTexts = new Set(listChatMessages().filter(m => state.hidden_message_ids.includes(String(PhaseA.messageIdOf(m)))).map(messageText));
+    const messages = listChatMessages();
+    sanitizeHiddenMessages(messages);
+    const hidden = new Set(state.hidden_message_ids);
+    const readTexts = new Set(messages.filter(m => hidden.has(String(PhaseA.messageIdOf(m)))).map(messageText));
     const dropReadText = rows => Array.isArray(rows) ? rows.filter(m =>
       m?.role !== 'assistant' || !readTexts.has(messageText(m))) : rows;
     if (Array.isArray(payload)) payload = dropReadText(payload);
@@ -6206,7 +6439,7 @@ function createStoryAdapter(opts) {
               branchId,
               source: 'visible'
             });
-            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('有独立记忆已按30字保存；原始内容保留在来源记录。');
+            if(ingestion?.overLimit) (globalThis.parent?.toastr || globalThis.toastr)?.warning?.('独立记忆超过30字，已完整保留。');
             if (ingestion && plugin.host?.flush) plugin.host.flush().catch(e=>note('warnings','archive_flush_failed:'+e.message));
           }
         } catch (e) {
@@ -8058,7 +8291,12 @@ __def("ui/CharacterBookPanel",function(module,exports,require){
 
 const PANEL_CSS = `
 .ark-cb{--cb-fg:var(--color-on-surface,#e8f2f7);--cb-bg:var(--color-surface,#101a20);--cb-panel:var(--color-surface-container,#16242c);--cb-line:var(--color-outline-variant,#3d5561);--cb-accent:var(--color-primary,#62cdd2);--cb-muted:var(--color-on-surface-variant,#9fb4c0);box-sizing:border-box;display:flex;flex-direction:column;min-height:0;height:100%;width:100%;background:var(--cb-bg);color:var(--cb-fg);font:16px/1.5 var(--font-body,system-ui,"Microsoft YaHei",sans-serif);position:relative}
-.ark-cb *{box-sizing:border-box}
+.ark-cb *{box-sizing:border-box;min-width:0}
+.ark-cb button,.ark-cb dd{overflow-wrap:anywhere}
+.ark-cb .ark-cb-card{padding:0}
+.ark-cb .ark-cb-chip{flex-shrink:0;white-space:nowrap;padding:6px 10px}
+.ark-cb .ark-cb-arrow{padding:0}
+.ark-cb .ark-cb-tools input:focus-visible{outline:2px solid var(--cb-accent);outline-offset:1px}
 .ark-cb button{font:inherit;color:inherit;background:var(--cb-panel);border:1px solid var(--cb-line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer}
 .ark-cb button:focus-visible{outline:2px solid var(--cb-accent);outline-offset:2px}
 .ark-cb button[disabled]{opacity:.45;cursor:default}
@@ -8068,17 +8306,17 @@ const PANEL_CSS = `
 .ark-cb-x{margin-left:auto}
 .ark-cb-tools{display:flex;gap:8px;padding:8px 12px;flex:0 0 auto;flex-wrap:wrap;align-items:center}
 .ark-cb-tools input[type=search]{flex:1 1 220px;min-height:44px;border-radius:10px;border:1px solid var(--cb-line);background:var(--cb-panel);color:var(--cb-fg);padding:0 12px;font:inherit}
-.ark-cb-chips{display:flex;gap:6px;flex-wrap:wrap}
+.ark-cb-chips{display:flex;gap:6px;overflow-x:auto;max-width:100%;overscroll-behavior-x:contain;padding:2px}
 .ark-cb-chip{min-height:36px;padding:4px 12px;border-radius:999px}
 .ark-cb-chip[aria-pressed=true]{border-color:var(--cb-accent);color:var(--cb-accent)}
 .ark-cb-count{color:var(--cb-muted);font-size:13px;margin-left:auto}
-.ark-cb-rows{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:stretch}
+.ark-cb-rows{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:stretch;container-type:size}
 .ark-cb-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:64px;min-height:64px;padding:0;opacity:.85}
 .ark-cb-arrow[data-dir=prev]{left:2px}.ark-cb-arrow[data-dir=next]{right:2px}
-.ark-cb-viewport{overflow-x:auto;overflow-y:hidden;width:100%;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
-.ark-cb-track{display:flex;gap:12px;padding:12px 56px;min-height:100%;align-items:center}
-.ark-cb-col{display:grid;grid-template-rows:1fr 1fr;gap:12px;flex:0 0 auto;scroll-snap-align:start}
-.ark-cb-card{position:relative;width:148px;height:220px;padding:0;overflow:hidden;border-radius:12px;background:#0c1419;display:flex;align-items:flex-end;border:2px solid transparent}
+.ark-cb-viewport{overflow-x:auto;overflow-y:auto;width:100%;scroll-padding-inline:50px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.ark-cb-track{display:flex;gap:12px;padding:12px 50px;width:max-content;min-height:100%;align-items:center}
+.ark-cb-col{display:grid;align-self:flex-start;gap:12px;flex:0 0 auto;width:148px}
+.ark-cb-card{position:relative;width:100%;height:220px;height:min(220px,max(108px,(100cqh - 36px)/2));padding:0;overflow:hidden;border-radius:12px;background:#0c1419;display:flex;align-items:flex-end;border:2px solid transparent}
 .ark-cb-card[aria-current=true]{border-color:var(--cb-accent)}
 .ark-cb-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;background:#0c1419}
 .ark-cb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;color:#3d5561}
@@ -8110,10 +8348,35 @@ const PANEL_CSS = `
 .ark-cb-kv dt{color:var(--cb-muted)}.ark-cb-kv dd{margin:0}
 .ark-cb-note{color:var(--cb-muted);font-size:13px}
 @media (max-width:720px){
-.ark-cb-card{width:124px;height:182px}
+.ark-cb-col{width:124px}
+.ark-cb-card{height:182px;height:min(182px,max(108px,(100cqh - 36px)/2))}
+.ark-cb-tools{gap:5px;padding:6px 8px}
+.ark-cb-top{gap:5px;padding:6px 8px}
+.ark-cb-scope{max-width:32%}
+.ark-cb .ark-cb-tools input[type=search]{flex:1 1 136px;width:0}
+.ark-cb .ark-cb-tools button{padding:5px 8px}
+.ark-cb .ark-cb-chips{flex-basis:100%}
+.ark-cb-figure .ark-cb-kv{font-size:13px}
+.ark-cb .ark-cb-actorbody{grid-template-rows:auto auto;align-content:start}
+.ark-cb .ark-cb-pane{overflow:visible;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.ark-cb .ark-cb-figure .ark-cb-big{height:clamp(115px,24dvh,210px);min-height:115px;flex:0 0 auto}
 .ark-cb-actorbody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow:auto}
 .ark-cb-figure .ark-cb-big{min-height:150px;max-height:34vh}
 .ark-cb-title{font-size:18px}}
+.ark-cb-track[data-rows="1"] .ark-cb-card{height:156px;height:min(220px,max(94px,100cqh - 24px))}
+.ark-cb .ark-cb-summary{display:flex;align-items:baseline;gap:10px;padding:0 12px 4px;flex-wrap:wrap}
+.ark-cb .ark-cb-summary details{flex:1 1 145px}
+.ark-cb .ark-cb-summary details[open]{max-height:22dvh;overflow:auto}
+.ark-cb .ark-cb-summary summary{cursor:pointer}
+.ark-cb .ark-cb-count{white-space:nowrap}
+.ark-cb .ark-cb-tag{color:#fff}
+@media (max-height:510px){
+.ark-cb .ark-cb-tools,.ark-cb .ark-cb-top{padding-block:3px}
+.ark-cb .ark-cb-rows{min-height:118px}
+.ark-cb{overflow-y:auto}
+.ark-cb .ark-cb-hint{display:none}
+.ark-cb .ark-cb-actorbody{overflow:auto;min-height:100px}
+}
 `;
 
 function ensureCss(doc) {
@@ -8195,6 +8458,11 @@ function createCharacterBookPanel(options) {
   let view = 'overview', selected = null, tab = 'forms';
   let search = '', filter = 'all', pendingForm = null, busy = false, message = null, lastSwitch = null;
   let createDraft = { name:'', content:'' };
+  let lastStride=160, lastRows=2;
+  let scrollX = 0, disposeOverview = null, pendingStamp = null;
+  function release(node) {
+    try { const win=doc.defaultView;(win?.__ARK_INDEPENDENT_STAGE__||win?.parent?.__ARK_INDEPENDENT_STAGE__)?.releasePortraits(node); } catch (_) {}
+  }
 
   function run(fn) {
     if (busy) return;
@@ -8211,28 +8479,18 @@ function createCharacterBookPanel(options) {
     return { ok: true, items: list.characters || [] };
   }
 
-  function matches(actor, q) {
-    if (!q) return true;
-    const needle = q.toLowerCase();
-    return [actor.name, actor.alias, actor.current_form, actor.default_form]
-      .concat((actor.forms || []).map(f => f.label))
-      .concat((actor.entries || []).map(e => e.label))
-      .filter(Boolean).join(' ').toLowerCase().indexOf(needle) >= 0;
-  }
-
-  function filtered() {
-    const all = characters();
-    if (!all.ok) return all;
-    let items = all.items.filter(a => matches(a, search));
-    if (filter === 'enabled') items = items.filter(a => !!a.current_form);
-    else if (filter === 'manual') items = items.filter(a => !!a.manual_locked);
-    else if (filter === 'story') items = items.filter(a => !!a.in_story);
-    return { ok: true, items, total: all.items.length };
+  function normalized(value) { return String(value || '').normalize('NFKC').trim().toLowerCase(); }
+  function indexText(actor) {
+    return normalized([actor.name,actor.canonical_name,actor.alias,...[].concat(actor.aliases||[]),
+      actor.current_form,actor.default_form,actor.base_form_label,
+      ...(actor.forms||[]).map(f=>f.label),...(actor.entries||[]).map(e=>e.label)].filter(Boolean).join(' '));
   }
 
   function close() {
     if (opts.onClose) { try { return opts.onClose(); } catch (_) {} }
+    disposeOverview?.();disposeOverview=null;release(inner);
     if (root && root.parentNode) root.parentNode.removeChild(root);
+    root=null;
   }
 
   // ---------- overview ----------
@@ -8248,91 +8506,140 @@ function createCharacterBookPanel(options) {
     if (message) box.appendChild(h(doc, 'div', { class: message.kind === 'ok' ? 'ark-cb-ok' : 'ark-cb-error', role: message.kind === 'ok' ? 'status' : 'alert', text: message.text }, []));
 
     const input = h(doc, 'input', { type: 'search', placeholder: '搜索角色、别名或形态', 'aria-label': '搜索角色、别名或形态', value: search }, []);
-    input.addEventListener('input', () => { search = input.value; render(); });
-    box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [
-      input,
-      h(doc, 'button', { type: 'button', text: '清空', onclick: () => { search = ''; render(); } }),
-      state.createIndependent ? h(doc, 'button', { type: 'button', text: '新建角色资料', onclick: () => { createDraft={name:search||'',content:''};view='create'; render(); } }) : null,
-      h(doc, 'div', { class: 'ark-cb-chips' }, [
-        chip('全部', 'all'), chip('当前剧情', 'story'), chip('已启用', 'enabled'), chip('手动', 'manual')
-      ])
-    ]));
-
-    const list = filtered();
-    if (!list.ok) {
-      box.appendChild(h(doc, 'div', { class: 'ark-cb-error', role: 'alert', text: '无法读取角色列表：' + list.reason }, []));
-      box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [h(doc, 'button', { type: 'button', text: '重试', onclick: () => run(async () => {}) })]));
+    const all = characters();
+    const index = new Map();
+    const chips = h(doc,'div',{class:'ark-cb-chips'});
+    const options = [['全部','all'], ['当前剧情','story'], ['独立记忆','memory'], ['已启用','enabled'], ['手动','manual']];
+    for (const [label,id] of options) chips.appendChild(h(doc,'button',{type:'button',class:'ark-cb-chip',
+      text:label,'data-filter':id,'aria-pressed':String(filter===id),onclick:()=>{if(filter!==id){filter=id;refresh(true);}}}));
+    let composing = false;
+    function commitSearch() {
+      if (input.value===search) return;
+      search=input.value;
+      refresh(true);
+    }
+    input.addEventListener('compositionstart',()=>{composing=true;});
+    input.addEventListener('compositionend',()=>{composing=false;commitSearch();});
+    input.addEventListener('input',e=>{if(!composing&&!e.isComposing)commitSearch();});
+    box.appendChild(h(doc,'div',{class:'ark-cb-tools'},[input,
+      h(doc,'button',{type:'button',text:'清空',onclick:()=>{input.value='';commitSearch();input.focus();}}),
+      state.createIndependent?h(doc,'button',{type:'button',text:'新建角色资料',onclick:()=>{createDraft={name:search||'',content:''};view='create';render();}}):null,
+      chips]));
+    if (!all.ok) {
+      box.appendChild(h(doc,'div',{class:'ark-cb-error',role:'alert',text:'无法读取角色列表：'+all.reason}));
+      box.appendChild(h(doc,'button',{type:'button',text:'重试',onclick:render}));
       return box;
     }
-    box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [h(doc, 'span', { class: 'ark-cb-count', text: '共 ' + list.items.length + ' / ' + list.total + ' 个角色' })]));
-    const help = h(doc, 'details', { class: 'ark-cb-note', style: 'padding:0 12px' }, [
-      h(doc, 'summary', { text: '筛选与自动启用说明' }),
-      h(doc, 'p', { text: '当前剧情显示本篇有可用条目的角色，包含尚未出场者；已启用显示当前存档副本实际开启的角色；手动仅显示你锁定过的角色。进入剧情会按本篇匹配并启用可用条目，当前场景人物优先触发，其余按姓名关键词触发。' })
+    const count = h(doc,'span',{class:'ark-cb-count',role:'status','aria-live':'polite'});
+    const help = h(doc,'details',{class:'ark-cb-note'},[
+      h(doc,'summary',{text:'筛选与自动启用说明'}),
+      h(doc,'p',{text:'当前剧情包含本篇尚未出场的角色。独立记忆仅显示已建档角色。已启用以本存档副本为准，手动显示已锁定的角色。当前场景人物优先触发，其余按姓名关键词触发。'})
     ]);
-    if (cur?.story?.missing_names?.length) help.appendChild(h(doc, 'p', {
-      text: '本篇缺少可用角色条目的名字：' + cur.story.missing_names.join('、') + '。可补充资料后再使用，系统不会自动编写人物设定。'
+    if (cur?.story?.missing_names?.length) help.appendChild(h(doc,'p',{
+      text:'本篇缺少可用角色条目：'+cur.story.missing_names.join('、')+'。可补充资料后再使用。'
     }));
-    box.appendChild(help);
-    if (!list.items.length) {
-      box.appendChild(h(doc, 'div', { class: 'ark-cb-empty', text: (filter === 'story' && !search) ? '尚未匹配到当前篇章角色；可切到「全部」查看。' : '没有匹配的角色，清空搜索或切换筛选。' }));
-      box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [h(doc, 'button', { type: 'button', text: '清空筛选', onclick: () => { search = ''; filter = 'all'; render(); } })]));
-      return box;
+    box.appendChild(h(doc,'div',{class:'ark-cb-summary'},[help,count]));
+    const empty = h(doc,'div',{class:'ark-cb-empty'},[
+      h(doc,'p',{text:'没有匹配的角色。'}),
+      h(doc,'button',{type:'button',text:'清空筛选',onclick:()=>{input.value=search='';filter='all';refresh(true);input.focus();}})
+    ]);
+    const track=h(doc,'div',{class:'ark-cb-track'});
+    const viewport=h(doc,'div',{class:'ark-cb-viewport',tabindex:'0','aria-label':'角色立绘，左右滑动或使用方向键浏览'},[track]);
+    const prev=h(doc,'button',{class:'ark-cb-arrow',type:'button','data-dir':'prev','aria-label':'上一列',text:'‹'});
+    const next=h(doc,'button',{class:'ark-cb-arrow',type:'button','data-dir':'next','aria-label':'下一列',text:'›'});
+    const rows=h(doc,'div',{class:'ark-cb-rows'},[prev,viewport,next]);
+    const hint=h(doc,'div',{class:'ark-cb-hint'});
+    box.appendChild(empty);box.appendChild(rows);box.appendChild(hint);
+    let results=[], perColumn=lastRows, stride=lastStride, frame=0, observer=null, disposed=false;
+    const win=doc.defaultView;
+    const visible=new Map();
+    function removeColumn(i,col){release(col);col.remove();visible.delete(i);}
+    function paint(){
+      if(disposed||!results.length)return;
+      const height=viewport.clientHeight, width=viewport.clientWidth||win?.innerWidth||800;
+      const desired=height?(height<260?1:2):perColumn;
+      if(desired!==perColumn){
+        scrollX=Math.floor(scrollX/stride)*perColumn*stride/desired;
+        lastRows=perColumn=desired;visible.forEach((col,i)=>removeColumn(i,col));
+      }
+      track.setAttribute('data-rows',String(perColumn));
+      const total=Math.ceil(results.length/perColumn);
+      const start=Math.max(0,Math.min(total-1,Math.floor(scrollX/stride)-2));
+      const end=Math.min(total,start+Math.ceil(width/stride)+6);
+      // Padding accounts for offscreen columns. Keep common nodes and their loaded portraits.
+      track.style.paddingLeft=(50+start*stride)+'px';
+      track.style.paddingRight=(50+(total-end)*stride)+'px';
+      visible.forEach((col,i)=>{if(i<start||i>=end)removeColumn(i,col);});
+      let anchor=null;
+      for(let i=end-1;i>=start;i--){
+        let col=visible.get(i);
+        if(!col){
+          const at=i*perColumn;
+          col=h(doc,'div',{class:'ark-cb-col','data-col':i},[card(results[at]),
+            perColumn===2&&results[at+1]?card(results[at+1]):null]);
+          visible.set(i,col);track.insertBefore(col,anchor);
+        }
+        anchor=col;
+      }
+      if(viewport.clientWidth){
+        const measured=anchor.getBoundingClientRect().width+12;
+        if(measured>12&&measured!==stride){
+          scrollX=scrollX*measured/stride;lastStride=stride=measured;paint();return;
+        }
+        if(Math.abs(viewport.scrollLeft-scrollX)>1)viewport.scrollLeft=scrollX;
+        scrollX=viewport.scrollLeft;
+      }
+      const first=Math.max(1,Math.min(total,Math.floor(scrollX/stride)+1));
+      hint.textContent='第 '+first+' / '+total+' 列 · 左右滑动浏览';
+      prev.disabled=scrollX<=0;
+      next.disabled=viewport.clientWidth>0&&scrollX+viewport.clientWidth>=viewport.scrollWidth-1;
     }
-
-    const track = h(doc, 'div', { class: 'ark-cb-track' }, []);
-    const columns = [];
-    for (let i = 0; i < list.items.length; i += 2) {
-      const col = h(doc, 'div', { class: 'ark-cb-col' }, [card(list.items[i]), list.items[i + 1] ? card(list.items[i + 1]) : null]);
-      columns.push(col); track.appendChild(col);
+    function schedule(){
+      if(disposed||frame)return;
+      if(!win?.requestAnimationFrame){paint();return;}
+      frame=win.requestAnimationFrame(()=>{frame=0;paint();});
     }
-    const viewport = h(doc, 'div', { class: 'ark-cb-viewport' }, [track]);
-    const prev = h(doc, 'button', { class: 'ark-cb-arrow', type: 'button', 'data-dir': 'prev', 'aria-label': '上一列', text: '‹' });
-    const next = h(doc, 'button', { class: 'ark-cb-arrow', type: 'button', 'data-dir': 'next', 'aria-label': '下一列', text: '›' });
-    prev.addEventListener('click', () => { viewport.scrollLeft = Math.max(0, viewport.scrollLeft - columnStep(viewport) * 2); });
-    next.addEventListener('click', () => { viewport.scrollLeft = viewport.scrollLeft + columnStep(viewport) * 2; });
-    const hint = h(doc, 'div', { class: 'ark-cb-hint', text: '左右滑动浏览 · ' + list.items.length + ' 个角色（上下两排为同一列）' });
-    box.appendChild(h(doc, 'div', { class: 'ark-cb-rows' }, [prev, viewport, next]));
-    box.appendChild(hint);
-
-    let drag = null;
-    viewport.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; });
-    viewport.addEventListener('pointerup', e => {
-      if (!drag) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      viewport.__arkDragged = Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy);
-      drag = null;
+    function refresh(reset){
+      if(reset)scrollX=0;
+      const q=normalized(search);
+      results=all.items.filter(a=>{
+        if(filter==='enabled'&&!a.current_form||filter==='story'&&!a.in_story||filter==='memory'&&!a.memory_enabled||filter==='manual'&&!a.manual_locked)return false;
+        if(!q)return true;
+        if(!index.has(a))index.set(a,indexText(a));
+        return index.get(a).includes(q);
+      });
+      for(const btn of chips.children)btn.setAttribute('aria-pressed',String(btn.getAttribute('data-filter')===filter));
+      count.textContent='共 '+results.length+' / '+all.items.length+' 个角色';
+      empty.style.display=results.length?'none':'';
+      rows.style.display=results.length?'':'none';
+      hint.hidden=!results.length;
+      visible.forEach((col,i)=>removeColumn(i,col));
+      paint();schedule();
+    }
+    prev.addEventListener('click',()=>{viewport.scrollLeft-=stride;});
+    next.addEventListener('click',()=>{viewport.scrollLeft+=stride;});
+    let drag=null;
+    viewport.addEventListener('pointerdown',e=>{viewport.__arkDragged=false;drag={x:e.clientX,y:e.clientY};});
+    viewport.addEventListener('pointerup',e=>{
+      if(!drag)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      viewport.__arkDragged=Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy);drag=null;
     });
-    viewport.addEventListener('click', e => {
-      if (!viewport.__arkDragged) return;
-      viewport.__arkDragged = false;
-      e.preventDefault(); e.stopPropagation();
-    }, true);
-    viewport.addEventListener('wheel', e => {
-      if (!e.shiftKey) return;
-      viewport.scrollLeft += e.deltaY;
-      e.preventDefault();
-    }, { passive: false });
-    viewport.addEventListener('scroll', () => {
-      const col = Math.min(columns.length, Math.floor(viewport.scrollLeft / Math.max(1, columnStep(viewport))) + 1);
-      hint.textContent = '第 ' + Math.max(1, col) + ' / ' + columns.length + ' 列 · 左右滑动浏览';
-    });
-
-    const cur2 = state.currentSave ? state.currentSave() : null;
-    if (cur2 && cur2.ok && cur2.mode !== 'clone' && state.enable) {
-      box.appendChild(h(doc, 'div', { class: 'ark-cb-tools' }, [h(doc, 'button', { type: 'button', text: '为当前存档启用独立世界书', onclick: () => run(() => state.enable()) })]));
-    }
+    viewport.addEventListener('click',e=>{
+      if(!viewport.__arkDragged)return;
+      viewport.__arkDragged=false;e.preventDefault();e.stopPropagation();
+    },true);
+    viewport.addEventListener('wheel',e=>{if(e.shiftKey&&e.deltaY){viewport.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});
+    viewport.addEventListener('scroll',()=>{scrollX=viewport.scrollLeft;schedule();},{passive:true});
+    if(win?.ResizeObserver){observer=new win.ResizeObserver(schedule);observer.observe(viewport);}
+    else win?.addEventListener?.('resize',schedule);
+    disposeOverview=()=>{
+      disposed=true;observer?.disconnect();win?.removeEventListener?.('resize',schedule);
+      if(frame)win?.cancelAnimationFrame?.(frame);
+    };
+    refresh(false);
+    if (cur?.ok&&cur.mode!=='clone'&&state.enable)box.appendChild(h(doc,'button',{type:'button',text:'为当前存档启用独立世界书',onclick:()=>run(()=>state.enable())}));
     return box;
-  }
-
-  function chip(label, id) {
-    const help = { all: '基础世界书和本存档中可管理的全部角色', story: '当前整篇剧情中的角色，包含尚未出场者', enabled: '当前存档副本实际开启的角色', manual: '你明确手动锁定的角色' };
-    return h(doc, 'button', { class: 'ark-cb-chip', type: 'button', title: help[id], 'aria-pressed': String(filter === id), text: label, onclick: () => { filter = id; render(); } });
-  }
-
-  function columnStep(viewport) {
-    const first = viewport.querySelector ? viewport.querySelector('.ark-cb-col') : null;
-    if (first && first.getBoundingClientRect) { const r = first.getBoundingClientRect(); if (r.width) return r.width + 12; }
-    return 160;
   }
 
   function card(actor) {
@@ -8353,6 +8660,9 @@ function createCharacterBookPanel(options) {
       btn.appendChild(h(doc, 'div', { class: 'ark-cb-ph', text: (actor.name || '?').slice(0, 1) }, []));
       btn.setAttribute('data-portrait', 'missing');
     }
+    if(actor.memory_enabled)btn.appendChild(h(doc,'span',{class:'ark-cb-meta'},[
+      h(doc,'span',{class:'ark-cb-tag',text:'独立记忆'+(Number.isInteger(actor.memory_count)?' · '+actor.memory_count:'')})
+    ]));
     btn.appendChild(h(doc, 'span', { class: 'ark-cb-name', text: actor.name + '（共 ' + count + ' 形态）' }));
     btn.addEventListener('click', () => { selected = actor.name; view = 'actor'; tab = 'forms'; pendingForm = null; message = null; render(); });
     supplement(btn,actor,true,p);
@@ -8417,7 +8727,16 @@ function createCharacterBookPanel(options) {
       const current=String(form.id)===currentFormId(actor);
       const row=h(doc,'button',{type:'button',class:'ark-cb-form','data-form':form.id,
         'aria-current':String(current),text:form.label+(current?'（当前）':actor.memory_enabled&&String(form.id)===actor.base_form_id?'（当前基础）':''),
-        disabled:busy,onclick:()=>{if(busy)return;pendingForm=form.id;message=null;render();}});
+        disabled:busy,onclick:()=>{
+          if(busy)return;
+          try{
+            pendingStamp=actor.memory_enabled&&state.replaceIndependentBase
+              ? state.memoryDetails?.(actor.memory_id||actor.character_id)?.stamp||actor.memory_stamp : null;
+            if(actor.memory_enabled&&state.replaceIndependentBase&&!pendingStamp)throw Error('无法确认当前档案版本，请刷新后重试');
+            pendingForm=form.id;message=null;
+          }catch(e){pendingForm=null;message={kind:'err',text:e.message};}
+          render();
+        }});
       pane.appendChild(row);
     }
     if(!(actor.forms||[]).length)pane.appendChild(h(doc,'div',{class:'ark-cb-empty',text:'暂无可用形态。'}));
@@ -8446,7 +8765,7 @@ function createCharacterBookPanel(options) {
     if(form&&actor.memory_enabled&&String(form.id)!==currentFormId(actor)&&state.replaceIndependentBase){
       actions.appendChild(h(doc,'button',{type:'button',text:busy?'正在保存…':'更换基础档案并保留记忆',
         disabled:busy||String(form.id)===actor.base_form_id,onclick:()=>run(async()=>{
-          await state.replaceIndependentBase(actor.name,form.id,actor.memory_stamp);
+          await state.replaceIndependentBase(actor.name,form.id,pendingStamp);
           const refreshed=characters(),now=refreshed.ok&&refreshed.items.find(a=>a.name===actor.name);
           if(!now?.memory_enabled||now.base_form_id!==String(form.id))throw Error('基础档案保存后回读不一致');
           pendingForm=null;message={kind:'ok',text:'基础档案已更换为「'+form.label+'」，已有记忆和好感度已保留。'};
@@ -8497,7 +8816,7 @@ function createCharacterBookPanel(options) {
     box.appendChild(h(doc,'p',{text:'仅你指定的角色会进入逐轮记忆名单。创建后关闭同名原始条目，纯净基准书不修改。'}));
     box.appendChild(h(doc,'button',{text:'建立独立记忆',disabled:busy,onclick:()=>{
       const actorName=name.value,body=content.value;
-      run(async()=>{await state.createIndependent(actorName,body);view='overview';search=actorName;message={kind:'ok',text:'已建立独立记忆。'};});
+      run(async()=>{await state.createIndependent(actorName,body);view='overview';search=actorName;filter='all';scrollX=0;message={kind:'ok',text:'已建立独立记忆。'};});
     }}));
     box.appendChild(h(doc,'button',{text:'返回',onclick:()=>{view='overview';render();}}));
     return box;
@@ -8510,13 +8829,13 @@ function createCharacterBookPanel(options) {
       inner = h(doc, 'div', { 'data-ark-character-book': '1', style: 'height:100%;min-height:0;display:flex' }, []);
       root.appendChild(inner);
     }
-    try { const win=doc.defaultView;(win?.__ARK_INDEPENDENT_STAGE__||win?.parent?.__ARK_INDEPENDENT_STAGE__)?.releasePortraits(inner); } catch (_) {}
+    disposeOverview?.();disposeOverview=null;release(inner);
     while (inner.firstChild) inner.removeChild(inner.firstChild);
     inner.appendChild(view === 'actor' ? renderActor() : view === 'create' ? renderCreate() : renderOverview());
     inner.querySelector('[role=dialog] button:not([disabled])')?.focus();
   }
 
-  return { mount(host) { root = host; render(); return { ok: true }; }, render, getSelected: () => selected, getView: () => view };
+  return { mount(host) { root = host; render(); return { ok: true }; }, dispose(){disposeOverview?.();disposeOverview=null;root=null;}, render, getSelected: () => selected, getView: () => view };
 }
 
 // Mount into a host element. Keeps the previous handle shape used by the entrance hook/tests.
@@ -8538,6 +8857,7 @@ function mountCharacterBookPanel(host, ctx) {
     ok: true, host, ctx: context, mounted, panel,
     unmount() {
       if (!mounted) return { ok: true };
+      panel?.dispose();
       try { const win=doc.defaultView;(win?.__ARK_INDEPENDENT_STAGE__||win?.parent?.__ARK_INDEPENDENT_STAGE__)?.releasePortraits(host); } catch (_) {}
       try { if (host) host.textContent = ''; } catch (_) {}
       mounted = false;
@@ -8953,10 +9273,13 @@ async function packedStore(mode, packed, bytes) {
 }
 
 async function decodePacked(bytes, packed) {
-  const body = new Response(bytes);
-  const decoded = bytes[0] === 31 && bytes[1] === 139
-    ? new Response(body.body.pipeThrough(new DecompressionStream('gzip'))) : body;
   const host = typeof globalThis !== 'undefined' ? globalThis.parent || globalThis : {};
+  // Parse into the stable host realm, so the cached corpus cannot retain a
+  // disposed card iframe and all of its UI listeners through its prototypes.
+  const ResponseClass = host.Response || Response;
+  const body = new ResponseClass(bytes);
+  const decoded = bytes[0] === 31 && bytes[1] === 139
+    ? new ResponseClass(body.body.pipeThrough(new DecompressionStream('gzip'))) : body;
   const json = host.__ARK_TABLET_PARSE__ ? await host.__ARK_TABLET_PARSE__(decoded) : await decoded.json();
   if (json.data_version !== packed.version || !Array.isArray(json.corpus?.nodes)) throw new Error('剧情数据版本不匹配');
   return json;
@@ -8999,7 +9322,7 @@ async function loadNativeRuntime(o) {
   } catch (_) { return null; }
 }
 
-async function loadRuntime(opts) {
+async function loadUncached(opts) {
   const o = opts || {};
   const fetchImpl = o.fetchImpl;
   if (typeof fetchImpl !== 'function') throw new Error('loadRuntime 需要 fetch 实现');
@@ -9019,7 +9342,8 @@ async function loadRuntime(opts) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const bytes = new Uint8Array(await res.arrayBuffer());
       const json = await decodePacked(bytes, packed);
-      await packedStore('readwrite', packed, bytes);
+      // Persistence is best-effort and does not delay the first screen.
+      void packedStore('readwrite', packed, bytes);
       return { data: json, url: packed.url, tried };
     } catch (e) { tried.push(packed.url + ' → ' + e.message); }
   }
@@ -9028,7 +9352,7 @@ async function loadRuntime(opts) {
       const res = await fetchImpl(url, { cache: 'no-cache' });
       if (!res || !res.ok) { tried.push(url + ' → HTTP ' + (res && res.status)); continue; }
       const json = await res.json();
-      if (!json || !json.corpus || !json.corpus.nodes) { tried.push(url + ' → 不是运行数据'); continue; }
+      if (!json || !Array.isArray(json.corpus?.nodes) || (packed?.version && json.data_version !== packed.version)) { tried.push(url + ' → 不是运行数据'); continue; }
       return { data: json, url, tried };
     } catch (e) {
       tried.push(url + ' → ' + ((e && e.message) || String(e)));
@@ -9040,7 +9364,41 @@ async function loadRuntime(opts) {
   throw err;
 }
 
+// The story corpus is immutable. Chat state, projections and snapshots are
+// constructed separately by each adapter. Reuse only a verified version, never
+// an unversioned override, a native bridge proxy or a failed download.
+async function loadRuntime(opts) {
+  const packed = opts?.config?.packed;
+  if (!packed?.url || !packed.version || typeof opts?.fetchImpl !== 'function') return loadUncached(opts);
+  let host, key;
+  try {
+    host = globalThis.parent || globalThis;
+    if (!host.document || globalThis.YtStoryText || host.YtStoryText) return loadUncached(opts);
+    key = new URL(packed.url, host.location.href).href + '#' + packed.version;
+    const cached = host.__ARK_PARSED_CORPUS__;
+    if (cached?.key === key && cached.data?.data_version === packed.version)
+      return {data:cached.data,url:cached.url,tried:[],cache:'parsed'};
+    if (cached?.key === key && cached.pending) return cached.pending;
+  } catch (_) { return loadUncached(opts); }
+  const slot = {key};
+  slot.pending = loadUncached(opts).then(result=>{
+    if (host.__ARK_PARSED_CORPUS__ === slot) {
+      if (result.url === packed.url && result.data.data_version === packed.version && !result.native_texts) {
+        host.__ARK_PARSED_CORPUS__ = Object.assign(Object.create(null),{key,data:result.data,url:result.url});
+      } else delete host.__ARK_PARSED_CORPUS__;
+    }
+    return result;
+  }, error=>{
+    if (host.__ARK_PARSED_CORPUS__ === slot) delete host.__ARK_PARSED_CORPUS__;
+    throw error;
+  });
+  host.__ARK_PARSED_CORPUS__ = slot;
+  return slot.pending;
+}
+
 module.exports = { candidateUrls, loadRuntime, DEFAULT_DIR, DEFAULT_FILE };
+
+
 });
 try{ console.info('[ARK_STORY] 剧本内核启动 build=' + (globalThis.__ARK_STORY_BUILD__||'?') + '，数据由插件提供'); }catch(e){}
 const __pending=new Map();
@@ -9112,10 +9470,10 @@ __pending.clear();
     if(host.__ARK_INDEPENDENT_STAGE__||host.document.getElementById('ark-independent-stage-loader'))return;
     const loader=host.document.createElement('script');loader.type='module';loader.id='ark-independent-stage-loader';
     const base=host.__ARK_STORY_EXTENSION__?.base||'/scripts/extensions/third-party/mmddj/';
-    loader.src=new URL('extensions/ark-independent-stage/index.js?v=1.0.1',new URL(base,host.location.href)).href;
+    loader.src=new URL('extensions/ark-independent-stage/index.js?v=1.0.2',new URL(base,host.location.href)).href;
     loader.onerror=()=>loader.remove();host.document.head.append(loader);
   } catch (_) {}
 })();
 
 /*ARK_STAGE_BOOTSTRAP_END*/
-globalThis.__ARK_STORY_BUILD__="e86d9e465a64";
+globalThis.__ARK_STORY_BUILD__="d0b6260fe915";

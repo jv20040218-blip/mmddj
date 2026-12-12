@@ -10,6 +10,7 @@
     "visibleSuccess": "基础档案已更换为「斗士」，已有记忆和好感度已保留。"
   },
   "errors": [],
+  "live_assets": false,
   "real_model": false,
   "real_tablet": false
 }

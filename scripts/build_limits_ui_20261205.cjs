@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const root=path.resolve(__dirname,'..'),codec=require('./png_card.cjs');
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const rt=path.join(root,'runtime-v1.9.7.mjs');let text=fs.readFileSync(rt,'utf8');
-const ids=['ui/CharacterBookPanel','adapter/protocol','adapter/index','adapter/rules','core/data'];
+const ids=['ui/CharacterBookPanel','ui/loader','adapter/protocol','adapter/index','adapter/rules','core/data'];
 for(const id of ids){
  // Locate using string anchors to avoid interpreting module code as a replacement.
  const marker='__def('+JSON.stringify(id)+',function(module,exports,require){\n';
@@ -21,6 +21,7 @@ text=text.replace(/\/\*ARK_STAGE_BOOTSTRAP_BEGIN\*\/[\s\S]*?\/\*ARK_STAGE_BOOTST
 text=text.replace(/\s*globalThis\.__ARK_STORY_BUILD__="[a-f0-9]+";/g,'').trimEnd();
 text+='\n/*ARK_STAGE_BOOTSTRAP_BEGIN*/\n'+stageBootstrap+'\n/*ARK_STAGE_BOOTSTRAP_END*/\n';
 text=text.replace(/\s*globalThis\.__ARK_STORY_BUILD__="[a-f0-9]+";/g,'').trimEnd();
+text=text.replace(/\r\n/g,'\n');
 const build=sha(text).slice(0,12);text+='\nglobalThis.__ARK_STORY_BUILD__='+JSON.stringify(build)+';\n';
 fs.writeFileSync(rt,text);
 const cardPath=path.join(root,'cards/ark-story-v1.9.7.png'),original=codec.readCard(cardPath),card=structuredClone(original.card);
@@ -40,9 +41,15 @@ if(oldRegex===undefined)delete restored.data.extensions.regex_scripts;else resto
 if(JSON.stringify(restored)!==JSON.stringify(original.card))throw Error('card scope mismatch');
 const png=codec.writeCard(original.buffer,original.chunk,card,cardPath);
 const rel=JSON.parse(fs.readFileSync(path.join(root,'release.json'),'utf8'));
+const manifestFile=path.join(root,'data/data_manifest.json'),manifest=JSON.parse(fs.readFileSync(manifestFile,'utf8'));
+if (manifest.sha256!==rel.data.sha256 || manifest.data_version!==rel.data_version) throw Error('data version mismatch');
+manifest.build_id=build;
+fs.writeFileSync(manifestFile,JSON.stringify(manifest,null,2)+'\n');
 rel.build_id=build;rel.card_script_sha256=sha(text);Object.assign(rel.card,{sha256:sha(png),script_sha256:sha(text),bytes:png.length});
 rel.extensions['arknights-copy-worldbook'].manifest_version=JSON.parse(fs.readFileSync(path.join(root,'extensions/arknights-copy-worldbook/manifest.json'),'utf8')).version;
-const change='2026-12-07：苇草显示名统一为拉芙希妮；旧名兼容，存档改名保留ID、记忆及好感；立绘按稳定角色ID匹配。';
+rel.extensions['ark-independent-stage']={path:'extensions/ark-independent-stage',manifest_version:JSON.parse(fs.readFileSync(path.join(root,'extensions/ark-independent-stage/manifest.json'),'utf8')).version};
+rel.published_date='2026-12-12';
+const change='2026-12-12：优化常用资料加载、独立记忆检索与引用、原生文风、世界书按需引用、平板控制台和可选演出，保留人物、关系和剧情。';
 if(!rel.changes.includes(change))rel.changes.unshift(change);
 fs.writeFileSync(path.join(root,'release.json'),JSON.stringify(rel,null,2)+'\n');
 console.log(JSON.stringify({build,runtime_sha256:sha(text),card_sha256:sha(png),card_bytes:png.length}));

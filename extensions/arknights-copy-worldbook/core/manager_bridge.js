@@ -103,10 +103,11 @@ function createManager(plugin, host) {
   let storyMembers = new Map();
   const context = () => { const chat = host.chatId(); return { chat, store: plugin.loadSidecar(chat) }; };
   function nativeCharacters() {
-    const { chat } = context();
+    const chat = host.chatId();
     const pointer = host.readStoryMeta(chat);
     if (!pointer.book) return [];
-    const rows = (host.readBook(pointer.book) || []).filter(e => !e.character_id && !e.actor_id);
+    const rows = host.readUnmanagedBook?.(pointer.book) ??
+      (host.readBook(pointer.book) || []).filter(e => !e.character_id && !e.actor_id);
     return buildCatalog(null, rows).map(a => ({ ...a, native_entry: true }));
   }
   function currentCatalog() {
@@ -187,7 +188,7 @@ function createManager(plugin, host) {
         selections.push({ character_id: actor.actor_id, canonical_name: actor.canonical_name, form,
           onstage: !!state.actor_scene_states?.[actor.actor_id] });
       }
-      const { chat } = context();
+      const chat = host.chatId();
       return plugin.applyStoryCharacters(chat, selections, {
         story_id: route.story_id, title, scene_id: state.active_route.scene_id,
         missing_names: missing
@@ -197,49 +198,74 @@ function createManager(plugin, host) {
       try { const {chat,store}=context(),ptr=host.readStoryMeta(chat);return {ok:true,key:host.identity().key,save:{currentChapter:store.story_context?.title||store.currentChapter||'',snapshots:(store.snapshots||[]).map(s=>({...s,label:s.reason}))},story:store.story_context||null,book:ptr.book,mode:ptr.lore_mode}; }
       catch(e){return {ok:false,reason:e.message};}
     },
+    listPortraitForms() {
+      try {
+        const chat=host.chatId();
+        if (host.readPortraitForms) return {ok:true,characters:host.readPortraitForms(chat)};
+        return {ok:true,characters:plugin.portraitForms(plugin.loadSidecar(chat).characters)};
+      } catch(e) { return {ok:false,reason:e.message,characters:[]}; }
+    },
     listCharacters() {
-      try { const {chat,store}=context();
+      try { const chat=host.chatId(),store=host.readCatalogView?.(chat) || plugin.loadSidecar(chat);
         const routeId=storyState?.active_route?.route_id;
         const route=runtimeData?.routeById?.[routeId] || (runtimeData?.routes?.routes||[]).find(r=>r.route_id===routeId);
         const members=storyMembers.get(route?.story_id)||new Set();
-        const list=currentCatalog().filter(a=>a.forms.length || a.chapter_entries.length ||
-          store.characters[a.actor_id] || Object.values(store.characters||{}).some(r=>r.canonical_name===a.canonical_name));
-        for(const [id,rec] of Object.entries(store.characters||{})) {
-          if(!list.some(a=>a.actor_id===id||a.canonical_name===rec.canonical_name))
-            list.push({actor_id:id,canonical_name:rec.canonical_name||id,aliases:rec.aliases||[],forms:[],chapter_entries:[],default_form:null});
+        const records=Object.entries(store.characters||{}),byName=new Map(),protectedNames=new Map();
+        for(const entry of records) {
+          const name=entry[1].canonical_name,prior=byName.get(name);
+          if(!prior || (!prior[1].memory_enabled && entry[1].memory_enabled))byName.set(name,entry);
+          for(const key of [entry[1].name,...(entry[1].aliases||[])])if(key&&!protectedNames.has(key))protectedNames.set(key,entry[0]);
         }
-        return {ok:true,characters:list.map(a=>{const rec=store.characters[a.actor_id] ||
-          Object.values(store.characters||{}).find(r=>r.canonical_name===a.canonical_name);
+        const list=currentCatalog().filter(a=>a.forms.length || a.chapter_entries.length ||
+          store.characters[a.actor_id] || byName.has(a.canonical_name));
+        const ids=new Set(list.map(a=>a.actor_id)),names=new Set(list.map(a=>a.canonical_name));
+        for(const [id,rec] of records) {
+          if(!ids.has(id)&&!names.has(rec.canonical_name)){
+            list.push({actor_id:id,canonical_name:rec.canonical_name||id,aliases:rec.aliases||[],forms:[],chapter_entries:[],default_form:null});
+            names.add(rec.canonical_name);
+          }
+        }
+        return {ok:true,characters:list.map(a=>{
+        const named=byName.get(a.canonical_name),exact=store.characters[a.actor_id];
+        const [recordId,rec]=exact && (exact.memory_enabled || !named?.[1]?.memory_enabled)?[a.actor_id,exact]:(named||[]);
         const selected=rec?.forms?.[rec?.selection?.primary] || a.native_forms?.find(f=>f.enabled);
         const forms=[...a.forms,...a.chapter_entries];
         for(const f of Object.values(rec?.forms||{})) if(!forms.some(x=>x.form_id===f.form_id))forms.push(f);
         const enabled=!!selected&&rec?.enabled!==false;
         const primary=rec?.selection?.primary ?? selected?.form_id;
-        const recordId=rec?.memory_enabled?Object.entries(store.characters).find(([,r])=>r===rec)?.[0]:null;
+        const summary=rec?.memory_enabled?(rec.summary||plugin.memorySummary(rec)):null;
         const base=rec?.memory_base_form||forms.find(f=>String(f.entry_id)===String(selected?.entry_id));
-        return {
-        name:a.canonical_name,character_id:a.actor_id,actor_id:a.actor_id,aliases:(a.aliases||[]).slice(0,6),
+        const row={
+        name:a.canonical_name,character_id:a.actor_id,actor_id:a.actor_id,aliases:[...new Set([...(a.aliases||[]),...(rec?.aliases||[])])],
         current_form:enabled?(selected.label||selected.comment_pk):'',current_form_id:enabled?String(primary):null,default_form:a.default_form?.label||a.default_form?.comment_pk||'',
-        influence:plugin.archiveProtection.isArchiveProtected(store,a.actor_id)?'已有动态档案/独立条目':'普通',manual_locked:!!store.manual?.[a.canonical_name]||!!a.native_forms?.length,
-        memory_enabled:!!rec?.memory_enabled,memory:rec?.dynamic?.[rec?.active_timeline||'main']||{},
-        base_form_id:base?String(base.form_id):null,base_form_label:base?.label||'',memory_stamp:recordId?plugin.memoryDetails(chat,recordId).stamp:null,
-        memory_last_message:Math.max(-1,...Object.values(rec?.memory_contributions||{}).filter(c=>c.active!==false).map(c=>Number(c.message_id)).filter(Number.isFinite)),
+        influence:(rec?.protected??plugin.archiveProtection.isArchiveProtected(store,recordId||protectedNames.get(a.actor_id)))?'已有动态档案/独立条目':'普通',manual_locked:!!store.manual?.[a.canonical_name]||!!a.native_forms?.length,
+        memory_enabled:!!rec?.memory_enabled,memory_id:summary?recordId:null,memory_count:summary?.count||0,
+        base_form_id:base?String(base.form_id):null,base_form_label:base?.label||'',
+        memory_last_message:summary?.last??-1,
         forms:forms.map(f=>({id:f.form_id,label:f.label})),
         entries:forms.map(f=>({id:f.form_id,label:f.label,kind:/[（(]剧情[·・]/.test(String(f.comment_pk||f.label||''))?'chapter':'form',enabled:enabled&&String(f.form_id)===String(primary)})),
         in_story:route ? members.has(a.actor_id)||members.has(a.canonical_name)||(store.story_context?.story_id===route.story_id&&(store.story_context.character_ids||[]).includes(a.actor_id)) : false,
-        form_count:new Set(forms.map(f=>f.form_id)).size,pending:false};})}; }
+        form_count:new Set(forms.map(f=>f.form_id)).size,pending:false};
+        // Older card builds read these on confirmation. Avoid hashing, copying or serializing all histories on list render.
+        let stamp,original;
+        const source=()=>original??=(rec?.original?.()||rec);
+        Object.defineProperties(row,{
+          memory_stamp:{get:()=>summary?(stamp??=plugin.memoryStamp(source())):null},
+          memory:{get:()=>source()?.dynamic?.[source()?.active_timeline||'main']||{}}
+        });
+        return row;})}; }
       catch(e){return {ok:false,reason:e.message};}
     },
-    memoryDetails(id) {const {chat}=context();plugin.reconcileMemory(chat);return plugin.memoryDetails(chat,id);},
+    memoryDetails(id) {const chat=host.chatId();plugin.reconcileMemory(chat);return plugin.memoryDetails(chat,id);},
     async editMemory(id,change,stamp) {
-      const {chat}=context();const result=plugin.editIndependent(chat,id,change,stamp);
+      const chat=host.chatId();const result=plugin.editIndependent(chat,id,change,stamp);
       if(change.kind==='undo'||change.kind==='shorten')plugin.reconcileMemory(chat);
       await host.flush();if(host.chatId()!==chat)throw Error('聊天已切换，修改保存在原聊天');return result;
     },
     async replaceIndependentBase(name,formId,stamp) {
       const {chat,store}=context(),actor=find(name);
       if(!actor)throw Error('找不到该角色');
-      const entry=Object.entries(store.characters||{}).find(([id,rec])=>id===actor.actor_id||rec.canonical_name===actor.canonical_name);
+      const entry=Object.entries(store.characters||{}).find(([id,rec])=>rec.memory_enabled&&(id===actor.actor_id||rec.canonical_name===actor.canonical_name));
       if(!entry?.[1]?.memory_enabled)throw Error('该角色未建立独立记忆');
       const [id,rec]=entry;
       const form=[...actor.forms,...actor.chapter_entries].find(f=>String(f.form_id)===String(formId)&&String(f.form_id)!==String(rec.selection.primary));
@@ -253,7 +279,7 @@ function createManager(plugin, host) {
     async compressRange(id, keys) {
       const api=plugin.memoryCompressionApi||{backend:true};
       if(!api.backend&&(!api.url||!api.model||!api.key))throw Error('后台压缩配置尚未就绪');
-      const {chat}=context();plugin.reconcileMemory(chat);
+      const chat=host.chatId();plugin.reconcileMemory(chat);
       const details=plugin.memoryDetails(chat,id);
       const wanted=Array.isArray(keys)?keys:[];
       const byKey=new Map(details.rows.map(row=>[row.key,row]));
@@ -263,7 +289,7 @@ function createManager(plugin, host) {
       return manager.editMemory(id,{kind:'compress-range',keys:wanted,groups:result.groups},details.stamp);
     },
     async previewCompression(id,api) {
-      const {chat}=context();plugin.reconcileMemory(chat);
+      const chat=host.chatId();plugin.reconcileMemory(chat);
       const details=plugin.memoryDetails(chat,id);
       if(!details.rows.length)throw Error('暂无可压缩的独立记忆');
       if(!api?.backend&&(!api?.url||!api?.model||!api?.key))throw Error('后台压缩配置尚未就绪');
@@ -328,8 +354,8 @@ function createManager(plugin, host) {
       await host.flush();return {ok:true};
     },
     async setManual(name,locked){const {chat,store}=context();store.manual||={};if(locked)store.manual[name]={locked:true};else delete store.manual[name];host.writeSidecar(chat,store);await host.flush();return {ok:true};},
-    async snapshot(reason){const {chat}=context();const result=plugin.snapshot(chat,reason);await host.flush();return result;},
-    async rollback(id){const {chat}=context();const result=plugin.rollback(chat,id);if(result.ok)await host.flush();return result;}
+    async snapshot(reason){const chat=host.chatId();const result=plugin.snapshot(chat,reason);await host.flush();return result;},
+    async rollback(id){const chat=host.chatId();const result=plugin.rollback(chat,id);if(result.ok)await host.flush();return result;}
   };return manager;
 }
 const api={createManager,buildCatalog};
